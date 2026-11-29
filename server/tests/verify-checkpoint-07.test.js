@@ -671,6 +671,7 @@ async function main() {
   assert.ok(INITIAL_DATABASE_INDEXES.length >= 30, 'Identity indexes must be registered');
   for (const collection of [
     COLLECTION_NAMES.userSessions,
+    COLLECTION_NAMES.userLogins,
     COLLECTION_NAMES.authChallenges,
     COLLECTION_NAMES.consentRecords,
     COLLECTION_NAMES.authRateLimits,
@@ -693,6 +694,7 @@ async function main() {
     const models = createMongooseIdentityModels(mockConn);
     assert.equal(models.User.collection.name, COLLECTION_NAMES.users);
     assert.equal(models.UserSession.collection.name, COLLECTION_NAMES.userSessions);
+    assert.equal(models.UserLogin.collection.name, COLLECTION_NAMES.userLogins);
     assert.equal(models.AuthChallenge.collection.name, COLLECTION_NAMES.authChallenges);
     assert.equal(models.ConsentRecord.collection.name, COLLECTION_NAMES.consentRecords);
     assert.equal(models.AuthRateLimit.collection.name, COLLECTION_NAMES.authRateLimits);

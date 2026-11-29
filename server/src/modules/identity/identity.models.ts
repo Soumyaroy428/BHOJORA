@@ -6,12 +6,16 @@ import { applyBaseSchemaConventions, COLLECTION_NAMES } from '../../database/con
 import { withTransaction } from '../../database/repository';
 import {
   ACCOUNT_STATUSES,
+  AUTH_LOGIN_METHODS,
+  AUTH_LOGIN_OUTCOMES,
   CONSENT_SOURCES,
   CONSENT_TYPES,
   LANGUAGE_PREFERENCES,
   RATE_LIMIT_SCOPES,
   USER_ROLES,
   type AccountStatus,
+  type AuthLoginMethod,
+  type AuthLoginOutcome,
   type UserRole,
   type AuthChallengeRecord,
   type ChallengePurpose,
@@ -21,10 +25,12 @@ import {
   type CreateChallengeInput,
   type CreateSessionInput,
   type CreateUserInput,
+  type CreateUserLoginInput,
   type IdentityStore,
   type OtpChannel,
   type RateLimitScope,
   type RateLimitState,
+  type UserLoginRecord,
   type UserRecord,
   type UserSessionRecord,
 } from './identity.types';
@@ -134,9 +140,27 @@ const authRateLimitSchema = applyBaseSchemaConventions(
   }),
 );
 
+const userLoginSchema = applyBaseSchemaConventions(
+  new Schema({
+    loginId: { type: String, required: true },
+    userId: { type: String, required: false, default: null },
+    sessionId: { type: String, required: false, default: null },
+    identifierMasked: { type: String, required: true, maxlength: 160 },
+    authMethod: { type: String, enum: AUTH_LOGIN_METHODS, required: true },
+    outcome: { type: String, enum: AUTH_LOGIN_OUTCOMES, required: true },
+    failureReason: { type: String, required: false, default: null, maxlength: 200 },
+    deviceName: { type: String, required: true, maxlength: 120 },
+    ipHash: { type: String, required: true },
+    userAgentSummary: { type: String, required: true, maxlength: 160 },
+    loggedInAt: { type: Date, required: true },
+  }),
+  { appendOnly: true },
+);
+
 export interface MongooseIdentityModels {
   User: Model<Record<string, unknown>>;
   UserSession: Model<Record<string, unknown>>;
+  UserLogin: Model<Record<string, unknown>>;
   AuthChallenge: Model<Record<string, unknown>>;
   ConsentRecord: Model<Record<string, unknown>>;
   AuthRateLimit: Model<MongoRateLimitDoc>;
@@ -161,6 +185,11 @@ export function createMongooseIdentityModels(connection: Connection): MongooseId
       'BhojoraUserSession',
       userSessionSchema as Schema<Record<string, unknown>>,
       COLLECTION_NAMES.userSessions,
+    ),
+    UserLogin: resolveModel(
+      'BhojoraUserLogin',
+      userLoginSchema as Schema<Record<string, unknown>>,
+      COLLECTION_NAMES.userLogins,
     ),
     AuthChallenge: resolveModel(
       'BhojoraAuthChallenge',
@@ -287,6 +316,31 @@ function toConsentRecord(
     acceptedAt: record['acceptedAt'] instanceof Date ? record['acceptedAt'] : new Date(),
     source: record['source'] as ConsentSource,
     note: typeof record['note'] === 'string' ? record['note'] : null,
+  };
+}
+
+function toUserLoginRecord(
+  doc: HydratedDocument<Record<string, unknown>> | Record<string, unknown>,
+): UserLoginRecord {
+  const raw =
+    doc instanceof Object && 'toObject' in doc && typeof doc.toObject === 'function'
+      ? doc.toObject()
+      : doc;
+  const record = raw as Record<string, unknown>;
+  return {
+    id: String(record['id'] ?? record['_id']),
+    loginId: String(record['loginId']),
+    userId: typeof record['userId'] === 'string' ? record['userId'] : null,
+    sessionId: typeof record['sessionId'] === 'string' ? record['sessionId'] : null,
+    identifierMasked: String(record['identifierMasked']),
+    authMethod: record['authMethod'] as AuthLoginMethod,
+    outcome: record['outcome'] as AuthLoginOutcome,
+    failureReason: typeof record['failureReason'] === 'string' ? record['failureReason'] : null,
+    deviceName: String(record['deviceName']),
+    ipHash: String(record['ipHash']),
+    userAgentSummary: String(record['userAgentSummary']),
+    loggedInAt: record['loggedInAt'] instanceof Date ? record['loggedInAt'] : new Date(),
+    createdAt: record['createdAt'] instanceof Date ? record['createdAt'] : new Date(),
   };
 }
 
@@ -744,6 +798,35 @@ export class MongooseIdentityStore implements IdentityStore {
       .limit(Math.min(Math.max(1, limit), 100));
     return docs.map((doc) => toConsentRecord(doc));
   }
+
+  async recordUserLogin(input: CreateUserLoginInput): Promise<UserLoginRecord> {
+    const [created] = await this.models.UserLogin.create([
+      {
+        loginId: input.loginId,
+        userId: input.userId ?? null,
+        sessionId: input.sessionId ?? null,
+        identifierMasked: input.identifierMasked,
+        authMethod: input.authMethod,
+        outcome: input.outcome,
+        failureReason: input.failureReason ?? null,
+        deviceName: input.deviceName,
+        ipHash: input.ipHash,
+        userAgentSummary: input.userAgentSummary,
+        loggedInAt: input.loggedInAt,
+      },
+    ]);
+    if (!created) {
+      throw new Error('Failed to create user login audit record');
+    }
+    return toUserLoginRecord(created);
+  }
+
+  async listUserLogins(userId: string, limit = 50): Promise<UserLoginRecord[]> {
+    const docs = await this.models.UserLogin.find({ userId })
+      .sort({ loggedInAt: -1 })
+      .limit(Math.min(Math.max(1, limit), 100));
+    return docs.map((doc) => toUserLoginRecord(doc));
+  }
 }
 
 interface InMemoryRateEntry {
@@ -763,9 +846,14 @@ export class InMemoryIdentityStore implements IdentityStore {
   private readonly challengesById = new Map<string, AuthChallengeRecord>();
   private readonly consents: ConsentRecord[] = [];
   private readonly rateLimits = new Map<string, InMemoryRateEntry>();
+  private readonly logins: UserLoginRecord[] = [];
 
   getConsentsForUser(userId: string): readonly ConsentRecord[] {
     return this.consents.filter((c) => c.userId === userId);
+  }
+
+  getAllLogins(): readonly UserLoginRecord[] {
+    return this.logins;
   }
 
   async findUserById(userId: string): Promise<UserRecord | null> {
@@ -1202,6 +1290,34 @@ export class InMemoryIdentityStore implements IdentityStore {
     return this.consents
       .filter((c) => c.userId === userId)
       .sort((a, b) => b.acceptedAt.getTime() - a.acceptedAt.getTime())
+      .slice(0, capped);
+  }
+
+  async recordUserLogin(input: CreateUserLoginInput): Promise<UserLoginRecord> {
+    const record: UserLoginRecord = {
+      id: crypto.randomUUID(),
+      loginId: input.loginId,
+      userId: input.userId ?? null,
+      sessionId: input.sessionId ?? null,
+      identifierMasked: input.identifierMasked,
+      authMethod: input.authMethod,
+      outcome: input.outcome,
+      failureReason: input.failureReason ?? null,
+      deviceName: input.deviceName,
+      ipHash: input.ipHash,
+      userAgentSummary: input.userAgentSummary,
+      loggedInAt: input.loggedInAt,
+      createdAt: input.loggedInAt,
+    };
+    this.logins.push(record);
+    return record;
+  }
+
+  async listUserLogins(userId: string, limit = 50): Promise<UserLoginRecord[]> {
+    const capped = Math.min(Math.max(1, limit), 100);
+    return this.logins
+      .filter((entry) => entry.userId === userId)
+      .sort((a, b) => b.loggedInAt.getTime() - a.loggedInAt.getTime())
       .slice(0, capped);
   }
 }

@@ -6,6 +6,7 @@ import { Schema, type SchemaOptions } from 'mongoose';
 export const COLLECTION_NAMES = {
   users: 'users',
   userSessions: 'user_sessions',
+  userLogins: 'user_logins',
   authChallenges: 'auth_challenges',
   authRateLimits: 'auth_rate_limits',
   roles: 'roles',

@@ -208,6 +208,18 @@ async function main() {
     });
     assert.equal(loginPhone.status, 200);
 
+    // Login history persisted in user_logins schema and exposed via GET /api/v1/auth/logins
+    const loginsRes = await apiJson(baseUrl, '/api/v1/auth/logins', {
+      token: loginPhone.json.data.tokens.accessToken,
+    });
+    assert.equal(loginsRes.status, 200);
+    const loginMethods = loginsRes.json.data.logins.map((l) => l.authMethod);
+    assert.ok(loginMethods.includes('register'), 'Register event must be recorded in user_logins');
+    assert.ok(
+      loginMethods.includes('password'),
+      'Password login event must be recorded in user_logins',
+    );
+
     // Refresh rotation & replay rejection
     const refresh1 = await apiJson(baseUrl, '/api/v1/auth/refresh', {
       body: { refreshToken },
@@ -296,13 +308,21 @@ async function main() {
         });
         assert.equal(validDuringLock.status, 429);
 
-        // After 1 hour (3600s), valid password succeeds cleanly
+        // After 1 hour (3600s), valid password succeeds cleanly and login history records failed + success
         clock.advanceSeconds(3601);
         const validAfterUnlock = await apiJson(baseUrl, '/api/v1/auth/login', {
           body: { identifier: `lock${maxFailures}@bhojora.in`, password: goodPw },
           ip: '10.20.0.5',
         });
         assert.equal(validAfterUnlock.status, 200);
+
+        const lockLogins = await apiJson(baseUrl, '/api/v1/auth/logins', {
+          token: validAfterUnlock.json.data.tokens.accessToken,
+        });
+        assert.equal(lockLogins.status, 200);
+        const outcomes = lockLogins.json.data.logins.map((l) => l.outcome);
+        assert.ok(outcomes.includes('FAILED_INVALID_CREDENTIALS'));
+        assert.ok(outcomes.includes('SUCCESS'));
       },
     );
   }

@@ -23,6 +23,8 @@ import {
   canTransitionAccountStatus,
   LANGUAGE_PREFERENCES,
   SYSTEM_CLOCK,
+  type AuthLoginMethod,
+  type AuthLoginOutcome,
   type AuthSessionResponseDto,
   type AuthSessionSummaryDto,
   type Clock,
@@ -32,6 +34,8 @@ import {
   type OtpSendResponseDto,
   type RateLimitScope,
   type RequestMetadata,
+  type UserLoginDto,
+  type UserLoginRecord,
   type UserProfileDto,
   type UserRecord,
   type UserRole,
@@ -193,6 +197,30 @@ function toSessionSummaryDto(session: UserSessionRecord, current: boolean): Auth
   };
 }
 
+function toUserLoginDto(record: UserLoginRecord): UserLoginDto {
+  return {
+    loginId: record.loginId,
+    sessionId: record.sessionId ?? null,
+    identifierMasked: record.identifierMasked,
+    authMethod: record.authMethod,
+    outcome: record.outcome,
+    failureReason: record.failureReason ?? null,
+    deviceName: record.deviceName,
+    userAgentSummary: record.userAgentSummary,
+    loggedInAt: record.loggedInAt.toISOString(),
+  };
+}
+
+function maskLoginIdentifier(rawIdentifier: string): string {
+  const resolved = resolveIdentifier(rawIdentifier);
+  if (!resolved) {
+    return 'unknown';
+  }
+  return resolved.type === 'email'
+    ? maskEmail(resolved.normalized)
+    : maskPhone(resolved.normalized);
+}
+
 export class IdentityService {
   private readonly clock: Clock;
   private readonly hasher: PasswordHasher;
@@ -212,6 +240,35 @@ export class IdentityService {
 
   getStore(): IdentityStore {
     return this.options.store;
+  }
+
+  private async recordLoginEvent(params: {
+    userId?: string | null;
+    sessionId?: string | null;
+    identifier: string;
+    authMethod: AuthLoginMethod;
+    outcome: AuthLoginOutcome;
+    failureReason?: string | null;
+    meta: RequestMetadata;
+    deviceNameOverride?: string;
+    now: Date;
+  }): Promise<void> {
+    await this.options.store.recordUserLogin({
+      loginId: crypto.randomUUID(),
+      userId: params.userId ?? null,
+      sessionId: params.sessionId ?? null,
+      identifierMasked: maskLoginIdentifier(params.identifier),
+      authMethod: params.authMethod,
+      outcome: params.outcome,
+      failureReason: params.failureReason ?? null,
+      deviceName: resolveDeviceName({
+        ...params.meta,
+        deviceName: params.deviceNameOverride ?? params.meta.deviceName,
+      }),
+      ipHash: hashAuditValue(params.meta.ipAddress, this.options.config.jwtAccessSecret),
+      userAgentSummary: summarizeUserAgent(params.meta.userAgent),
+      loggedInAt: params.now,
+    });
   }
 
   private buildRateLimitKeys(ipAddress: string, rawSubject: string) {
@@ -340,6 +397,17 @@ export class IdentityService {
       deviceName: input.deviceName ?? meta.deviceName,
     });
 
+    await this.recordLoginEvent({
+      userId: user.id,
+      sessionId: result.session.sessionId,
+      identifier: emailNormalized ?? phoneNormalized ?? user.id,
+      authMethod: 'register',
+      outcome: 'SUCCESS',
+      meta,
+      deviceNameOverride: input.deviceName,
+      now,
+    });
+
     this.options.logger.info('identity.user.registered', {
       requestId: meta.requestId,
       userId: user.id,
@@ -361,15 +429,30 @@ export class IdentityService {
       subjectKey,
     );
 
-    await this.assertNotRateLimited(
-      [
-        { scope: 'login_fail', subjectKey: ipSubjectKey },
-        { scope: 'login_fail', subjectKey: idOnlyKey },
-        { scope: 'login_fail', subjectKey: ipOnlyKey },
-      ],
-      'Too many failed login attempts',
-      now,
-    );
+    try {
+      await this.assertNotRateLimited(
+        [
+          { scope: 'login_fail', subjectKey: ipSubjectKey },
+          { scope: 'login_fail', subjectKey: idOnlyKey },
+          { scope: 'login_fail', subjectKey: ipOnlyKey },
+        ],
+        'Too many failed login attempts',
+        now,
+      );
+    } catch (error) {
+      await this.recordLoginEvent({
+        userId: null,
+        sessionId: null,
+        identifier: input.identifier,
+        authMethod: 'password',
+        outcome: 'FAILED_RATE_LIMITED',
+        failureReason: 'RATE_LIMITED',
+        meta,
+        deviceNameOverride: input.deviceName,
+        now,
+      });
+      throw error;
+    }
 
     const user = resolved
       ? await this.options.store.findUserByIdentifier(
@@ -391,6 +474,17 @@ export class IdentityService {
       const maxFailures = this.options.config.loginMaxFailures;
       this.options.logger.warn('identity.login.failed', {
         requestId: meta.requestId,
+      });
+      await this.recordLoginEvent({
+        userId: user?.id ?? null,
+        sessionId: null,
+        identifier: input.identifier,
+        authMethod: 'password',
+        outcome: 'FAILED_INVALID_CREDENTIALS',
+        failureReason: user ? 'INVALID_PASSWORD' : 'ACCOUNT_NOT_FOUND',
+        meta,
+        deviceNameOverride: input.deviceName,
+        now,
       });
       await this.recordFailedAttempt(
         [
@@ -423,6 +517,17 @@ export class IdentityService {
     }
 
     if (user.status !== 'ACTIVE') {
+      await this.recordLoginEvent({
+        userId: user.id,
+        sessionId: null,
+        identifier: input.identifier,
+        authMethod: 'password',
+        outcome: 'FAILED_INACTIVE_ACCOUNT',
+        failureReason: user.status,
+        meta,
+        deviceNameOverride: input.deviceName,
+        now,
+      });
       throw new AppError(403, 'FORBIDDEN', `Account status ${user.status} cannot sign in`);
     }
 
@@ -433,10 +538,21 @@ export class IdentityService {
     const updatedUser =
       (await this.options.store.updateUser(user.id, { lastLoginAt: now }, now)) ?? user;
 
-    return this.issueNewSession(updatedUser, {
+    const sessionResult = await this.issueNewSession(updatedUser, {
       ...meta,
       deviceName: input.deviceName ?? meta.deviceName,
     });
+    await this.recordLoginEvent({
+      userId: updatedUser.id,
+      sessionId: sessionResult.session.sessionId,
+      identifier: input.identifier,
+      authMethod: 'password',
+      outcome: 'SUCCESS',
+      meta,
+      deviceNameOverride: input.deviceName,
+      now,
+    });
+    return sessionResult;
   }
 
   async sendOtp(rawInput: unknown, meta: RequestMetadata): Promise<OtpSendResponseDto> {
@@ -658,10 +774,21 @@ export class IdentityService {
         )) ?? user;
     }
 
-    return this.issueNewSession(user, {
+    const otpSession = await this.issueNewSession(user, {
       ...meta,
       deviceName: input.deviceName ?? meta.deviceName,
     });
+    await this.recordLoginEvent({
+      userId: user.id,
+      sessionId: otpSession.session.sessionId,
+      identifier: resolved.normalized,
+      authMethod: challenge.channel === 'sms' ? 'otp_sms' : 'otp_email',
+      outcome: 'SUCCESS',
+      meta,
+      deviceNameOverride: input.deviceName,
+      now,
+    });
+    return otpSession;
   }
 
   async refreshSession(rawInput: unknown, meta: RequestMetadata): Promise<AuthSessionResponseDto> {
@@ -957,6 +1084,16 @@ export class IdentityService {
       throw new AppError(403, 'FORBIDDEN', 'Account is not active');
     }
 
+    await this.recordLoginEvent({
+      userId,
+      sessionId,
+      identifier: user.phoneNormalized ?? user.emailNormalized ?? userId,
+      authMethod: 'mfa_step_up',
+      outcome: 'SUCCESS',
+      meta,
+      now,
+    });
+
     this.options.logger.info('identity.mfa.verified', {
       requestId: meta.requestId,
       userId,
@@ -983,6 +1120,11 @@ export class IdentityService {
     return sessions.map((session) =>
       toSessionSummaryDto(session, session.sessionId === currentSessionId),
     );
+  }
+
+  async listLoginHistory(userId: string, limit = 50): Promise<UserLoginDto[]> {
+    const entries = await this.options.store.listUserLogins(userId, limit);
+    return entries.map((entry) => toUserLoginDto(entry));
   }
 
   async revokeUserSession(userId: string, targetSessionId: string): Promise<void> {

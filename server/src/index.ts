@@ -187,6 +187,13 @@ async function startServer(): Promise<void> {
   }
 
   const mongoConnection = dbManager.getConnection();
+  try {
+    await applyInitialIndexes(mongoConnection, logger);
+  } catch (error) {
+    logger.warn('server.database.indexes_warning', {
+      errorMessage: error instanceof Error ? error.message : 'Index initialization warning',
+    });
+  }
   const identityStore = new MongooseIdentityStore(mongoConnection);
   const rbacStore = new MongooseRbacStore(mongoConnection);
   const customerStore = new MongooseCustomerStore(mongoConnection);

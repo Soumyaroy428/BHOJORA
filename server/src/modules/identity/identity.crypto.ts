@@ -344,17 +344,13 @@ export class JwtTokenManager {
       throw new JwtVerificationError('INVALID', 'Unsupported JWT algorithm');
     }
 
-    const expectedSig = signHs256(`${headerSeg}.${payloadSeg}`, secret);
-    let actualSig: Buffer;
-    try {
-      actualSig = Buffer.from(sigSeg, 'base64url');
-    } catch {
-      throw new JwtVerificationError('INVALID', 'Malformed JWT signature');
-    }
+    const expectedSigB64 = signHs256(`${headerSeg}.${payloadSeg}`, secret).toString('base64url');
+    const actualSigBuf = Buffer.from(sigSeg, 'utf8');
+    const expectedSigBuf = Buffer.from(expectedSigB64, 'utf8');
 
     if (
-      actualSig.length !== expectedSig.length ||
-      !crypto.timingSafeEqual(actualSig, expectedSig)
+      actualSigBuf.length !== expectedSigBuf.length ||
+      !crypto.timingSafeEqual(actualSigBuf, expectedSigBuf)
     ) {
       throw new JwtVerificationError('INVALID', 'JWT signature verification failed');
     }

@@ -68,6 +68,21 @@ export const INITIAL_DATABASE_INDEXES: readonly DatabaseIndexSpec[] = [
     options: { name: 'idx_user_sessions_expires_ttl', expireAfterSeconds: 0 },
   },
   {
+    collection: COLLECTION_NAMES.userLogins,
+    key: { loginId: 1 },
+    options: { name: 'idx_user_logins_login_id_unique', unique: true },
+  },
+  {
+    collection: COLLECTION_NAMES.userLogins,
+    key: { userId: 1, loggedInAt: -1 },
+    options: { name: 'idx_user_logins_user_logged_at' },
+  },
+  {
+    collection: COLLECTION_NAMES.userLogins,
+    key: { outcome: 1, loggedInAt: -1 },
+    options: { name: 'idx_user_logins_outcome_logged_at' },
+  },
+  {
     collection: COLLECTION_NAMES.authChallenges,
     key: { challengeId: 1 },
     options: { name: 'idx_auth_challenges_id_unique', unique: true },

@@ -32,6 +32,21 @@ export type LanguagePreference = (typeof LANGUAGE_PREFERENCES)[number];
 export type OtpChannel = 'sms' | 'email';
 export type OtpPurpose = 'auth' | 'recovery' | 'mfa';
 export type ChallengePurpose = 'otp_auth' | 'password_recovery' | 'mfa_step_up';
+export const AUTH_LOGIN_METHODS = [
+  'password',
+  'otp_sms',
+  'otp_email',
+  'register',
+  'mfa_step_up',
+] as const;
+export type AuthLoginMethod = (typeof AUTH_LOGIN_METHODS)[number];
+export const AUTH_LOGIN_OUTCOMES = [
+  'SUCCESS',
+  'FAILED_INVALID_CREDENTIALS',
+  'FAILED_RATE_LIMITED',
+  'FAILED_INACTIVE_ACCOUNT',
+] as const;
+export type AuthLoginOutcome = (typeof AUTH_LOGIN_OUTCOMES)[number];
 export const RATE_LIMIT_SCOPES = [
   'otp_send',
   'otp_verify',
@@ -145,6 +160,22 @@ export interface UserSessionRecord {
   createdAt: Date;
 }
 
+export interface UserLoginRecord {
+  id: string;
+  loginId: string;
+  userId?: string | null;
+  sessionId?: string | null;
+  identifierMasked: string;
+  authMethod: AuthLoginMethod;
+  outcome: AuthLoginOutcome;
+  failureReason?: string | null;
+  deviceName: string;
+  ipHash: string;
+  userAgentSummary: string;
+  loggedInAt: Date;
+  createdAt: Date;
+}
+
 export interface AuthChallengeRecord {
   id: string;
   challengeId: string;
@@ -194,6 +225,18 @@ export interface AuthSessionSummaryDto {
   expiresAt: string;
   current: boolean;
   mfaVerified: boolean;
+}
+
+export interface UserLoginDto {
+  loginId: string;
+  sessionId?: string | null;
+  identifierMasked: string;
+  authMethod: AuthLoginMethod;
+  outcome: AuthLoginOutcome;
+  failureReason?: string | null;
+  deviceName: string;
+  userAgentSummary: string;
+  loggedInAt: string;
 }
 
 export interface AuthTokensDto {
@@ -254,6 +297,20 @@ export type CreateSessionInput = {
   userAgentSummary: string;
   expiresAt: Date;
   now: Date;
+};
+
+export type CreateUserLoginInput = {
+  loginId: string;
+  userId?: string | null;
+  sessionId?: string | null;
+  identifierMasked: string;
+  authMethod: AuthLoginMethod;
+  outcome: AuthLoginOutcome;
+  failureReason?: string | null;
+  deviceName: string;
+  ipHash: string;
+  userAgentSummary: string;
+  loggedInAt: Date;
 };
 
 export type CreateChallengeInput = {
@@ -332,6 +389,9 @@ export interface IdentityStore {
   markSessionMfaVerified(sessionId: string, mfaVerifiedAt: Date): Promise<UserSessionRecord | null>;
   revokeSession(sessionId: string, reason: string, now: Date): Promise<boolean>;
   revokeAllUserSessions(userId: string, reason: string, now: Date): Promise<number>;
+
+  recordUserLogin(input: CreateUserLoginInput): Promise<UserLoginRecord>;
+  listUserLogins(userId: string, limit?: number): Promise<UserLoginRecord[]>;
 
   createChallenge(input: CreateChallengeInput): Promise<AuthChallengeRecord>;
   findLatestActiveChallenge(

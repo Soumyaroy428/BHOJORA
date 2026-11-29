@@ -153,6 +153,16 @@ export function createIdentityRouter(
     }),
   );
 
+  router.get(
+    '/auth/logins',
+    requireAuth,
+    wrapAsync(async (_req, res) => {
+      const auth = getAuthContext(res);
+      const logins = await identityService.listLoginHistory(auth.userId);
+      sendSuccess(res, 200, { logins });
+    }),
+  );
+
   router.delete(
     '/auth/sessions/:sessionId',
     requireAuth,

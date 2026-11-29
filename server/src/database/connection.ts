@@ -68,6 +68,7 @@ export function createDatabaseManager(options: CreateDatabaseManagerOptions) {
         connection = candidate;
         logger.info('database.connection.established', {
           uri: sanitizedUri,
+          dbName: candidate.name,
           attempt,
           autoIndex: config.mongodbAutoIndex,
         });
