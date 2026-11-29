@@ -893,7 +893,10 @@ export function App() {
       return;
     }
     let cancelled = false;
-    void apiRequest<{ coupons: PublicCouponSummaryDto[] }>('/coupons/available')
+    const controller = new AbortController();
+    void apiRequest<{ coupons: PublicCouponSummaryDto[] }>('/coupons/available', {
+      signal: controller.signal,
+    })
       .then((res) => {
         if (!cancelled && Array.isArray(res.coupons) && res.coupons.length > 0) {
           setAvailableCoupons(res.coupons);
@@ -902,6 +905,7 @@ export function App() {
       .catch(() => {});
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, []);
 
@@ -979,21 +983,25 @@ export function App() {
       return;
     }
     let cancelled = false;
-    void apiRequest<{ cart: CartDto }>('/cart', { token })
+    const controller = new AbortController();
+    void apiRequest<{ cart: CartDto }>('/cart', { token, signal: controller.signal })
       .then((res) => {
         if (!cancelled && res.cart) {
           setCart(res.cart);
         }
       })
       .catch(() => {});
-    void apiRequest<OrderListResponseDto>('/orders', { token })
+    void apiRequest<OrderListResponseDto>('/orders', { token, signal: controller.signal })
       .then((res) => {
         if (!cancelled && Array.isArray(res.orders)) {
           setLiveOrders(res.orders);
         }
       })
       .catch(() => {});
-    void apiRequest<{ addresses: SavedAddressView[] }>('/addresses', { token })
+    void apiRequest<{ addresses: SavedAddressView[] }>('/addresses', {
+      token,
+      signal: controller.signal,
+    })
       .then((res) => {
         if (!cancelled && Array.isArray(res.addresses)) {
           const sorted = sortAddressesBySelectionHistory(res.addresses);
@@ -1013,6 +1021,7 @@ export function App() {
       .catch(() => {});
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [authSession?.tokens.accessToken]);
 

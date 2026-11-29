@@ -15,6 +15,7 @@ export async function apiRequest<T>(
     body?: Record<string, unknown>;
     token?: string;
     headers?: Record<string, string>;
+    signal?: AbortSignal;
   } = {},
 ): Promise<T> {
   const viteBase = import.meta.env.VITE_API_BASE?.trim().replace(/\/+$/, '');
@@ -39,6 +40,7 @@ export async function apiRequest<T>(
     method: options.method ?? (options.body ? 'POST' : 'GET'),
     headers,
     body: options.body ? JSON.stringify(options.body) : undefined,
+    signal: options.signal,
   });
   const contentType = res.headers.get('content-type') ?? '';
   if (!contentType.includes('application/json')) {

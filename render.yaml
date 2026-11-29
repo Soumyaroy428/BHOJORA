@@ -21,7 +21,13 @@ services:
       - key: DEFAULT_CURRENCY
         value: INR
       - key: CORS_ALLOWED_ORIGINS
-        value: https://customer-web-phi-ten.vercel.app,https://restaurant-web-liard-seven.vercel.app,https://bhojora-admin.vercel.app
+        value: https://customer-web-phi-ten.vercel.app,https://restaurant-web-liard-seven.vercel.app,https://bhojora-partner.vercel.app,https://bhojora-admin.vercel.app,https://delivery-mobile.vercel.app
+      - key: LOGIN_MAX_FAILURES
+        value: 4
+      - key: LOGIN_LOCKOUT_SECONDS
+        value: 3600
+      - key: OTP_BLOCK_SECONDS
+        value: 3600
       - key: MONGODB_URI
         sync: false
       - key: REDIS_URL

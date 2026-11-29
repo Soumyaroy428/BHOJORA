@@ -157,7 +157,7 @@ export function App() {
     setAuthError(null);
 
     const enteredEmail = identifier.trim().toLowerCase();
-    const enteredPassword = password.trim();
+    const enteredPassword = password;
 
     if (!enteredEmail || !enteredPassword) {
       setAuthError('Please enter your partner email/phone and password.');
@@ -247,8 +247,16 @@ export function App() {
       return;
     }
 
-    if (onboardPassword.length < 8) {
-      setAuthError('Password must be at least 8 characters long for security compliance.');
+    if (
+      onboardPassword.length < 8 ||
+      !/[A-Z]/.test(onboardPassword) ||
+      !/[a-z]/.test(onboardPassword) ||
+      !/\d/.test(onboardPassword) ||
+      !/[\W_]/.test(onboardPassword)
+    ) {
+      setAuthError(
+        'Password must be 8+ characters with uppercase, lowercase, a number, and a special character.',
+      );
       setIsSubmitting(false);
       return;
     }
@@ -268,11 +276,12 @@ export function App() {
       return;
     }
 
-    // Try registering with backend API if available
+    // Register partner with backend API when configured
+    let apiRegisteredSession: AuthSessionResponseDto | null = null;
     const apiBase = getApiBase();
     if (apiBase) {
       try {
-        await fetch(`${apiBase}/api/v1/auth/register`, {
+        const regRes = await fetch(`${apiBase}/api/v1/auth/register`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -284,8 +293,22 @@ export function App() {
             acceptTerms: true,
           }),
         });
+        const regPayload = (await regRes.json()) as ApiResponse<AuthSessionResponseDto>;
+        if (!regRes.ok || !regPayload.success) {
+          setAuthError(
+            regPayload.success
+              ? 'Registration failed. Please verify your details.'
+              : regPayload.error?.message ||
+                  'Unable to register partner account. Sign in if you already have an account.',
+          );
+          setIsSubmitting(false);
+          return;
+        }
+        apiRegisteredSession = regPayload.data;
       } catch {
-        // Backend optional for client-side demo
+        setAuthError(`Unable to reach backend API at ${apiBase}.`);
+        setIsSubmitting(false);
+        return;
       }
     }
 
@@ -342,9 +365,9 @@ export function App() {
 
     setOutlets((prev) => [newOutlet, ...prev]);
     setSelectedOutletId(newOutletId);
-    setSessionUser(newPartnerUser);
+    setSessionUser(apiRegisteredSession?.user ?? newPartnerUser);
     setRbacContext(newPartnerRbac);
-    setAccessToken('bhojora_new_partner_session_token');
+    setAccessToken(apiRegisteredSession?.tokens.accessToken ?? 'bhojora_new_partner_session_token');
     setOnboardPassword('');
     setIsSubmitting(false);
     setStatusMessage(

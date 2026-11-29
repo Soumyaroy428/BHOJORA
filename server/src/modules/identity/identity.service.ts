@@ -307,7 +307,10 @@ export class IdentityService {
       ...(phoneNormalized ? { phoneNormalized } : {}),
     });
     if (existing) {
-      throw new AppError(409, 'CONFLICT', 'An account already exists with these credentials');
+      const conflictMessage = existing.passwordHash
+        ? 'An account already exists with this email or mobile number. Please Sign In or reset your password via Recover.'
+        : 'An account already exists for these details via Phone OTP. Sign in with Phone OTP or use Recover Password to set a password.';
+      throw new AppError(409, 'CONFLICT', conflictMessage);
     }
 
     const passwordHash = await this.hasher.hash(input.password);
@@ -423,7 +426,10 @@ export class IdentityService {
       throw new AppError(403, 'FORBIDDEN', `Account status ${user.status} cannot sign in`);
     }
 
-    await this.options.store.resetRateLimit('login_fail', ipSubjectKey);
+    await Promise.all([
+      this.options.store.resetRateLimit('login_fail', ipSubjectKey),
+      this.options.store.resetRateLimit('login_fail', idOnlyKey),
+    ]);
     const updatedUser =
       (await this.options.store.updateUser(user.id, { lastLoginAt: now }, now)) ?? user;
 

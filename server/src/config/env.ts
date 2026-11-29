@@ -265,7 +265,7 @@ export function validateEnv(
     otpWindowSeconds: data.OTP_WINDOW_SECONDS,
     otpBlockSeconds: data.OTP_BLOCK_SECONDS,
     otpMaxVerifyAttempts: data.OTP_MAX_VERIFY_ATTEMPTS,
-    loginMaxFailures: data.LOGIN_MAX_FAILURES,
+    loginMaxFailures: Math.min(data.LOGIN_MAX_FAILURES, 5),
     loginLockoutSeconds: data.LOGIN_LOCKOUT_SECONDS,
     recoveryTtlSeconds: data.RECOVERY_TTL_SECONDS,
     authCookieSecure: data.AUTH_COOKIE_SECURE ?? data.NODE_ENV === 'production',

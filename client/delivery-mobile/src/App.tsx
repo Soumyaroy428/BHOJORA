@@ -118,7 +118,7 @@ export function App() {
     setLoginError(null);
 
     const id = loginIdentifier.trim().toLowerCase();
-    const pw = loginPassword.trim();
+    const pw = loginPassword;
 
     if (!id || !pw) {
       setLoginError('Please enter your registered phone or email and password.');

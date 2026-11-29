@@ -24,9 +24,15 @@ interface AuthDialogProps {
   onClose: () => void;
 }
 
+interface BannerAction {
+  label: string;
+  onClick: () => void;
+}
+
 interface BannerState {
   text: string;
   kind: 'neutral' | 'success' | 'error';
+  actions?: BannerAction[];
 }
 
 interface PasswordFieldProps {
@@ -113,7 +119,7 @@ function PasswordField({
 }
 
 const STRONG_PASSWORD_PATTERN = '(?=.*\\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[\\W_]).{8,}';
-const INDIAN_MOBILE_PATTERN = '(?:\\+?91|0)?[6-9]\\d{9}';
+const INDIAN_MOBILE_PATTERN = '(?:\\s*(?:\\+?91|0))?[\\s\\-]*[6-9](?:[\\s\\-]*\\d){9}\\s*';
 
 export function AuthDialog({
   open,
@@ -264,11 +270,13 @@ export function AuthDialog({
     if (!event.currentTarget.reportValidity()) {
       return;
     }
+    setBanner(null);
     setBusy(true);
     try {
+      const trimmedId = loginIdentifier.trim();
       const data = await apiRequest<AuthSessionState>('/auth/login', {
         body: {
-          identifier: loginIdentifier.trim(),
+          identifier: trimmedId,
           password: loginPassword,
         },
       });
@@ -278,10 +286,37 @@ export function AuthDialog({
         kind: 'success',
       });
     } catch (error) {
-      handleApiError(
-        error,
-        'Static frontend preview active — start Bhojora API server on /api/v1 for live token verification.',
-      );
+      const message = error instanceof Error ? error.message : 'Request failed';
+      if (message === 'PREVIEW_NO_API') {
+        handleApiError(
+          error,
+          'Static frontend preview active — start Bhojora API server on /api/v1 for live token verification.',
+        );
+      } else if (/invalid credentials/i.test(message)) {
+        const trimmedId = loginIdentifier.trim();
+        setBanner({
+          text: `${message}. Check spelling/caps, sign in with Phone OTP, or set/reset your password in Recover.`,
+          kind: 'error',
+          actions: [
+            {
+              label: 'Reset / Set Password',
+              onClick: () => {
+                if (trimmedId) setRecoverIdentifier(trimmedId);
+                switchPanel('recover');
+              },
+            },
+            {
+              label: 'Use Phone OTP',
+              onClick: () => {
+                if (/^\+?\d[\d\s\-()]{8,}$/.test(trimmedId)) setOtpPhone(trimmedId);
+                switchPanel('otp');
+              },
+            },
+          ],
+        });
+      } else {
+        handleApiError(error, 'Request failed');
+      }
     } finally {
       setBusy(false);
     }
@@ -293,6 +328,7 @@ export function AuthDialog({
       return;
     }
     const identifier = otpPhone.trim();
+    setBanner(null);
     setBusy(true);
     try {
       const data = await apiRequest<{
@@ -329,6 +365,7 @@ export function AuthDialog({
     if (!event.currentTarget.reportValidity()) {
       return;
     }
+    setBanner(null);
     setBusy(true);
     try {
       const data = await apiRequest<AuthSessionState>('/auth/otp/verify', {
@@ -356,13 +393,15 @@ export function AuthDialog({
     if (!event.currentTarget.reportValidity()) {
       return;
     }
+    setBanner(null);
     setBusy(true);
+    const trimmedEmail = regEmail.trim();
+    const phoneVal = regPhone.trim();
     try {
-      const phoneVal = regPhone.trim();
       const data = await apiRequest<AuthSessionState>('/auth/register', {
         body: {
           name: regName.trim(),
-          email: regEmail.trim(),
+          email: trimmedEmail,
           ...(phoneVal ? { phone: phoneVal } : {}),
           password: regPassword,
           languagePreference: regLang,
@@ -372,10 +411,46 @@ export function AuthDialog({
       onSessionChange(data);
       setBanner({ text: 'BHOJORA account created and signed in.', kind: 'success' });
     } catch (error) {
-      handleApiError(
-        error,
-        'Static frontend preview active — start Bhojora API server on /api/v1 to create accounts.',
-      );
+      const message = error instanceof Error ? error.message : 'Request failed';
+      if (message === 'PREVIEW_NO_API') {
+        handleApiError(
+          error,
+          'Static frontend preview active — start Bhojora API server on /api/v1 to create accounts.',
+        );
+      } else if (/already exists/i.test(message)) {
+        const prefill = trimmedEmail || phoneVal;
+        if (prefill) {
+          setLoginIdentifier(prefill);
+          setRecoverIdentifier(prefill);
+        }
+        if (phoneVal) {
+          setOtpPhone(phoneVal);
+        }
+        setBanner({
+          text: message,
+          kind: 'error',
+          actions: [
+            {
+              label: 'Go to Sign In',
+              onClick: () => switchPanel('login'),
+            },
+            ...(phoneVal
+              ? [
+                  {
+                    label: 'Sign in with Phone OTP',
+                    onClick: () => switchPanel('otp'),
+                  },
+                ]
+              : []),
+            {
+              label: 'Reset / Set Password',
+              onClick: () => switchPanel('recover'),
+            },
+          ],
+        });
+      } else {
+        handleApiError(error, 'Request failed');
+      }
     } finally {
       setBusy(false);
     }
@@ -386,6 +461,7 @@ export function AuthDialog({
     if (!event.currentTarget.reportValidity()) {
       return;
     }
+    setBanner(null);
     setBusy(true);
     try {
       const data = await apiRequest<{ message: string }>('/auth/forgot-password', {
@@ -416,6 +492,7 @@ export function AuthDialog({
       document.getElementById('recoverIdentifier')?.focus();
       return;
     }
+    setBanner(null);
     setBusy(true);
     try {
       await apiRequest('/auth/reset-password', {
@@ -446,6 +523,8 @@ export function AuthDialog({
 
   const handleLogout = async (allDevices: boolean): Promise<void> => {
     const token = session?.tokens.accessToken;
+    onSessionChange(null);
+    switchPanel('login');
     try {
       if (token) {
         await apiRequest(allDevices ? '/auth/logout-all' : '/auth/logout', { body: {}, token });
@@ -453,8 +532,6 @@ export function AuthDialog({
     } catch {
       // Clear local session cleanly even if server session already expired
     }
-    onSessionChange(null);
-    switchPanel('login');
     setBanner({
       text: allDevices
         ? 'Signed out across all devices.'
@@ -495,7 +572,21 @@ export function AuthDialog({
           role="status"
           aria-live="polite"
         >
-          {banner.text}
+          <span>{banner.text}</span>
+          {banner.actions && banner.actions.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '8px' }}>
+              {banner.actions.map((action) => (
+                <button
+                  key={action.label}
+                  type="button"
+                  className="auth-link-btn"
+                  onClick={action.onClick}
+                >
+                  {action.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       ) : (
         <div

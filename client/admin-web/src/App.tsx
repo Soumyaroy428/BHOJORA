@@ -123,7 +123,7 @@ export function App() {
     setLoginError(null);
 
     const enteredEmail = identifier.trim().toLowerCase();
-    const enteredPassword = password.trim();
+    const enteredPassword = password;
 
     if (!enteredEmail || !enteredPassword) {
       setLoginError('Please enter your administrator email/phone and password.');
