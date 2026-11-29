@@ -372,6 +372,14 @@ async function runTests() {
           `${surface}/vercel.json missing security header ${requiredKey}`,
         );
       }
+      if (surface === 'customer-web') {
+        const csp =
+          vercelCfg.headers[0].headers.find((h) => h.key === 'Content-Security-Policy')?.value ??
+          '';
+        assert.match(csp, /frame-src[^;]*https:\/\/www\.google\.com/);
+        assert.match(csp, /frame-src[^;]*https:\/\/maps\.google\.com/);
+        assert.match(csp, /frame-ancestors\s+'none'/);
+      }
     }
 
     // 7. 3-4 failure -> 1-hour (3600s) brute-force lockout verification across login, MFA, recovery

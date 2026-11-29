@@ -187,7 +187,7 @@ export function buildGoogleMapEmbedUrl(options: {
     )}&q=${encodeURIComponent(q)}&zoom=${zoom}`;
   }
 
-  return `https://maps.google.com/maps?q=${encodeURIComponent(q)}&t=m&z=${zoom}&output=embed`;
+  return `https://www.google.com/maps?q=${encodeURIComponent(q)}&t=m&z=${zoom}&output=embed`;
 }
 
 export interface DetectedLiveLocation {
