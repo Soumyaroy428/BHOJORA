@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   formatInrFromPaise,
   type PublicOutletReviewsSummaryDto,
@@ -9,6 +9,7 @@ import { useDialogLightDismiss } from '../hooks/useDialogLightDismiss';
 import { apiRequest } from '../lib/apiClient';
 import { getRestaurantProfileMeta } from '../lib/restaurantProfileHelpers';
 import type { KitchenOutlet } from '../types/domain';
+import { generateQrCode } from '../utils/qrCode';
 
 interface TrustProfileDialogProps {
   kitchen: KitchenOutlet | null;
@@ -18,10 +19,12 @@ interface TrustProfileDialogProps {
 
 export function TrustProfileDialog({ kitchen, onOpenMenu, onClose }: TrustProfileDialogProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const qrCardRef = useRef<HTMLDivElement | null>(null);
   const [liveProfile, setLiveProfile] = useState<PublicTrustProfileDto | null>(null);
   const [reviewsSummary, setReviewsSummary] = useState<PublicOutletReviewsSummaryDto | null>(null);
   const [selectedPhotoIdx, setSelectedPhotoIdx] = useState(0);
   const [showQrPreview, setShowQrPreview] = useState(false);
+  const [copiedQrLink, setCopiedQrLink] = useState(false);
   useDialogLightDismiss(dialogRef);
 
   useEffect(() => {
@@ -82,6 +85,25 @@ export function TrustProfileDialog({ kitchen, onOpenMenu, onClose }: TrustProfil
   const activePhoto = profileMeta
     ? (profileMeta.kitchenGallery[selectedPhotoIdx] ?? profileMeta.kitchenGallery[0])
     : null;
+  const qrCodeValue =
+    liveProfile?.qrCode ||
+    (kitchen ? `qr_bhj_${kitchen.key}_${kitchen.fssai.slice(-4)}` : 'qr_bhj_preview');
+  const qrPayloadUrl =
+    liveProfile?.verificationUrl ||
+    (kitchen
+      ? `https://customer-web-phi-ten.vercel.app/?trust=${encodeURIComponent(kitchen.outletId || kitchen.key)}&qr=${encodeURIComponent(qrCodeValue)}`
+      : 'https://customer-web-phi-ten.vercel.app/');
+  const qrMatrix = useMemo(
+    () => (showQrPreview && kitchen ? generateQrCode(qrPayloadUrl) : null),
+    [showQrPreview, kitchen, qrPayloadUrl],
+  );
+
+  useEffect(() => {
+    if (showQrPreview) {
+      setCopiedQrLink(false);
+      qrCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [showQrPreview]);
 
   return (
     <dialog
@@ -427,6 +449,7 @@ export function TrustProfileDialog({ kitchen, onOpenMenu, onClose }: TrustProfil
       >
         <button
           type="button"
+          id="toggleTrustQrBtn"
           onClick={() => setShowQrPreview((prev) => !prev)}
           style={{
             background: 'none',
@@ -441,46 +464,100 @@ export function TrustProfileDialog({ kitchen, onOpenMenu, onClose }: TrustProfil
           {showQrPreview ? 'Hide Physical Trust QR' : '📱 Show Physical Trust QR Badge'}
         </button>
 
-        {liveProfile?.verificationUrl && (
-          <a
-            href={liveProfile.verificationUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{ fontSize: '12px', color: 'var(--trust-green)' }}
-          >
-            Canonical Certificate Link ↗
-          </a>
-        )}
+        <a
+          href={qrPayloadUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ fontSize: '12px', color: 'var(--trust-green)', fontWeight: 600 }}
+        >
+          Canonical Certificate Link ↗
+        </a>
       </div>
 
-      {showQrPreview && (
+      {showQrPreview && qrMatrix && (
         <div
+          id="trustQrCard"
+          ref={qrCardRef}
           style={{
             marginTop: '12px',
-            padding: '12px',
+            padding: '16px',
             backgroundColor: '#0F172A',
-            borderRadius: '8px',
+            borderRadius: '10px',
             textAlign: 'center',
             color: '#FFFFFF',
           }}
         >
-          <div style={{ fontSize: '12px', fontWeight: 700, marginBottom: '6px' }}>
+          <div style={{ fontSize: '13px', fontWeight: 700, marginBottom: '4px' }}>
             Bhojora Canonical QR Certificate Badge
           </div>
-          <p style={{ fontSize: '11px', color: '#94A3B8', margin: '0 0 10px 0' }}>
-            Diners scan this physical badge on-site to inspect the verified audit ledger.
+          <p style={{ fontSize: '11px', color: '#CBD5E1', margin: '0 0 12px 0' }}>
+            Scan this physical QR badge to open {kitchen?.name}&rsquo;s verified trust ledger.
           </p>
           <div
             style={{
-              display: 'inline-block',
+              display: 'inline-flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '8px',
               backgroundColor: '#FFFFFF',
-              padding: '8px',
-              borderRadius: '8px',
+              padding: '12px',
+              borderRadius: '10px',
+              boxShadow: '0 4px 14px rgba(15, 23, 42, 0.25)',
             }}
           >
-            <span style={{ fontSize: '11px', color: '#0F172A', fontWeight: 800 }}>
-              [BHOJORA VERIFIED QR: {liveProfile?.qrCode || 'qr_preview'}]
-            </span>
+            <svg
+              id="trustQrSvg"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox={qrMatrix.viewBox}
+              width={184}
+              height={184}
+              role="img"
+              aria-label={`Scannable Trust QR Code for ${kitchen?.name || 'restaurant'} (${qrCodeValue})`}
+              shapeRendering="crispEdges"
+              style={{ display: 'block', width: '184px', height: '184px' }}
+            >
+              <rect width="100%" height="100%" fill="#FFFFFF" />
+              <path d={qrMatrix.svgPath} fill="#0F172A" />
+            </svg>
+            <code
+              style={{
+                fontSize: '11px',
+                color: '#0F172A',
+                fontWeight: 800,
+                letterSpacing: '0.02em',
+              }}
+            >
+              {qrCodeValue}
+            </code>
+          </div>
+          <div
+            style={{
+              marginTop: '10px',
+              display: 'flex',
+              justifyContent: 'center',
+              gap: '10px',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.clipboard?.writeText(qrPayloadUrl).then(() => setCopiedQrLink(true));
+              }}
+              style={{
+                background: '#1E293B',
+                color: '#F8FAFC',
+                border: '1px solid #334155',
+                borderRadius: '6px',
+                padding: '5px 10px',
+                fontSize: '11px',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              {copiedQrLink ? 'Verification Link Copied ✓' : 'Copy Verification Link'}
+            </button>
           </div>
         </div>
       )}

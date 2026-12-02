@@ -9,6 +9,7 @@ import {
   getRestaurantProfileMeta,
   resolveKitchenForOrder,
 } from '../src/lib/restaurantProfileHelpers.ts';
+import { generateQrCode } from '../src/utils/qrCode.ts';
 
 console.log('--- Starting Customer Orders Complaints Unit Tests ---');
 
@@ -137,5 +138,24 @@ assert.ok(
   dynamicMeta.kitchenGallery.length >= 4,
   'Fallback live kitchen profile must include gallery',
 );
+
+// QR Code generator creates valid square finder matrices & SVG paths
+const qrShort = generateQrCode('https://bhojora.app/trust/arsalan');
+assert.equal(qrShort.modules.length, qrShort.size);
+assert.equal(qrShort.modules[0].length, qrShort.size);
+// Top-left finder corners (0..6) must be dark, (1,1) white, (2,2) dark
+assert.equal(qrShort.modules[0][0], true);
+assert.equal(qrShort.modules[1][1], false);
+assert.equal(qrShort.modules[2][2], true);
+assert.equal(qrShort.modules[0][qrShort.size - 1], true);
+assert.equal(qrShort.modules[qrShort.size - 1][0], true);
+assert.ok(qrShort.svgPath.startsWith('M'), 'QR svgPath must draw module paths');
+assert.equal(qrShort.viewBox, `0 0 ${qrShort.size + 8} ${qrShort.size + 8}`);
+
+const qrLongUrl = generateQrCode(
+  'https://customer-web-phi-ten.vercel.app/?trust=out_arsalan_001&qr=qr_bhj_arsalan_0491',
+);
+assert.ok(qrLongUrl.version >= 4 && qrLongUrl.size >= 33, 'Long trust URL encodes cleanly');
+assert.equal(qrLongUrl.modules.length, qrLongUrl.size);
 
 console.log('ALL RESTAURANT PROFILE & KITCHEN GALLERY TESTS PASSED CLEANLY.');
