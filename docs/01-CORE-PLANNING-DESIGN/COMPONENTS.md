@@ -153,11 +153,21 @@ This document defines the complete catalog of reusable UI components shared acro
 
 ---
 
-### 3.3 `TrustAuditSummaryDrawer`
-- **Purpose:** Detailed modal/drawer displaying the full transparent kitchen audit history.
+### 3.3 `TrustAuditSummaryDrawer` / `TrustProfileDialog`
+- **Purpose:** Full customer-facing Restaurant Profile & Kitchen Transparency modal reachable from discovery cards, Outlet Menu, and every order in the All Orders menu.
 - **Anatomy:**
-  1. Header: Outlet Name + FSSAI Registration number + Current Safety Status.
-  2. Audit Date, Validity Window, Policy Version (e.g., `v2.1-Kolkata`).
-  3. Category score breakdown with probe temperature logs.
-  4. Timestamped & hashed kitchen photographs with zoom capability.
-  5. Legal disclaimer separating independent platform assessment from statutory certifications.
+  1. Header: Outlet Name + FSSAI Registration number + Close control.
+  2. Restaurant Overview Grid: Cuisines/Diet, Street Address, IST Operating Hours & Live Status, Rating/ETA/Price, Kitchen Operations Summary, and GPS Coordinates with Google Maps link.
+  3. Interactive Kitchen Photos & Station Transparency Gallery: Selectable hero photo (`auditRef` SHA-256 hash + caption) and station thumbnail strip.
+  4. Independent Audit Score Breakdown (5 weighted pillars), verified diner reviews summary, Trust QR Badge preview, and Menu CTA.
+  5. Legal disclaimer separating independent platform assessment from statutory FSSAI certifications.
+
+---
+
+### 3.4 `CustomerOrdersDialog` (All Orders Menu & Complaints Center)
+- **Purpose:** Unified modal for viewing all customer orders, launching the ordering restaurant's Kitchen Profile, raising complaints on any order status, and submitting verified delivery reviews.
+- **Anatomy:**
+  1. Top Tab Switcher: `All Orders (N)` and `⚠️ Complaints Center (N)`.
+  2. Order History Sidebar + Live Lifecycle Stepper (`CONFIRMED` ➔ `PREPARING` ➔ `READY_FOR_PICKUP` ➔ `OUT_FOR_DELIVERY` ➔ `DELIVERED` / `CANCELLED`), plus direct `🏪 Restaurant Profile & Kitchen Pics` action.
+  3. Universal **Order Complaints & Support** panel (`MISSING_ITEMS`, `WRONG_ORDER`, `DELIVERY_DELAY`, `PAYMENT_ISSUE`, `PARTNER_DISPUTE`, `FOOD_SAFETY`, `GENERAL_QUERY`) with priority/status tracking cards across every order status.
+  4. Append-Only Order Event Ledger, Cancellation Policy controls, and Verified Order Review form (`DELIVERED` orders).

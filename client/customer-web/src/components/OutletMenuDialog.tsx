@@ -29,6 +29,7 @@ interface OutletMenuDialogProps {
     replaceOutlet: boolean;
   }) => Promise<'ADDED' | 'CONFLICT'> | 'ADDED' | 'CONFLICT';
   onOpenCart: () => void;
+  onOpenProfile?: (kitchen: KitchenOutlet) => void;
   onClose: () => void;
 }
 
@@ -38,6 +39,7 @@ export function OutletMenuDialog({
   activeCartOutletName,
   onAddToCart,
   onOpenCart,
+  onOpenProfile,
   onClose,
 }: OutletMenuDialogProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
@@ -155,6 +157,20 @@ export function OutletMenuDialog({
             {kitchen?.fullName ?? 'Outlet Menu'} — Catalog &amp; Allergens
           </h2>
           <p className="menu-source-note">{sourceNote}</p>
+          {kitchen && onOpenProfile ? (
+            <button
+              type="button"
+              className="btn btn-outline"
+              style={{ marginTop: '6px', minHeight: '34px', padding: '4px 10px', fontSize: '12px' }}
+              onClick={() => {
+                const target = kitchen;
+                onClose();
+                onOpenProfile(target);
+              }}
+            >
+              🏪 Restaurant Profile &amp; Kitchen Pics
+            </button>
+          ) : null}
         </div>
         <form method="dialog">
           <button type="submit" className="modal-close" aria-label="Close outlet menu dialog">

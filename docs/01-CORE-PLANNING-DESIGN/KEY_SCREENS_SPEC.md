@@ -35,9 +35,16 @@ This document details the architectural layout, typography, visual hierarchy, an
 ### Layout Architecture
 ```text
 +-----------------------------------------------------------------------------------+
-|  BHOJORA TRUST PROFILE                                                      [ ✕ ] |
-|  Outlet: Arsalan (Park Circus, Kolkata - 700017)                                  |
+|  BHOJORA RESTAURANT PROFILE & KITCHEN TRUST (Discovery / Menu / All Orders)  [ ✕ ]|
+|  Outlet: Arsalan · Park Circus, 191 Park Street, Kolkata 700017                   |
 |  FSSAI Lic. No: 12821008000491 (Valid till Dec 2027)                              |
++-----------------------------------------------------------------------------------+
+|  RESTAURANT DETAILS & LOCATION                                                    |
+|  Cuisines: Mughlai, Biryani, Kebabs  •  Hours: Open Now (11:00 AM – 11:30 PM IST)  |
+|  Rating: ★ 4.7 (18.4k) • ETA 28–38m  •  GPS: 22.5435° N, 88.3665° E [Google Maps] |
+|  KITCHEN PHOTOS & STATION TRANSPARENCY (4 Stations — Click to Inspect)            |
+|  [ Hero Station View + Audit Ref Hash ]                                           |
+|  [ Thumb 1: Slow-Dum Handi ] [ Thumb 2: Stainless Prep ] [ Thumb 3: Hot ] [ 4 ]   |
 +-----------------------------------------------------------------------------------+
 |  CURRENT ASSESSMENT STATUS                                                        |
 |  [ 🛡️ VERIFIED CLEAN — Overall Score: 94 / 100 ]                                  |
@@ -108,4 +115,25 @@ This document details the architectural layout, typography, visual hierarchy, an
 |                                                                                   |
 |  [ NEXT CATEGORY: WATER QUALITY → ]                                               |
 +-----------------------------------------------------------------------------------+
+```
+
+---
+
+## Screen 05: All Orders Menu & Complaints Center (`client/customer-web`)
+
+### Layout Architecture
+```text
++-----------------------------------------------------------------------------------+
+|  YOUR ORDERS & LIVE LIFECYCLE TRACKING                                      [ ✕ ] |
+|  [ All Orders (N) ]   [ ⚠️ Complaints Center (M) ]                                |
++---------------------------+-------------------------------------------------------+
+|  ORDER HISTORY            |  #BHJ-2026-9F599 • Balaram Mullick    [CONFIRMED]     |
+|  > #BHJ-2026-9F599        |  [🏪 Restaurant Profile & Kitchen Pics] [Refresh]     |
+|    Balaram Mullick ₹500   |  Lifecycle: CONFIRMED -> PREPARING -> PICKUP -> DONE  |
+|  • #BHJ-2026-8041E        |  -----------------------------------------------------|
+|    Arsalan [CANCELLED]    |  ORDER COMPLAINTS & SUPPORT (Any Order Status)        |
+|  • #BHJ-2026-C6623        |  Category [DELIVERY_DELAY / MISSING / FOOD_SAFETY...] |
+|    Arsalan [PREPARING]    |  [ Raise / Submit Complaint ]  -> Track Case # / SLA  |
+|                           |  Append-Only Event Ledger • [🏪 View Kitchen Profile] |
++---------------------------+-------------------------------------------------------+
 ```

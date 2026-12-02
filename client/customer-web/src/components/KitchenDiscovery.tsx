@@ -626,7 +626,7 @@ export function KitchenDiscovery({
                   style={{ minHeight: '44px', padding: '8px 16px' }}
                   onClick={() => onOpenTrustProfile(selectedMapKitchen)}
                 >
-                  Inspect Audit Details
+                  Restaurant Profile &amp; Kitchen Pics
                 </button>
                 <a
                   href={`https://www.google.com/maps/dir/?api=1&destination=${selectedMapKitchen.coordinates[1]},${selectedMapKitchen.coordinates[0]}`}
@@ -695,6 +695,13 @@ export function KitchenDiscovery({
                     onClick={() => onOpenMenu(kitchen)}
                   >
                     View Menu &amp; Allergens
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline card-profile-btn"
+                    onClick={() => onOpenTrustProfile(kitchen)}
+                  >
+                    Kitchen Profile
                   </button>
                   <button
                     type="button"

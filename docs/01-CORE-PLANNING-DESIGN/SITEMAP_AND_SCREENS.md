@@ -69,10 +69,10 @@ Every screen across all surfaces must explicitly handle these **nine standard UI
 | `CW-SCR-02` | `/location` | Auto-detect GPS, pick Kolkata zone/landmark, save tag | `Permission Denied` (Location block), `Loading` (Geocoding) |
 | `CW-SCR-03` | `/search` | Search dishes, filter by Trust Score (≥90, ≥80), Veg/Non-Veg | `Empty` (Zero results with cuisine suggestions), `Offline` |
 | `CW-SCR-04` | `/restaurants/[slug]`| Browse categories, select portion/add-ons, view trust badge | `Loading`, `Disabled` (Outlet closed / out of service hours) |
-| `CW-SCR-05` | `/restaurants/[slug]/trust` | View audit score, photo evidence, inspection date, FSSAI | `Expired` (Assessment overdue), `Pending Review` |
+| `CW-SCR-05` | `/restaurants/[slug]/trust` | View restaurant profile (hours, address, Maps), kitchen photos, audit score, FSSAI | `Expired` (Assessment overdue), `Pending Review` |
 | `CW-SCR-06` | `/cart` | Adjust quantities, view breakdown (paise), enter coupon | `Empty` (Empty cart illustration), `Error` (Price delta detected) |
 | `CW-SCR-07` | `/checkout` | Select saved address, select payment method, submit order | `Loading` (Quote calculation), `Error` (Payment failed modal) |
-| `CW-SCR-08` | `/orders/[id]` | Real-time tracking (prep ➔ pickup ➔ transit ➔ delivery OTP) | `Success` (Order placed), `Offline` (Polling fallback) |
+| `CW-SCR-08` | `/orders/[id]` | Track lifecycle stages, open Restaurant Profile & Kitchen Pics, raise/track complaints for any order, submit verified review | `Success` (Order/complaint placed), `Offline` (Preview/polling fallback) |
 
 ---
 

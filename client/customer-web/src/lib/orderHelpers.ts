@@ -10,6 +10,16 @@ import {
   type OrderTrackingDto,
   type OrderTrackingStepDto,
 } from '@bhojora/shared';
+export {
+  ALL_ORDER_COMPLAINT_CATEGORIES,
+  buildPreviewOrderComplaint,
+  ORDER_COMPLAINT_CATEGORY_LABELS,
+  readStoredPreviewComplaints,
+  SAFETY_CATEGORY_LABELS,
+  writeStoredPreviewComplaints,
+  type OrderComplaintKind,
+  type OrderComplaintSummary,
+} from './orderComplaintHelpers';
 
 const PREVIEW_ORDERS_STORAGE_KEY = 'bhojora_preview_orders_v1';
 

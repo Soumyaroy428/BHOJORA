@@ -104,20 +104,28 @@ assignment, scheduling, versioned checklist, physical visit, evidence
 capture, timestamp, findings, report submission, independent review,
 correction, appeal and reinspection.
 
-### F08 --- Trust profile, score governance and traceability
+### F08 --- Restaurant profile, kitchen transparency & trust traceability
 
-Public outlet profile, assessment date/scope/method, category scores,
-critical findings status, assessment expiry, report version, correction
-history, QR profile, supplier/batch information where actually
-documented, and optional sensor evidence. Keep license verification
-separate from platform assessment.
+Public restaurant and trust profile accessible from Discovery cards,
+Outlet Menu, and every order in the All Orders menu: cuisines, Kolkata
+street address, IST operating hours, diner rating/ETA, GPS coordinates
+with Google Maps link, interactive kitchen station photo gallery with
+inspection hashes, category hygiene scores, critical findings status,
+assessment expiry, report version, correction history, QR profile,
+supplier/batch information where documented, and verified diner reviews.
+Keep statutory license verification separate from platform assessment.
 
-### F09 --- Reviews, complaints, support and dispute resolution
+### F09 --- Reviews, all-orders complaints, support & dispute resolution
 
-Verified-order reviews, moderation, restaurant response, support
-tickets, food-safety allegations, severity triage, evidence
-preservation, investigation, corrective action, appeal, resolution and
-authority escalation where appropriate.
+Verified-order 3-dimensional reviews, moderation, restaurant response,
+and an **All-Orders Complaints Center** inside the customer Orders menu
+allowing customers to file and track complaints across every order
+lifecycle status (`CONFIRMED`, `PREPARING`, `OUT_FOR_DELIVERY`,
+`DELIVERED`, `CANCELLED`). Operational issues (missing items, wrong
+order, delays, billing/refunds, packaging) route to SLA-tracked support
+tickets while delivered food-safety hazards route to severity-triaged
+food-safety allegations with evidence preservation, investigation,
+corrective action, appeal, resolution and authority escalation.
 
 ### F10 --- Promotions, loyalty and memberships
 
@@ -149,9 +157,10 @@ require human review for safety decisions.
 
 ## 6. Core user journeys
 
--   Customer: location -\> discovery -\> restaurant/menu -\> safety
-    profile -\> cart -\> quote -\> payment -\> restaurant acceptance -\>
-    preparation -\> delivery -\> review/support.
+-   Customer: location -\> discovery -\> restaurant/menu -\> restaurant
+    & kitchen photo profile -\> cart -\> quote -\> payment -\> restaurant
+    acceptance -\> preparation -\> delivery -\> all-orders complaints &
+    verified review/support.
 -   Restaurant: application -\> document review -\> outlet setup -\>
     menu -\> order acceptance -\> preparation -\> handover -\>
     settlement.

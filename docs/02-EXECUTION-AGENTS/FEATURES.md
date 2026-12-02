@@ -97,22 +97,36 @@ acceptance tests before implementation.
 -   Reinspection, appeal and amendment version
 -   Inspector audit and quality sampling
 
-## F08 Trust profile, score and traceability
+## F08 Restaurant profile, kitchen transparency & trust traceability
 
--   Public safety profile for each assessed outlet
--   Status: not inspected, pending review, verified, corrective action
-    required, suspended, expired
+-   Public restaurant and safety profile accessible from Discovery
+    cards, Outlet Menu, and every order inside the All Orders menu
+-   User-visible restaurant metadata: cuisines/dietary focus, Kolkata
+    street address, IST operating hours, diner rating/ETA/minimum price,
+    kitchen operations summary, and GPS coordinates with Google Maps link
+-   Interactive Kitchen Photos & Station Transparency gallery (prep line,
+    hot kitchen, packaging/dispatch counter) with inspection timestamps
+    and SHA-256 evidence hashes
+-   Public safety profile status: not inspected, pending review,
+    verified, corrective action required, suspended, expired
 -   Scope, method, date, policy version, validity and limitations
 -   Category scores and critical override
--   Assessment history and correction history
+-   Verified diner reviews summary and assessment/correction history
 -   QR code resolving to canonical public profile
 -   Separate FSSAI document/license status and independent assessment
 -   Supplier/batch/expiry traceability only when evidence exists
 -   Optional IoT temperature feeds with sensor health and provenance
 -   Public warning and profile correction workflow
 
-## F09 Reviews, complaints and support
+## F09 Reviews, all-orders complaints & support
 
+-   All-Orders Complaints Center inside the customer Orders menu enabling
+    complaint submission and tracking across every order status
+    (confirming, preparing, in transit, delivered, and cancelled)
+-   Unified category routing: missing items, wrong dish, delivery delay,
+    payment/refund dispute, food quality/packaging (`support/tickets`) and
+    delivered food-safety hazards (`support/complaints`) with priority &
+    SLA status tracking
 -   Verified-order rating and review
 -   Food, restaurant and delivery dimensions separated
 -   Review moderation, report and restaurant response

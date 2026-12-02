@@ -10,15 +10,20 @@ import type {
   DiscoveryOutletResultDto,
   DiscoverySearchResponseDto,
   DiscoverySortOption,
+  FoodSafetyComplaintDto,
   MenuItemDto,
   OrderCancelReason,
   OrderDto,
   OrderEventDto,
   OrderListResponseDto,
+  OrderReviewDto,
   OrderTrackingDto,
   PaginationMeta,
   PaymentAttemptDto,
   PublicCouponSummaryDto,
+  SafetyComplaintCategory,
+  SupportTicketCategory,
+  SupportTicketDto,
 } from '@bhojora/shared';
 import { formatInrFromPaise } from '@bhojora/shared';
 import { AppLoadingSplash } from './components/AppLoadingSplash';
@@ -63,13 +68,19 @@ import {
 import {
   advancePreviewOrderBundle,
   buildPreviewOrderBundle,
+  buildPreviewOrderComplaint,
   buildPreviewTracking,
   cancelPreviewOrderBundle,
   createClientIdempotencyKey,
+  ORDER_COMPLAINT_CATEGORY_LABELS,
+  readStoredPreviewComplaints,
   readStoredPreviewOrders,
+  writeStoredPreviewComplaints,
   writeStoredPreviewOrders,
+  type OrderComplaintSummary,
   type PreviewOrderBundle,
 } from './lib/orderHelpers';
+import { resolveKitchenForOrder } from './lib/restaurantProfileHelpers';
 import type {
   AuthSessionState,
   KitchenOutlet,
@@ -298,13 +309,18 @@ export function App() {
   const [previewOrderBundles, setPreviewOrderBundles] = useState<PreviewOrderBundle[]>(() =>
     readStoredPreviewOrders(),
   );
+  const [previewComplaints, setPreviewComplaints] = useState<OrderComplaintSummary[]>(() =>
+    readStoredPreviewComplaints(),
+  );
   const [liveOrders, setLiveOrders] = useState<OrderDto[]>([]);
+  const [liveComplaints, setLiveComplaints] = useState<OrderComplaintSummary[]>([]);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [liveTracking, setLiveTracking] = useState<OrderTrackingDto | null>(null);
   const [placingOrder, setPlacingOrder] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [cancellingOrder, setCancellingOrder] = useState(false);
+  const [submittingComplaint, setSubmittingComplaint] = useState(false);
   const [ordersStatusMessage, setOrdersStatusMessage] = useState<string | null>(null);
   const [ordersErrorMessage, setOrdersErrorMessage] = useState<string | null>(null);
 
@@ -921,6 +937,77 @@ export function App() {
     }
   }, [previewOrderBundles, isLiveCartMode]);
 
+  useEffect(() => {
+    if (!isLiveCartMode) {
+      writeStoredPreviewComplaints(previewComplaints);
+    }
+  }, [previewComplaints, isLiveCartMode]);
+
+  const loadCustomerComplaints = useCallback(
+    async (ordersList?: readonly OrderDto[], signal?: AbortSignal) => {
+      if (!isLiveCartMode || !authSession?.tokens.accessToken) {
+        return;
+      }
+      const orderLookup = new Map((ordersList ?? liveOrders).map((o) => [o.orderId, o]));
+      try {
+        const [ticketsRes, safetyRes] = await Promise.all([
+          apiRequest<{ tickets: SupportTicketDto[] }>('/support/tickets', {
+            token: authSession.tokens.accessToken,
+            signal,
+          }).catch(() => ({ tickets: [] as SupportTicketDto[] })),
+          apiRequest<{ complaints: FoodSafetyComplaintDto[] }>('/support/customer/complaints', {
+            token: authSession.tokens.accessToken,
+            signal,
+          }).catch(() => ({ complaints: [] as FoodSafetyComplaintDto[] })),
+        ]);
+        const fromTickets: OrderComplaintSummary[] = (ticketsRes.tickets ?? [])
+          .filter((t) => Boolean(t.orderId))
+          .map((t) => {
+            const ord = t.orderId ? orderLookup.get(t.orderId) : undefined;
+            return {
+              id: t.ticketId,
+              orderId: t.orderId ?? '',
+              orderNumber: ord?.orderNumber ?? t.orderId ?? 'Order',
+              outletId: t.outletId ?? ord?.outletId ?? '',
+              brandName: ord?.brandName ?? 'Bhojora Kitchen',
+              kind: 'SUPPORT_TICKET',
+              category: t.category,
+              subject: t.subject,
+              description: t.description,
+              status: t.status,
+              priority: t.priority,
+              createdAt: t.createdAt,
+            };
+          });
+        const fromSafety: OrderComplaintSummary[] = (safetyRes.complaints ?? []).map((c) => {
+          const ord = orderLookup.get(c.orderId);
+          return {
+            id: c.complaintId,
+            orderId: c.orderId,
+            orderNumber: ord?.orderNumber ?? c.orderId,
+            outletId: c.outletId,
+            brandName: ord?.brandName ?? 'Bhojora Kitchen',
+            kind: 'SAFETY_ALLEGATION',
+            category: 'FOOD_SAFETY',
+            safetyCategory: c.category,
+            subject: `Food Safety (${c.category.replace(/_/g, ' ')})`,
+            description: c.description,
+            status: c.status,
+            priority: c.severity,
+            createdAt: c.createdAt,
+          };
+        });
+        const merged = [...fromSafety, ...fromTickets].sort(
+          (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
+        );
+        setLiveComplaints(merged);
+      } catch {
+        // Non-blocking complaint history sync
+      }
+    },
+    [isLiveCartMode, authSession?.tokens.accessToken, liveOrders],
+  );
+
   const loadOrderTracking = useCallback(
     async (orderId: string) => {
       if (!isLiveCartMode || !authSession?.tokens.accessToken) {
@@ -964,6 +1051,7 @@ export function App() {
         } else {
           setLiveTracking(null);
         }
+        void loadCustomerComplaints(res.orders);
       } catch (err) {
         setOrdersErrorMessage(err instanceof Error ? err.message : 'Unable to load orders.');
       } finally {
@@ -979,6 +1067,7 @@ export function App() {
       if (HAS_CONFIGURED_API && !token) {
         setSavedAddresses([]);
         setActiveAddressId(null);
+        setLiveComplaints([]);
       }
       return;
     }
@@ -1511,15 +1600,174 @@ export function App() {
 
   const handleReorderFromOrder = useCallback(
     (order: OrderDto) => {
-      const matched =
-        liveResults?.find((k) => k.key === order.outletId) ??
-        VERIFIED_KOLKATA_KITCHENS.find((k) => k.key === order.outletId);
+      const matched = resolveKitchenForOrder(order, liveResults, VERIFIED_KOLKATA_KITCHENS);
       setOrdersModalOpen(false);
-      if (matched) {
-        setSelectedMenuKitchen(matched);
-      }
+      setSelectedMenuKitchen(matched);
     },
     [liveResults],
+  );
+
+  const handleOpenRestaurantProfileFromOrder = useCallback(
+    (order: OrderDto) => {
+      const matched = resolveKitchenForOrder(order, liveResults, VERIFIED_KOLKATA_KITCHENS);
+      setOrdersModalOpen(false);
+      setSelectedTrustKitchen(matched);
+    },
+    [liveResults],
+  );
+
+  const displayedComplaints = useMemo(
+    () => (isLiveCartMode ? liveComplaints : previewComplaints),
+    [isLiveCartMode, liveComplaints, previewComplaints],
+  );
+
+  const handleSubmitOrderComplaint = useCallback(
+    async (params: {
+      order: OrderDto;
+      category: SupportTicketCategory;
+      safetyCategory?: SafetyComplaintCategory;
+      subject?: string;
+      description: string;
+    }): Promise<boolean> => {
+      const { order, category, safetyCategory, subject, description } = params;
+      setSubmittingComplaint(true);
+      setOrdersErrorMessage(null);
+      try {
+        if (isLiveCartMode && authSession?.tokens.accessToken) {
+          const customerDisplayName = authSession.user.name || 'Verified Diner';
+          if (category === 'FOOD_SAFETY' && order.status === 'DELIVERED') {
+            const res = await apiRequest<{ complaint: FoodSafetyComplaintDto }>(
+              '/support/complaints',
+              {
+                method: 'POST',
+                token: authSession.tokens.accessToken,
+                body: {
+                  orderId: order.orderId,
+                  category: safetyCategory ?? 'OTHER',
+                  description,
+                  customerDisplayName,
+                },
+              },
+            );
+            const c = res.complaint;
+            const createdEntry: OrderComplaintSummary = {
+              id: c.complaintId,
+              orderId: c.orderId,
+              orderNumber: order.orderNumber,
+              outletId: c.outletId,
+              brandName: order.brandName,
+              kind: 'SAFETY_ALLEGATION',
+              category: 'FOOD_SAFETY',
+              safetyCategory: c.category,
+              subject: `Food Safety (${c.category.replace(/_/g, ' ')})`,
+              description: c.description,
+              status: c.status,
+              priority: c.severity,
+              createdAt: c.createdAt,
+            };
+            setLiveComplaints((prev) => [createdEntry, ...prev]);
+            setOrdersStatusMessage(
+              `Safety allegation ${c.complaintId} recorded for ${order.orderNumber}.`,
+            );
+            return true;
+          }
+
+          const resolvedSubject =
+            subject?.trim() ||
+            `${ORDER_COMPLAINT_CATEGORY_LABELS[category]} — ${order.orderNumber} (${order.brandName})`;
+          const res = await apiRequest<{ ticket: SupportTicketDto }>('/support/tickets', {
+            method: 'POST',
+            token: authSession.tokens.accessToken,
+            body: {
+              category,
+              subject: resolvedSubject.slice(0, 200),
+              description,
+              orderId: order.orderId,
+              outletId: order.outletId,
+              customerDisplayName,
+            },
+          });
+          const t = res.ticket;
+          const createdEntry: OrderComplaintSummary = {
+            id: t.ticketId,
+            orderId: t.orderId ?? order.orderId,
+            orderNumber: order.orderNumber,
+            outletId: t.outletId ?? order.outletId,
+            brandName: order.brandName,
+            kind: 'SUPPORT_TICKET',
+            category: t.category,
+            subject: t.subject,
+            description: t.description,
+            status: t.status,
+            priority: t.priority,
+            createdAt: t.createdAt,
+          };
+          setLiveComplaints((prev) => [createdEntry, ...prev]);
+          setOrdersStatusMessage(
+            `Support complaint ${t.ticketId} opened for ${order.orderNumber} (${t.priority}).`,
+          );
+          return true;
+        }
+
+        const previewEntry = buildPreviewOrderComplaint({
+          order,
+          category,
+          safetyCategory,
+          subject,
+          description,
+        });
+        setPreviewComplaints((prev) => [previewEntry, ...prev]);
+        setOrdersStatusMessage(
+          `Complaint ${previewEntry.id} registered for ${order.orderNumber} (${previewEntry.priority}).`,
+        );
+        return true;
+      } catch (err) {
+        setOrdersErrorMessage(
+          err instanceof Error ? err.message : 'Unable to submit order complaint.',
+        );
+        return false;
+      } finally {
+        setSubmittingComplaint(false);
+      }
+    },
+    [isLiveCartMode, authSession?.tokens.accessToken, authSession?.user.name],
+  );
+
+  const handleSubmitOrderReview = useCallback(
+    async (params: {
+      order: OrderDto;
+      foodRating: number;
+      restaurantRating: number;
+      deliveryRating: number;
+      comment: string;
+    }): Promise<boolean> => {
+      const { order, foodRating, restaurantRating, deliveryRating, comment } = params;
+      setOrdersErrorMessage(null);
+      try {
+        if (isLiveCartMode && authSession?.tokens.accessToken) {
+          await apiRequest<{ review: OrderReviewDto }>('/support/reviews', {
+            method: 'POST',
+            token: authSession.tokens.accessToken,
+            body: {
+              orderId: order.orderId,
+              foodRating,
+              restaurantRating,
+              deliveryRating,
+              comment,
+              customerDisplayName: authSession.user.name || 'Verified Diner',
+            },
+          });
+        }
+        setOrdersStatusMessage(`Thank you! Review recorded for ${order.orderNumber}.`);
+        return true;
+      } catch (err) {
+        setOrdersErrorMessage(
+          err instanceof Error ? err.message : 'Unable to submit verified order review.',
+        );
+        return false;
+      }
+    },
+    [isLiveCartMode, authSession?.tokens.accessToken, authSession?.user.name],
   );
 
   // Native Android & Capacitor Polish
@@ -1781,6 +2029,7 @@ export function App() {
 
       <TrustProfileDialog
         kitchen={selectedTrustKitchen}
+        onOpenMenu={(kitchen) => setSelectedMenuKitchen(kitchen)}
         onClose={() => setSelectedTrustKitchen(null)}
       />
 
@@ -1794,6 +2043,7 @@ export function App() {
           setSelectedMenuKitchen(null);
           handleOpenCartModal();
         }}
+        onOpenProfile={(kitchen) => setSelectedTrustKitchen(kitchen)}
         onClose={() => setSelectedMenuKitchen(null)}
       />
 
@@ -1885,9 +2135,11 @@ export function App() {
         selectedOrderId={selectedOrderId}
         tracking={activeTrackingDto}
         events={activeOrderEvents}
+        complaints={displayedComplaints}
         isLiveServerMode={isLiveCartMode}
         loadingOrders={ordersLoading}
         cancellingOrder={cancellingOrder}
+        submittingComplaint={submittingComplaint}
         statusMessage={ordersStatusMessage}
         errorMessage={ordersErrorMessage}
         onSelectOrder={handleSelectOrder}
@@ -1897,6 +2149,9 @@ export function App() {
         }
         onSimulatePreviewNextStep={handleSimulatePreviewNextStep}
         onReorderItems={handleReorderFromOrder}
+        onOpenRestaurantProfile={handleOpenRestaurantProfileFromOrder}
+        onSubmitOrderComplaint={handleSubmitOrderComplaint}
+        onSubmitOrderReview={handleSubmitOrderReview}
         onOpenAuthModal={() => {
           setOrdersModalOpen(false);
           setAuthModalOpen(true);
