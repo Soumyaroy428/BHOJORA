@@ -1,0 +1,53 @@
+# BHOJORA — Master Checkpoint Tracker (Gangasagar Transformation)
+
+**Allowed Statuses (Part 12):** `NOT_STARTED` | `READY_FOR_REVIEW` | `APPROVED_FOR_IMPLEMENTATION` | `IN_PROGRESS` | `TESTING` | `FIX_REQUIRED` | `READY_FOR_APPROVAL` | `APPROVED` | `BLOCKED`
+
+---
+
+## Phase 00 — Existing Repository Audit (`COMPLETE & APPROVED`)
+
+| Checkpoint ID | Checkpoint Name | Status | Implementation Date | Test Status | Review Status | Owner Approval | Git Status | Related Files | Outstanding Issues |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `CP-00.01` | Inspect repository structure | `APPROVED` | 2026-12-27 | Read-only verified | Complete | Approved | Pending commit | `package.json`, `render.yaml`, `.github/workflows/ci.yml` | No Gangasagar JSON in repo; untracked `inst_user_settings.tmp` |
+| `CP-00.02` | Identify existing frontend framework & version | `APPROVED` | 2026-12-27 | `npm ls` verified | Complete | Approved | Pending commit | `client/*/package.json`, `capacitor.config.ts` | Port `5175` collision; `inspector-mobile` unlinked warning |
+| `CP-00.03` | Inspect existing frontend routes & layouts | `APPROVED` | 2026-12-27 | Inspected | Complete | Approved | Pending commit | `client/*/src/App.tsx`, `Header.tsx` | Zero URL routers across all 5 SPAs |
+| `CP-00.04` | Inspect existing UI components & styling system | `APPROVED` | 2026-12-27 | Inspected | Complete | Approved | Pending commit | `client/shared/tokens/*`, `app.css`, `styles.css` | `delivery-mobile` uses dark OKLCH theme; no shared UI kit |
+| `CP-00.05` | Inspect backend framework & architecture | `APPROVED` | 2026-12-27 | Inspected | Complete | Approved | Pending commit | `server/src/index.ts`, `server/src/app.ts` | Store wiring redundancy; gateway-only capture hook |
+| `CP-00.06` | Inspect existing APIs & services | `APPROVED` | 2026-12-27 | Inspected | Complete | Approved | Pending commit | `server/src/modules/*/*.routes.ts`, `contracts/api.ts` | 237 routes found; zero native COD endpoints |
+| `CP-00.07` | Inspect authentication & authorization | `APPROVED` | 2026-12-27 | Inspected | Complete | Approved | Pending commit | `middleware/auth.ts`, `rbac.ts`, `identity/*` | No live SMS OTP adapter; Trust roles in RBAC matrix |
+| `CP-00.08` | Inspect database models & indexes | `APPROVED` | 2026-12-27 | Inspected | Complete | Approved | Pending commit | `server/src/database/*`, `modules/*/*.store.ts` | 5 stores bind global `mongoose.model()` |
+| `CP-00.09` | Inspect file storage & image upload systems | `APPROVED` | 2026-12-27 | Inspected | Complete | Approved | Pending commit | `storage-scanner.ts`, `restaurant.service.ts` | Signed upload tokens without live S3/GCS binary bucket |
+| `CP-00.10` | Inspect existing payment integrations | `APPROVED` | 2026-12-27 | Inspected | Complete | Approved | Pending commit | `payments.adapter.ts`, `finance.service.ts`, `CartCheckoutDialog.tsx` | Online sandbox only; no COD / `CashLedger` |
+| `CP-00.11` | Inspect notification integrations | `APPROVED` | 2026-12-27 | Inspected | Complete | Approved | Pending commit | `notifications.adapters.ts`, `notifications.service.ts` | In-memory stubs; 0 automatic triggers from `orders`/`delivery` |
+| `CP-00.12` | Inspect deployment & environment config | `APPROVED` | 2026-12-27 | Inspected | Complete | Approved | Pending commit | `env.ts`, `.env.example`, `vercel.json`, `render.yaml` | Missing Vercel SPA rewrites; `KOLKATA` defaults |
+| `CP-00.13` | Inspect automated tests & coverage | `APPROVED` | 2026-12-27 | Inspected | Complete | Approved | Pending commit | `server/tests/*`, `client/customer-web/tests/*` | Zero live MongoDB or React component/E2E tests |
+| `CP-00.14` | Identify Bhojora Trust & lab dependencies | `APPROVED` | 2026-12-27 | Inspected | Complete | Approved | Pending commit | `inspector/*`, `inspection/*`, `safety/*`, UI files | 0 lab booking modules; Trust flags embedded in core commerce |
+| `CP-00.15` | Identify Salt Lake-specific assumptions | `APPROVED` | 2026-12-27 | Inspected | Complete | Approved | Pending commit | `outlet.geo.ts`, `customer.types.ts`, `deliveryGraph.ts` | `KOLKATA_SERVICE_BOUNDS` rejects Gangasagar coordinates |
+| `CP-00.16` | Prepare complete existing-feature inventory | `APPROVED` | 2026-12-27 | Inspected | Complete | Approved | Pending commit | `docs/02-EXECUTION-AGENTS/EXISTING_FEATURES_INVENTORY.md` | None |
+| `CP-00.17` | Prepare old-to-new business model mapping | `APPROVED` | 2026-12-27 | Inspected | Complete | Approved | Pending commit | `docs/01-CORE-PLANNING-DESIGN/OLD_TO_NEW_BUSINESS_MODEL_MAPPING.md` | None |
+| `CP-00.18` | Identify reusable code & technical debt | `APPROVED` | 2026-12-27 | Inspected | Complete | Approved | Pending commit | `docs/01-CORE-PLANNING-DESIGN/REPOSITORY_AUDIT.md` | Monolithic UI files & helper duplication |
+| `CP-00.19` | Identify security & migration risks | `APPROVED` | 2026-12-27 | Inspected | Complete | Approved | Pending commit | `docs/03-SECURITY-QUALITY/SECURITY_AUDIT.md`, `RISKS_AND_DEPENDENCIES.md` | Missing `orderStore` in `DeliveryService` (`index.ts`) |
+| `CP-00.20` | Prepare transformation roadmap | `APPROVED` | 2026-12-27 | Verified | Complete | Approved | Pending commit | `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Gangasagar JSON awaited before Phase 04 |
+
+---
+
+## Phase 01 — Product & System Architecture (`IN PROGRESS`)
+
+| Checkpoint ID | Checkpoint Name | Status | Implementation Date | Test Status | Review Status | Owner Approval | Git Status | Related Files | Outstanding Issues |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `CP-01.01` | Finalize product scope | `APPROVED` | 2026-12-27 | Format & repo checks passed | Self-reviewed | Approved | Committed | `docs/01-CORE-PLANNING-DESIGN/PRD.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
+| `CP-01.02` | Define all four application modules | `READY_FOR_REVIEW` | — | — | Plan presented | Pending | Unmodified | — | Awaiting owner plan approval |
+| `CP-01.03`–`01.20` | Remaining Phase 01 checkpoints | `NOT_STARTED` | — | — | — | Pending | — | — | Sequential execution after `CP-01.02` |
+
+## Future Phases Summary (`02–17`)
+
+| Phase Range | Phase Name | Status | Dependency Gate |
+| :--- | :--- | :--- | :--- |
+| `Phase 02` (`CP-02.01–02.15`) | Business Model Transformation | `NOT_STARTED` | Requires Phase 01 approval |
+| `Phase 03` (`CP-03.01–03.15`) | Design System & Frontend Foundation | `NOT_STARTED` | Requires Phase 02 approval |
+| `Phase 04` (`CP-04.01–04.20`) | Gangasagar Geolocation Engine | `NOT_STARTED` | Requires Phase 03 approval + Gangasagar JSON |
+| `Phase 05` (`CP-05.01–05.15`) | Authentication & Authorization | `NOT_STARTED` | Requires Phase 04 approval |
+| `Phase 06–08` | Customer, Restaurant & Delivery Apps | `NOT_STARTED` | Sequential phase approvals |
+| `Phase 09–11` | Order Engine, Dispatch & COD Finance | `NOT_STARTED` | Sequential phase approvals |
+| `Phase 12–14` | Admin Dashboard, Notifications & SEO/PWA | `NOT_STARTED` | Sequential phase approvals |
+| `Phase 15–17` | QA, End-to-End Validation & Production Launch | `NOT_STARTED` | Sequential phase approvals |

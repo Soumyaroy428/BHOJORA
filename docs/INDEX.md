@@ -2,6 +2,11 @@
 
 ## Core Planning & Design
 
+-   `01-CORE-PLANNING-DESIGN/REPOSITORY_AUDIT.md` (Phase 00 Existing Repository Audit Baseline)
+-   `01-CORE-PLANNING-DESIGN/TECHNOLOGY_STACK.md` (Verified Frontend, Backend & CI Stack)
+-   `01-CORE-PLANNING-DESIGN/OLD_TO_NEW_BUSINESS_MODEL_MAPPING.md` (Trust/Kolkata -> Gangasagar Marketplace Mapping)
+-   `01-CORE-PLANNING-DESIGN/DATABASE_MIGRATION_PLAN.md` (Non-Destructive MongoDB Migration Plan)
+-   `01-CORE-PLANNING-DESIGN/RISKS_AND_DEPENDENCIES.md` (Phase 00 Security, Migration & Owner Dependencies)
 -   `01-CORE-PLANNING-DESIGN/BRAND.md` (Official Brand Identity Brief & Design Tokens)
 -   `01-CORE-PLANNING-DESIGN/PRD.md`
 -   `01-CORE-PLANNING-DESIGN/DESIGN.md`
@@ -18,6 +23,7 @@
 
 ## Execution & Agents
 
+-   `02-EXECUTION-AGENTS/EXISTING_FEATURES_INVENTORY.md` (Phase 00 Complete Feature Inventory)
 -   `02-EXECUTION-AGENTS/AGENTS.md`
 -   `02-EXECUTION-AGENTS/README.md`
 -   `02-EXECUTION-AGENTS/PLAN.md`
@@ -28,6 +34,7 @@
 
 ## Security & Quality Assurance
 
+-   `03-SECURITY-QUALITY/SECURITY_AUDIT.md` (Phase 00 Security Audit & Findings Register)
 -   `03-SECURITY-QUALITY/AUTH.md`
 -   `03-SECURITY-QUALITY/MCP.md`
 -   `03-SECURITY-QUALITY/INTEGRATIONS.md`
@@ -36,7 +43,7 @@
 
 ## Checkpoints
 
-See `CHECKPOINTS/CHECKPOINT_INDEX.md` and Checkpoint 00 through 38.
+See `CHECKPOINTS/CHECKPOINT_TRACKER.md`, `CHECKPOINTS/CHECKPOINT_INDEX.md`, and Checkpoint 00 through 38.
 There are 39 sequential checkpoints, each with scope, deliverables,
 acceptance criteria and a required founder approval gate.
 

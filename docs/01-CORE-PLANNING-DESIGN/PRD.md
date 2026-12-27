@@ -1,225 +1,128 @@
-# Product Requirements Document (PRD)
+# Product Requirements Document (PRD) — BHOJORA Gangasagar
 
-## 1. Product overview
+**Document Status:** `CP-01.01` Product Scope Finalization  
+**Location:** Gangasagar, South 24 Parganas, West Bengal, India  
+**Timezone / Currency:** `Asia/Kolkata` (`IST`) / `INR` (stored strictly in integer paise)
 
-A multi-sided food delivery marketplace launching in Kolkata, West
-Bengal. The product combines restaurant discovery, ordering, payments,
-delivery logistics, restaurant operations, customer support, and an
-independently operated kitchen-assessment and transparency layer.
+---
 
-**Product promise:** Customers can order food conveniently and see
-clear, evidence-backed information about participating kitchens,
-including assessment status, scope, date, findings and limitations.
+## 1. Product Overview
 
-**Important distinction:** The startup's independent kitchen assessment
-is not a statutory government inspection, FSSAI certification or
-guarantee that every meal is safe.
+Bhojora is a unified hyperlocal restaurant marketplace and local food delivery platform launching its Phase 1 operations in **Gangasagar, South 24 Parganas, West Bengal, India**.
 
-## 2. Vision, mission and outcomes
+Inspired by Zomato and Swiggy's core restaurant discovery, ordering, kitchen fulfillment, rider dispatch, and settlement workflows—and built with **original Bhojora branding**—the platform connects four role-based applications on top of a single shared backend, MongoDB database, authentication/RBAC core, order engine, Cash on Delivery (COD) ledger, and delivery system.
 
--   Build a trusted local food marketplace.
--   Give restaurants practical order and business-management tools.
--   Give delivery partners transparent assignments and earnings records.
--   Operate a consistent, independent kitchen assessment programme.
--   Make relevant food-safety information understandable to consumers.
--   Build modular foundations for later expansion beyond Kolkata.
+**Primary Payment Model:** **Cash on Delivery (COD)** is the primary supported customer payment method. Optional online payment remains architecturally supported via backend configuration and is **disabled by default** until explicitly enabled for a future milestone.
 
-## 3. Target users and roles
+**Statutory Compliance Commitment:** Bhojora retains mandatory seller verification and Indian statutory food-business compliance—including verified restaurant **FSSAI licence/registration numbers, validity tracking, GSTIN checks, and transparent seller details**—while removing legacy third-party/platform kitchen laboratory testing, Food Trust Scores, Trust Cards, and Salt Lake pilot workflows.
 
-1.  Guest: browse public restaurant/menu/safety information.
-2.  Customer: order, pay, track, review, save preferences and submit
-    complaints.
-3.  Restaurant owner: manage business, outlets, staff and financial
-    views.
-4.  Restaurant manager: manage assigned outlet operations.
-5.  Kitchen staff: see preparation tasks and hygiene checklists.
-6.  Delivery partner: manage availability, jobs, navigation and
-    earnings.
-7.  Inspector: perform assigned independent assessments and submit
-    evidence.
-8.  Inspection reviewer: independently review reports; cannot approve
-    own report.
-9.  Support agent: resolve customer/restaurant/partner tickets.
-10. Operations admin: manage marketplace operations.
-11. Trust and safety admin: investigate safety cases and appeals.
-12. Finance admin: reconcile payments, refunds and settlements.
-13. Super admin: manage global settings and access policies.
+---
 
-## 4. Product surfaces
+## 2. Vision, Objectives & Geographic Scope
 
--   Customer responsive website.
--   Customer mobile application (Android/iOS).
--   Restaurant web dashboard.
--   Delivery partner mobile application.
--   Inspector mobile application.
--   Admin and operations web dashboard.
--   Backend trust, payment, notification and AI services.
+- Connect Gangasagar diners with verified local restaurants, sweets shops, and eateries across three active Phase 1 regions:
+  1. **Region 2 — Krishnanagar** (`region_2_krishnanagar`, Centre `21.777352, 88.092519`, Radius `5 km` — Mandirtala, Phuldubi, Krishnanagar).
+  2. **Region 5 — Rudranagar Bazar** (`region_5_rudranagar_bazar`, Centre `21.730000, 88.105750`, Radius `10 km` — Rudranagar Bazar, Rudranagar, Harinbari, Sagar Rural Hospital area; **Central Operational Hub**).
+  3. **Region 4 — Kalibazar** (`region_4_kalibazar`, Primary Centre `21.670843, 88.078756`, Radius `5 km` — Light House More Bus Stand, Gangasagar, Kapil Muni Temple area, K1 Bus Stand area; alternate Kalibazar reference coordinates preserved as secondary reference only).
+- **Overlap & Distance Resolution:** CRS `EPSG:4326`; nearest valid center calculated using **Haversine distance**, with deterministic tie-breaker fallback priority **`Region 2 -> Region 4 -> Region 5`**.
+- **Deferred Phase Regions (Inactive by Default):** **Kachuberia** and **Chemaguri–Dhablat** must remain inactive until separately configured, validated, and approved.
+- Equip local restaurant partners with real-time digital menus, availability controls, order preparation workflows, commission transparency, and settlement tracking.
+- Equip local delivery partners with mobile-first job offers, navigation links, delivery OTP verification, COD cash collection tracking, and cash-handover settlements.
+- Give Bhojora administrators complete operational governance across customers, restaurant approvals, rider approvals, orders, regions, commissions, COD reconciliation, disputes, and financial reports.
 
-## 5. Thirteen product feature domains
+---
 
-### F01 --- Identity, profiles and access
+## 3. Target Users & Marketplace Roles
 
-Registration, login, OTP, password recovery, sessions, account settings,
-role assignments, user status, consent records, device/session
-management and secure account deletion workflows.
+1. **Guest:** Browse serviceable Gangasagar restaurants, cuisines, public restaurant profiles (address, hours, FSSAI info, menu, customer reviews), and check serviceability by address/coordinates.
+2. **Customer (`CUSTOMER`):** Register/sign in (including Mobile OTP), manage saved Gangasagar addresses, discover serviceable outlets, customize dishes, manage single-outlet cart, place COD orders (or online if enabled), track live status & delivery OTP, review completed orders, reorder, cancel within policy, and submit complaints across all orders.
+3. **Restaurant Owner / Manager / Staff (`RESTAURANT_OWNER`, `RESTAURANT_MANAGER`, `KITCHEN_STAFF`):** Register partner outlets, submit FSSAI/bank/KYC documents, configure operating hours & menu catalog (categories, dishes, photos, prices, customizations, stock), accept/reject incoming orders, progress preparation (`Preparing -> Ready for Pickup`), and view sales, commissions, and settlement records.
+4. **Delivery Partner (`DELIVERY_PARTNER`):** Register via OTP onboarding with identity/vehicle documents & region preference, toggle online/offline availability, accept/decline assignments, confirm restaurant pickup, navigate to customer, verify 4-digit Delivery OTP, record COD collection, track cash outstanding & handovers, and view earnings/settlement history.
+5. **Support & Operations / Finance / Super Admin (`SUPPORT_AGENT`, `OPS_ADMIN`, `FINANCE_ADMIN`, `SUPER_ADMIN`):** Approve restaurants and riders, manage Gangasagar regions & boundaries, monitor live orders & manual dispatch, configure commissions/delivery charges/platform fees, reconcile COD cash collections & settlements, handle complaints/refunds, review analytics, and audit immutable admin logs.
 
-### F02 --- Discovery, location and search
+*(Legacy roles `INSPECTOR`, `INSPECTION_REVIEWER`, and `TRUST_ADMIN` are retired under the Gangasagar marketplace model.)*
 
-Location selection, serviceability, map/list views, restaurant search,
-dish search, cuisine, dietary filters, price, delivery ETA, opening
-status, popularity and safety-status filters. Ranking must not secretly
-sell safety placement.
+---
 
-### F03 --- Restaurant, outlet and catalog management
+## 4. The Four Connected Product Modules
 
-Restaurant onboarding, multiple outlets, business documents, operating
-hours, menu categories, food items, images, customizations,
-availability, ingredient declarations, allergen declarations, taxes and
-menu publishing workflow.
+1. **Module A — Customer Application (`client/customer-web` + Android Capacitor shell):** Location & region validation, restaurant/dish discovery & search, restaurant detail & menu browsing, customizations, cart & server pricing, COD-first checkout, live order tracking, Delivery OTP display, reviews, all-orders complaints, support & notifications.
+2. **Module B — Restaurant Management Application (`client/restaurant-web`):** Onboarding & FSSAI/document submission, profile & geolocation/region association, hours & online availability, menu/category/image/pricing/customization/stock CRUD, incoming order inbox, prep/ready workflow, sales, commissions, settlements & support.
+3. **Module C — Delivery Partner Application (`client/delivery-mobile`):** OTP login & onboarding, preferred Gangasagar region, online/offline shift state, job assignment accept/decline, navigation, pickup confirmation, Delivery OTP verification, COD collection & cash-outstanding ledger, handover/settlements, delivery history & incident support.
+4. **Module D — Administrator Dashboard (`client/admin-web`):** Multi-module overview, customer/restaurant/rider management & approvals, live order & dispatch intervention, region map & polygon/radius governance, commission/fee/COD settings, COD reconciliation, restaurant/rider settlements, disputes, analytics & immutable audit logs.
 
-### F04 --- Cart, checkout, pricing and ordering
+*(All four modules share one Express/MongoDB backend API under `/api/v1`, enforced with independent frontend route protection and backend RBAC + resource ownership checks.)*
 
-Cart validation, single-outlet cart policy initially, server-side price
-quote, coupons, delivery fee, platform fee, taxes, tip, scheduled order
-(later), order creation, state transitions, cancellation and reorder.
+---
 
-### F05 --- Payments, refunds, wallet-like credits and settlements
+## 5. Core Marketplace Feature Domains
 
-Payment provider order creation, signed webhook processing, idempotency,
-refund requests, reconciliation, restaurant payable calculations,
-partner earnings and payout records. Do not build a regulated
-stored-value wallet without specialist approval.
+### F01 — Identity, Profiles & Access
+Mobile OTP registration & login, email/password authentication where configured, session management & token revocation, account recovery, DPDP consent management, role-based access control across 9 marketplace roles, and mandatory step-up MFA for privileged admin/finance roles.
 
-### F06 --- Delivery partner and logistics
+### F02 — Gangasagar Geolocation, Regions & Discovery
+GPS/manual/map-pin address selection, CRS `EPSG:4326` geospatial validation (`2dsphere` + Haversine + 8-point polygon & radius validation), Gangasagar region detection (`region_2_krishnanagar`, `region_5_rudranagar_bazar`, `region_4_kalibazar` + overlap priority `2 -> 4 -> 5`), restaurant search, dish search, cuisine categories, Veg/Non-Veg filters, open/availability status, price/ETA/popularity sorting, and out-of-service-area messaging. *(No Trust Score filtering or trust rankings.)*
 
-Partner onboarding, document review, online/offline status, assignment,
-accept/decline, pickup confirmation, route/navigation, live location
-during active delivery, delivery OTP/proof, exceptions, earnings and
-incident reporting.
+### F03 — Restaurant, Outlet, Compliance & Catalog Management
+Restaurant onboarding, business/bank/geolocation setup, Gangasagar region association, FSSAI licence/registration and seller compliance document submission + admin approval, operating hours, availability toggle, menu categories, food items, food photography uploads, integer paise pricing, customizations, stock availability, and public restaurant profiles.
 
-### F07 --- Independent kitchen inspection
+### F04 — Cart, Server Pricing & Order Lifecycle
+Single-outlet cart policy, item validation, authoritative server-side price quotes (subtotal, packaging, delivery fee, configurable platform fee, taxes, discounts), COD-first checkout (plus config-gated optional online payment), idempotent order placement, strict state machine (`Pending Acceptance -> Accepted -> Preparing -> Ready for Pickup -> Picked Up -> Completed`, plus `Rejected` / `Cancelled`), append-only order events, cancellation/refund rules, and reorder.
 
-Inspector identity/training/authorization, conflict declarations,
-assignment, scheduling, versioned checklist, physical visit, evidence
-capture, timestamp, findings, report submission, independent review,
-correction, appeal and reinspection.
+### F05 — Cash on Delivery (COD), Payments & Settlements Engine
+Genuine COD payment workflow (`PENDING`, `COLLECTED`, `PARTIALLY_REFUNDED`, `REFUNDED`, `FAILED`, `DISPUTED`) where COD collection is permitted only upon valid Delivery OTP confirmation, updates `CashLedger` and rider cash outstanding balances idempotently, supports rider cash handover and Admin COD reconciliation, calculates restaurant commissions and delivery payouts, and preserves auditable settlement/refund ledgers. Optional online payment stays disabled by default (`onlinePaymentEnabled = false`).
 
-### F08 --- Restaurant profile, kitchen transparency & trust traceability
+### F06 — Rider Dispatch & Delivery Logistics
+Rider onboarding, KYC/vehicle verification, admin approval, preferred Gangasagar region, online/offline availability, automated nearest/lowest-workload assignment + manual admin override, pickup confirmation, navigation handoff, Delivery OTP validation, COD collection recording, live location tracking when enabled, and incident/SOS reporting.
 
-Public restaurant and trust profile accessible from Discovery cards,
-Outlet Menu, and every order in the All Orders menu: cuisines, Kolkata
-street address, IST operating hours, diner rating/ETA, GPS coordinates
-with Google Maps link, interactive kitchen station photo gallery with
-inspection hashes, category hygiene scores, critical findings status,
-assessment expiry, report version, correction history, QR profile,
-supplier/batch information where documented, and verified diner reviews.
-Keep statutory license verification separate from platform assessment.
+### F07 — Reviews, All-Orders Complaints, Support & Disputes
+Verified-order customer reviews (with restaurant responses & moderation), an All-Orders Complaints Center inside the customer Orders menu supporting every order status (active, completed, cancelled, rejected), restaurant/rider support tickets, Admin complaint/dispute resolution, and refund adjustments.
 
-### F09 --- Reviews, all-orders complaints, support & dispute resolution
+### F08 — Notifications, Governance, Reporting & Platform Config
+Event-driven in-app, SMS, email, and WhatsApp notifications (bilingual `en-IN` / `bn-IN`), admin approval workflows, commission & delivery-charge configuration, regional operational maps/KPIs, financial/order reports, admin audit logs, backups, and compliance oversight.
 
-Verified-order 3-dimensional reviews, moderation, restaurant response,
-and an **All-Orders Complaints Center** inside the customer Orders menu
-allowing customers to file and track complaints across every order
-lifecycle status (`CONFIRMED`, `PREPARING`, `OUT_FOR_DELIVERY`,
-`DELIVERED`, `CANCELLED`). Operational issues (missing items, wrong
-order, delays, billing/refunds, packaging) route to SLA-tracked support
-tickets while delivered food-safety hazards route to severity-triaged
-food-safety allegations with evidence preservation, investigation,
-corrective action, appeal, resolution and authority escalation.
+---
 
-### F10 --- Promotions, loyalty and memberships
+## 6. High-Level Multi-Module User Journeys
 
-Coupons, campaigns, referrals, reward ledger, membership plans,
-eligibility, expiry, redemption limits and transparent promotion terms.
-Phase after core commerce.
+- **Customer:** Open Bhojora -> detect/select Gangasagar location -> validate serviceability & active region -> browse/search restaurants -> view restaurant details & menu -> customize & add to cart -> verify server quote & select COD -> place order -> track live status & share Delivery OTP -> receive food & pay cash -> review / reorder / raise support complaint if needed.
+- **Restaurant:** Register -> upload FSSAI & business documents -> receive Admin approval & region binding -> configure hours & menu -> receive incoming order -> accept or reject with reason -> mark preparing & ready -> hand over to assigned rider -> track sales, commissions & settlements.
+- **Delivery Partner:** Register via OTP -> upload identity/vehicle documents & select region -> receive Admin approval -> go online -> accept assignment -> navigate & confirm pickup -> navigate & deliver -> verify customer Delivery OTP & collect COD cash -> track cash outstanding & handovers -> view earnings & settlements.
+- **Administrator:** Authenticate with MFA -> monitor live Gangasagar overview & map -> approve restaurants & riders -> manage active regions -> oversee orders & manual assignments -> configure commissions/fees -> reconcile rider COD cash -> process restaurant/rider settlements -> resolve disputes & review audit logs.
 
-### F11 --- Restaurant operations and business analytics
+---
 
-Order queue, kitchen preparation board, staff permissions,
-stock/availability, cleaning logs, daily sales, average order value,
-cancellation, customer feedback, compliance tasks, settlement reports
-and outlet comparisons.
+## 7. Core Business & Integrity Rules
 
-### F12 --- Administration, finance, analytics and governance
+1. **Server Financial Authority:** All subtotals, discounts, delivery charges, platform fees, taxes, commissions, and payable amounts are computed server-side in integer **INR paise**; client-submitted totals are never trusted.
+2. **Idempotency & Concurrency:** Order creation, COD collection, cash handover, refunds, and settlements enforce idempotency keys and atomic transactions/locks to prevent duplicates.
+3. **Genuine COD State Integrity:** COD may never be marked `COLLECTED` on order acceptance or pickup; collection requires a valid Delivery OTP check upon delivery.
+4. **No Fake Availability or Assignments:** Never mark out-of-region addresses serviceable, never assign inactive/offline riders, and never display fake rider tracking or synthetic payment success in production.
+5. **Geospatial Truth:** Active serviceability derives from configured Gangasagar centers, radii, and polygons (`Region 2 -> Region 4 -> Region 5` overlap priority); never invent coordinates or activate `Kachuberia` / `Chemaguri–Dhablat` without explicit approval.
+6. **Mandatory Legal Compliance Without Trust-Product Clutter:** Retain statutory FSSAI licence/registration verification and required e-commerce FBO seller disclosures while excluding deprecated Food Trust Scores, Trust Cards, and laboratory-testing workflows.
 
-User/restaurant/partner management, role permissions, moderation, order
-intervention, payment reconciliation, refunds, settlement oversight,
-inspector governance, score-policy versions, complaint escalation, audit
-logs and operational KPIs.
+---
 
-### F13 --- AI, automation and external integrations
+## 8. Non-Functional Requirements
 
-AI recommendations, complaint classification, report summarization,
-image-based risk flags, demand forecasting, inventory suggestions,
-delivery optimization, Maps, payment provider, SMS/email/push, object
-storage, IoT and optional ONDC exploration. AI outputs are assistive and
-require human review for safety decisions.
+- **Mobile-First Responsive UX:** Consistent original Bhojora design system across desktop, tablet, and low-bandwidth mobile devices in Gangasagar with explicit loading, empty, error, offline, and confirmation states.
+- **Security & Data Privacy:** Mobile OTP expiry & rate limiting, RBAC + strict resource ownership isolation, PII minimization (masked customer/partner phones & KYC identifiers), XSS/CSRF/NoSQL-injection guards, strict CSP/CORS headers, and immutable admin/financial audit logs.
+- **Reliability & Performance:** Target <500 ms p95 API latency on core read queries, MongoDB `2dsphere` geospatial indexing, transaction/retry safety, and documented backup & recovery procedures.
 
-## 6. Core user journeys
+---
 
--   Customer: location -\> discovery -\> restaurant/menu -\> restaurant
-    & kitchen photo profile -\> cart -\> quote -\> payment -\> restaurant
-    acceptance -\> preparation -\> delivery -\> all-orders complaints &
-    verified review/support.
--   Restaurant: application -\> document review -\> outlet setup -\>
-    menu -\> order acceptance -\> preparation -\> handover -\>
-    settlement.
--   Delivery: onboarding -\> availability -\> job offer -\> accept -\>
-    pickup -\> route -\> proof of delivery -\> earnings.
--   Inspector: authorization -\> assignment -\> visit -\>
-    checklist/evidence -\> submit -\> independent review -\> publish
-    assessment -\> corrective action/reinspection.
--   Admin: authenticate -\> role-scoped dashboard -\> manage workflow
-    -\> record reason -\> audit.
+## 9. Phase 1 MVP Acceptance Criteria
 
-## 7. Business rules
+Bhojora Gangasagar Phase 1 is complete only when end-to-end verification passes across all three active regions (`Region 2`, `Region 4`, `Region 5`):
+1. Customers in serviceable Gangasagar locations register/sign in via OTP, discover approved restaurants, place **COD** orders accurately, track live status, and complete handovers using the **Delivery OTP**.
+2. Approved restaurants accept orders, update kitchen statuses (`Preparing -> Ready`), manage menus/availability, and inspect accurate commission/settlement records.
+3. Approved riders receive region-matched assignments, confirm pickups, validate Delivery OTPs, record COD cash collections updating their `CashLedger`, and reconcile cash handovers.
+4. Administrators manage regions (`Kachuberia` & `Chemaguri–Dhablat` verified inactive), approve onboarding queues, manually intervene in dispatch/orders when needed, configure fees/commissions, and reconcile COD cash across all four connected apps using real shared backend data.
 
--   Server is authoritative for price, tax, fee, availability,
-    eligibility and state transitions.
--   Store money as integer paise with currency.
--   Order items, prices, taxes and delivery address are snapshotted at
-    checkout.
--   Payment confirmation requires verified provider event; browser
-    redirect is not authoritative.
--   Webhooks and financial mutations are idempotent.
--   Reviews require an eligible completed order.
--   Only authorized inspectors submit independent assessments.
--   Inspector cannot approve their own assessment.
--   Approved inspection reports are immutable; corrections create a new
-    version.
--   Restaurant payment/subscription cannot influence score or review
-    outcome.
--   A critical finding cannot be averaged away by a high numerical
-    score.
--   Expired assessments must not display as current.
--   Customer allegation is not a confirmed violation until investigated.
--   Government license/inspection status and platform assessment status
-    remain distinct.
+---
 
-## 8. Non-functional requirements
+## 10. Explicitly Out of Scope for Phase 1 Launch
 
--   Initial availability objective: 99.5%, measured and reviewed.
--   Common API p95 target: under 500 ms for internal reads; provider
-    calls excluded.
--   Secure authentication, authorization, encryption and auditability.
--   Accessible responsive interfaces.
--   Geospatial serviceability and city/zone configuration.
--   Observability, backups and tested recovery.
--   Data minimization and defined retention periods.
--   Modular, testable, documented code.
-
-## 9. MVP acceptance
-
-A customer can find an active outlet, view its menu and truthful safety
-status, place/pay for an order and track delivery. A restaurant can
-receive and process it. A delivery partner can complete it. An
-authorized inspector can submit evidence; a separate reviewer can
-approve it; the public profile displays current status and date. Admin
-can investigate complaints and reconcile payment events.
-
-## 10. Out of scope for first public pilot
-
-Grocery, multi-city launch, multi-restaurant cart, complex corporate
-meal plans, automated AI certification, public blockchain claims,
-large-scale IoT, stored-value wallet and unvalidated subscription
-economics.
+- Bhojora Food Trust Scores, customer Trust Cards, SHA-256 physical Trust QR badges, independent kitchen inspection checklists, and restaurant laboratory testing/booking.
+- Salt Lake / Kolkata pilot configurations, legacy 15 km Kolkata graph corridors, and unapproved expansion regions (`Kachuberia` and `Chemaguri–Dhablat` remain inactive until separately configured and approved).
+- Multi-restaurant single cart, stored-value wallets, grocery delivery, automated AI scoring decisions, and enabled-by-default online payment checkouts.
