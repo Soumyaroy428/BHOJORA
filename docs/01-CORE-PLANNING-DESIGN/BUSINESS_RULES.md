@@ -1,6 +1,6 @@
 # BHOJORA — Business Rules (Commissions, Fees, Cancellations & Serviceability)
 
-**Current Scope:** `CP-01.10` (Restaurant Commission Model) & `CP-01.11` (Delivery Fee Model) completed; Sections 3–4 reserved for `CP-01.12`–`CP-01.13`.  
+**Current Scope:** `CP-01.10` (Restaurant Commission Model), `CP-01.11` (Delivery Fee Model) & `CP-01.12` (Cancellation & Refund Rules) completed; Section 4 reserved for `CP-01.13`.  
 **Platform:** Bhojora — Gangasagar Hyperlocal Food Ordering & Delivery Platform  
 **Related Specs:** [PRD.md](./PRD.md) · [COD_AND_FINANCE.md](./COD_AND_FINANCE.md) · [ORDER_WORKFLOW.md](./ORDER_WORKFLOW.md)
 
@@ -126,7 +126,38 @@ riderNetEarningsPaise = riderGrossEarningsPaise - taxPaise
 
 ## 3. Cancellation & Refund Rules (`CP-01.12`)
 
-*Scheduled for `CP-01.12 — Define cancellation and refund rules`.*
+### 3.1 Actor-Scoped Cancellation Matrix
+
+Cancellation authority is strictly enforced server-side against `Order.status` (`ORDER_STATUSES` / planned Phase 09 granularity) and actor role (`USER_ROLES_AND_PERMISSIONS.md`):
+
+| Order Stage | Customer (`Module A`) | Restaurant (`Module B`) | Rider (`Module C`) | Admin (`Module D`) | Financial & COD Outcome |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Pending acceptance / `CONFIRMED` (Pre-Prep)** (`CUSTOMER_CANCELLABLE_STATUSES_SET`) | Allowed (free, self-cancel) | Allowed (reject with reason) | N/A | Allowed | `Payment`: `PENDING` -> `FAILED`; `refundStatus: NOT_REQUIRED`; ₹0 commission; ₹0 rider pay |
+| **`PREPARING`** | Locked (contact Support) | Allowed via `OUTLET_CANCELLABLE_STATUSES_SET` (fault on outlet) | N/A | Allowed | Restaurant cancellation incurs no customer fee; repeat outlet faults flagged for Ops review |
+| **`READY_FOR_PICKUP`** | Locked (contact Support) | Locked (contact Support) | Cannot cancel (decline offer only) | Allowed (`OPS_INTERVENTION`) | Food already prepared; fault attribution decides outlet/customer/platform cost recovery |
+| **`OUT_FOR_DELIVERY`** | Locked | Locked | Log delivery failure only (cannot self-cancel) | Allowed (`OPS_INTERVENTION`) | Handled per Section 3.3 delivery failure / refused-COD workflow |
+| **`DELIVERED` / `CANCELLED`** | Terminal (no cancel; open support/refund claim if delivered) | Terminal | Terminal | Audit / post-delivery refund only | Post-delivery claims route to Section 3.2 `RefundRecord` flow |
+
+### 3.2 Pre-Collection COD vs. Post-Delivery COD Refunds
+
+- **Pre-Collection Cancellation (`Payment.status === 'PENDING'`):** Because no cash changed hands on COD orders cancelled prior to delivery, no monetary payout occurs: `Order.refundStatus` stays `NOT_REQUIRED`, `Payment.status` transitions to `FAILED`, and no `CashLedger` collection debit exists.
+- **Post-Delivery COD Refund (`Payment.status === 'COLLECTED'`):** For delivered COD orders with verified missing items, wrong items, severe quality/spoilage claims, or overcharge disputes:
+  1. Customer or Support submits `RefundRecord` via `FinanceService.createRefundRequest` (`amountPaise <= order.totalPayablePaise`), deduplicated with `idempotencyKey`.
+  2. Status follows `REFUND_STATUSES` (`REQUESTED` -> `UNDER_REVIEW` -> `APPROVED` | `REJECTED` -> `PROCESSING` -> `COMPLETED` | `FAILED`).
+  3. Approval requires privileged Finance/Support/Ops role (`FINANCE_ADMIN` / `OPS_ADMIN` / `SUPER_ADMIN` with satisfied MFA) and writes an immutable `AdminAuditLog` entry.
+  4. Backend transitions `Payment.status` -> `PARTIALLY_REFUNDED` or `REFUNDED`, appends a `REFUND` entry in `LEDGER_ENTRY_TYPES`, and adjusts restaurant/platform attribution where outlet fault applies.
+- **Optional Online Payments (When Enabled):** Prepaid orders cancelled prior to delivery use `QUEUED_FULL_REFUND` -> `REFUNDED` (`ORDER_REFUND_STATUSES`) via gateway refund APIs, idempotent by `orderId + paymentId`.
+
+### 3.3 Delivery Failure, Customer Refusal & Abuse Controls
+
+- **Restaurant Fault (`OUTLET_OUT_OF_STOCK`, `ACCEPTANCE_TIMEOUT`):** Full customer protection (`NOT_REQUIRED` for COD / full refund if online); `COMMISSION` = ₹0; repeated SLA breaches trigger temporary outlet availability pause.
+- **Customer Refused COD / Unreachable at Doorstep (`OUT_FOR_DELIVERY` failure):** Rider logs structured failure (`CUSTOMER_UNREACHABLE`, `CUSTOMER_REFUSED_COD`) via `Module C`, returns sealed food or awaits Ops disposal directive, and receives base/distance dry-run adjustment approved under Ops/Finance rules without recording false `COLLECTED` cash. Repeat customer refusal flags account for temporary COD restriction (`Module D` risk review).
+- **Duplicate Refund Prevention:** Every refund creation enforces `idempotencyKey` (`createRefundRequestSchema`) and bounds cumulative approved refunds to `order.totalPayablePaise`.
+
+### 3.4 Phase 09 / 11 Contract Alignment
+
+- Existing `ORDER_CANCEL_REASONS` (`CUSTOMER_CHANGED_MIND`, `ORDERED_BY_MISTAKE`, `DELIVERY_DELAY`, `OUTLET_OUT_OF_STOCK`, `PAYMENT_FAILED`, `OPS_INTERVENTION`) in [orders.ts](file:///c:/Users/soumy/OneDrive/Desktop/BHOJORA/client/shared/contracts/orders.ts) will be extended in Phase 09 with `RESTAURANT_REJECTED`, `KITCHEN_OVERLOADED`, `ACCEPTANCE_TIMEOUT`, `CUSTOMER_UNREACHABLE`, and `CUSTOMER_REFUSED_COD`.
+- Existing `ORDER_REFUND_STATUSES` will add `PARTIALLY_REFUNDED` to match `COD_AND_FINANCE.md` (`PART 5.4`).
 
 ---
 
