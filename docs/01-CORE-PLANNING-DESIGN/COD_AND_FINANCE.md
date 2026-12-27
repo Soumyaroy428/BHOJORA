@@ -76,7 +76,7 @@ When a rider reaches the customer and executes delivery completion (`CP-01.08` S
 3. Backend computes discrepancy via `FinanceService.calculateDiscrepancyPaise(expectedPaise, actualPaise)`:
    - `discrepancyPaise === 0`: `CashSettlement` marked `RECONCILED`, `CashLedger` appends credit (`CASH_HANDOVER`), `cashOutstandingPaise` decrements cleanly.
    - `discrepancyPaise !== 0`: Records `DISCREPANCY_FLAGGED`, preserves deficit/surplus trace on rider's `CashLedger`, and writes a mandatory `AdminAuditLog` entry before resolution.
-4. Restaurant payouts (`SettlementBatchRecord`) aggregate completed COD & net commission/fee balances (`CP-01.10` and `CP-01.11` define exact commission and fee formulas) on configured payout cycles.
+4. Restaurant payouts (`SettlementBatchRecord`) aggregate completed COD & net commission/fee balances (per [BUSINESS_RULES.md](./BUSINESS_RULES.md) Section 1 for commission deductions and `CP-01.11` for delivery fee rules) on configured payout cycles.
 
 ---
 
