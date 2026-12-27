@@ -35,6 +35,7 @@
 ## Security & Quality Assurance
 
 -   `03-SECURITY-QUALITY/SECURITY_AUDIT.md` (Phase 00 Security Audit & Findings Register)
+-   `03-SECURITY-QUALITY/USER_ROLES_AND_PERMISSIONS.md` (CP-01.03 Gangasagar RBAC Matrix & Isolation Rules)
 -   `03-SECURITY-QUALITY/AUTH.md`
 -   `03-SECURITY-QUALITY/MCP.md`
 -   `03-SECURITY-QUALITY/INTEGRATIONS.md`
