@@ -12,7 +12,7 @@
 -   `01-CORE-PLANNING-DESIGN/DESIGN.md`
 -   `01-CORE-PLANNING-DESIGN/ARCHITECTURE.md` (CP-01.15 Gangasagar 4-Module System Architecture & Domain Boundaries)
 -   `01-CORE-PLANNING-DESIGN/ADRS.md` (Architecture Decision Records ADR-001 through ADR-011)
--   `01-CORE-PLANNING-DESIGN/DATABASE.md`
+-   `01-CORE-PLANNING-DESIGN/DATABASE.md` (CP-01.17 Gangasagar 25-Entity Database Design, ERD & Relationships)
 -   `01-CORE-PLANNING-DESIGN/API.md` (CP-01.16 Gangasagar API Architecture & Endpoint Contracts)
 -   `01-CORE-PLANNING-DESIGN/openapi.json` (OpenAPI 3.1.0 Contract Specification)
 -   `01-CORE-PLANNING-DESIGN/USER_JOURNEYS.md` (Detailed Multi-Persona End-to-End Journeys)

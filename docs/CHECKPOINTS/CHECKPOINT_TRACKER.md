@@ -51,8 +51,9 @@
 | `CP-01.14` | Define order state machine | `APPROVED` | 2026-12-27 | Format & doc checks passed | Self-reviewed | Approved | Committed | `docs/01-CORE-PLANNING-DESIGN/ORDER_WORKFLOW.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
 | `CP-01.15` | Design system architecture | `APPROVED` | 2026-12-27 | Format & doc checks passed | Self-reviewed | Approved | Committed | `docs/01-CORE-PLANNING-DESIGN/ARCHITECTURE.md`, `docs/INDEX.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
 | `CP-01.16` | Define API architecture | `APPROVED` | 2026-12-27 | Format & doc checks passed | Self-reviewed | Approved | Committed | `docs/01-CORE-PLANNING-DESIGN/API.md`, `docs/INDEX.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
-| `CP-01.17` | Define database relationships | `READY_FOR_REVIEW` | — | — | Plan presented | Pending | Unmodified | — | Awaiting owner plan approval |
-| `CP-01.18`–`01.20` | Remaining Phase 01 checkpoints | `NOT_STARTED` | — | — | — | Pending | — | — | Sequential execution after `CP-01.17` |
+| `CP-01.17` | Define database relationships | `APPROVED` | 2026-12-27 | Format & doc checks passed | Self-reviewed | Approved | Committed | `docs/01-CORE-PLANNING-DESIGN/DATABASE.md`, `docs/INDEX.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
+| `CP-01.18` | Define notification architecture | `READY_FOR_REVIEW` | — | — | Plan presented | Pending | Unmodified | — | Awaiting owner plan approval |
+| `CP-01.19`–`01.20` | Remaining Phase 01 checkpoints | `NOT_STARTED` | — | — | — | Pending | — | — | Sequential execution after `CP-01.18` |
 
 ## Future Phases Summary (`02–17`)
 
