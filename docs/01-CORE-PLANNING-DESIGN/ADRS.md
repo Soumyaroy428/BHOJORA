@@ -1,6 +1,7 @@
 # BHOJORA — Architecture Decision Records (ADRs)
 
-This document contains the authoritative Architecture Decision Records (ADRs) governing the technical foundation, boundary isolation, data integrity, and security policies of the BHOJORA ecosystem.
+**Checkpoint:** `CP-01.20` — Document architectural decisions (`ADR-001`–`ADR-029`)  
+This document contains the authoritative Architecture Decision Records (ADRs) governing the technical foundation, Gangasagar marketplace transformation (`ADR-026`–`ADR-029`), boundary isolation, data integrity, and security policies of the BHOJORA ecosystem.
 
 ---
 
@@ -84,7 +85,9 @@ We implement the **Transactional Outbox Pattern** with **BullMQ on Redis**:
 
 ## ADR-005: Independent Inspection Governance & Tamper-Evident Evidence
 
-### Status: ACCEPTED (Locked Baseline)
+### Status: SUPERSEDED by ADR-026 (Scheduled for Phase 02 Removal)
+
+> **Gangasagar Transformation Notice:** Replaced by `ADR-026`. BHOJORA now operates as a conventional food marketplace preserving statutory FSSAI/GSTIN compliance without private Trust Cards, laboratory scoring, or inspector workflows.
 
 ### Context
 Consumer trust in BHOJORA hinges on the integrity of the kitchen verification engine. If restaurant owners can purchase scores, if inspectors can approve their own reports, or if audit photos can be tampered with, the platform loses its differentiated value proposition.
@@ -462,7 +465,7 @@ Checkpoint 20 implements active delivery tracking, GPS streaming, trip execution
    - The targeted assignment is in `status === 'ACCEPTED'` and assigned to the calling partner.
    - The assignment has not been completed or cancelled (`executionStep !== 'COMPLETED'`).
    Any location submission outside these conditions is rejected immediately with `403 FORBIDDEN` (`Location streaming is only permitted during an active disclosed delivery`).
-3. **Kolkata Geographic Geofence:** Location coordinates are strictly bounded to Kolkata municipal and metropolitan boundaries (`[88.0..88.6, 22.3..22.8]`). Pings outside this range are rejected with `400 VALIDATION_ERROR`.
+3. **Kolkata Geographic Geofence *(SUPERSEDED by ADR-027 — Gangasagar Regions 2, 4 & 5)*:** Location coordinates are strictly bounded to Kolkata municipal and metropolitan boundaries (`[88.0..88.6, 22.3..22.8]`). Pings outside this range are rejected with `400 VALIDATION_ERROR`.
 4. **Trip Execution State Sequencing:** Delivery assignments advance through strict linear steps:
    - `ACCEPTED`: Rider en route to restaurant.
    - `ARRIVED_AT_PICKUP`: Rider arrives at restaurant/cloud kitchen.
@@ -506,6 +509,80 @@ Sensitive administrative mutations (such as suspending merchants, banning users,
 ### Consequences
 - **Positive:** Enforces strict segregation of duties, prevents rogue configuration shifts via the two-person rule, audits every administrative intervention, and provides an accessible, unified operations console.
 - **Negative:** Emergency configuration changes require coordination between at least two privileged administrators.
+
+---
+
+## ADR-026: Transformation from Food-Trust Pilot to Gangasagar 4-Module Food Marketplace
+
+### Status: ACCEPTED (`CP-01.20` — Supersedes `ADR-005`)
+
+### Context
+The prior Bhojora pilot combined Kolkata restaurant discovery with custom food-safety lab testing, Trust Cards, hygiene scoring, and an Inspector mobile app. Launching in Gangasagar (South 24 Parganas, West Bengal) requires a reliable, conventional hyperlocal food marketplace model inspired by Zomato/Swiggy core operational workflows.
+
+### Decision
+1. **Business Model Pivot:** Retire Trust Scores, customer-facing Trust Cards, laboratory workflows, inspector booking/reports, trust-based restaurant discounts/filters, and Salt Lake operational config in Phase 02 (`CP-02`).
+2. **Retain Statutory Compliance:** Preserve FSSAI licensing/registration fields, validity alerts, GST/seller disclosures, and RBAC/audit security (`PART 8`).
+3. **Four Connected Modules on Existing Stack:** Consolidate client apps into Customer (`customer-web`), Restaurant (`restaurant-web`), Delivery Partner (`delivery-mobile`), and Administrator (`admin-web`) running on Vite + React + TypeScript + `@bhojora/shared` against the single Express + MongoDB backend (`server/`).
+
+### Consequences
+- **Positive:** Focused launch scope, clean operational UI across all 4 modules, and preservation of proven backend auth, pricing, order, and finance modules.
+- **Negative:** Legacy `inspections`, `safety-profile`, and `inspector-mobile` code and old verification assertions must be cleanly retired in Phase 02 without breaking core ordering tests.
+
+---
+
+## ADR-027: Gangasagar Three-Region Geospatial Architecture & Overlap Resolution
+
+### Status: ACCEPTED (`CP-01.20` — Supersedes Kolkata Bounds in `ADR-024`)
+
+### Context
+Gangasagar Island exhibits coastal/ferry geography where bounding-box approximations fail near water boundaries and overlapping delivery zones around Rudranagar Bazar can cause ambiguous dispatch if resolution order is undefined.
+
+### Decision
+1. **Canonical Phase 1 Regions (`EPSG:4326`):** Configure strictly three active regions from the owner-supplied Gangasagar JSON: `region_2_krishnanagar` (`21.777352, 88.092519`, 5 km), `region_5_rudranagar_bazar` (`21.730000, 88.105750`, 10 km hub), and `region_4_kalibazar` (`21.670843, 88.078756`, 5 km, preserving alternate reference metadata only). Keep **Kachuberia** and **Chemaguri–Dhablat** strictly inactive until approved.
+2. **Dual Polygon + Radius Validation:** Store GeoJSON `[lng, lat]` boundaries indexed with `2dsphere` and evaluate both polygon containment (accounting for 8-point circular approximation chords) and Haversine radius distance.
+3. **Deterministic Overlap Tie-Break:** Select nearest valid centre by Haversine distance; resolve exact distance ties as `region_2_krishnanagar` -> `region_4_kalibazar` -> `region_5_rudranagar_bazar`.
+4. **Local Resilience:** Evaluate Gangasagar serviceability locally against MongoDB/cached region polygons even when external Google Maps APIs or routing matrices are degraded (`INTEGRATIONS.md`).
+
+### Consequences
+- **Positive:** Exact, predictable serviceability and dispatch across Gangasagar even under unreliable external map API connectivity.
+- **Negative:** Waiting on controlled import of owner-supplied Gangasagar JSON before Phase 04 implementation (`CP-04.01`).
+
+---
+
+## ADR-028: Cash on Delivery (COD) Primary Engine & Immutable `CashLedger` Accounting
+
+### Status: ACCEPTED (`CP-01.20` — Extends `ADR-003` & `ADR-006`)
+
+### Context
+Primary food ordering demand in Gangasagar relies on Cash on Delivery (COD). Treating COD superficially as a boolean flag without OTP proof, rider cash-balance tracking, or dual-party reconciliation risks uncollected cash leakage and double-collection accounting bugs.
+
+### Decision
+1. **COD Primary, Online Disabled by Default:** Checkout uses `COD` as default (`onlinePaymentsEnabled: false`) without blocking architecture readiness for future online methods.
+2. **6-State COD Lifecycle (`COD_AND_FINANCE.md`):** Track `PENDING`, `COLLECTED`, `PARTIALLY_REFUNDED`, `REFUNDED`, `FAILED`, and `DISPUTED` in integer paise (`ADR-003`).
+3. **OTP-Gated Atomic Collection:** COD **must never** transition to `COLLECTED` at order acceptance or restaurant pickup. Only after verified 4-digit Delivery OTP + exact payable cash match + `Idempotency-Key` check does `Payment` become `COLLECTED`, appending an immutable `CashLedger` entry and incrementing rider `cashOutstandingPaise` atomically with `Order -> DELIVERED`.
+4. **Reconciliation & Settlements:** Support floating-cash caps, hub cash handover (`CashSettlement`), discrepancy tracking (`calculateDiscrepancyPaise`), restaurant net payouts (`BUSINESS_RULES.md`), and MFA + `AdminAuditLog` sign-off.
+
+### Consequences
+- **Positive:** Full financial integrity and auditable rider/restaurant accountability from order placement through Rudranagar hub cash handover.
+- **Negative:** Requires strict idempotency handling and offline retry UX on rider mobile flows in coastal connectivity areas.
+
+---
+
+## ADR-029: 9-State Optimistic-Locked Order Machine, Data Minimization & Single-Stack Reuse
+
+### Status: ACCEPTED (`CP-01.20` — Extends `ADR-009`, `ADR-010`, `ADR-024`)
+
+### Context
+In `orders.types.ts`, initial placement and restaurant acknowledgement currently overload `CONFIRMED`, creating race-condition risk when Customer cancels while Restaurant is acknowledging. Simultaneously, Part 8 prohibits unnecessary sensitive identity collection (e.g., Aadhaar) and Part 2 forbids silently switching frameworks/databases.
+
+### Decision
+1. **9-State Order Lifecycle (`ORDER_WORKFLOW.md` §6):** Split placement and kitchen acceptance cleanly in Phase 09 (`AWAITING_PAYMENT` [online-only future], `PENDING_ACCEPTANCE`, `ACCEPTED`, `PREPARING`, `READY_FOR_PICKUP`, `OUT_FOR_DELIVERY`, `DELIVERED`, `REJECTED`, `CANCELLED`) enforced with `OrderRecord.version` optimistic CAS locks (`409` on race).
+2. **Privacy & PII Minimization (`PART 8`):** Prohibit unnecessary Aadhaar collection across customer/rider onboarding; hash Delivery OTPs at rest; enforce TTL deletion on active `delivery_location_events` GPS pings once delivery closes.
+3. **Zero Unapproved Stack/DB Drift:** Keep existing Node `22` / TypeScript / Express / MongoDB+Mongoose / Vite+React workspace architecture; do not introduce extra databases or duplicate applications.
+
+### Consequences
+- **Positive:** Eliminates accept/cancel concurrency bugs, minimizes legal DPDP/compliance exposure, and keeps onboarding/maintenance complexity predictable.
+- **Negative:** Phase 09 requires updating existing order status enums across `client/shared/contracts/orders.ts` and `server/src/modules/orders/` in lockstep.
 
 
 

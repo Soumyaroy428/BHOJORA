@@ -54,13 +54,15 @@
 | `CP-01.17` | Define database relationships | `APPROVED` | 2026-12-27 | Format & doc checks passed | Self-reviewed | Approved | Committed | `docs/01-CORE-PLANNING-DESIGN/DATABASE.md`, `docs/INDEX.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
 | `CP-01.18` | Define notification architecture | `APPROVED` | 2026-12-27 | Format & doc checks passed | Self-reviewed | Approved | Committed | `docs/01-CORE-PLANNING-DESIGN/NOTIFICATION_SYSTEM.md`, `docs/INDEX.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
 | `CP-01.19` | Define integration dependencies | `APPROVED` | 2026-12-27 | Format & doc checks passed | Self-reviewed | Approved | Committed | `docs/03-SECURITY-QUALITY/INTEGRATIONS.md`, `docs/INDEX.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
-| `CP-01.20` | Document architectural decisions | `READY_FOR_REVIEW` | — | — | Plan presented | Pending | Unmodified | — | Final Phase 01 checkpoint; awaiting owner plan approval |
+| `CP-01.20` | Document architectural decisions | `APPROVED` | 2026-12-27 | Format & doc checks passed | Self-reviewed | Approved | Committed | `docs/01-CORE-PLANNING-DESIGN/ADRS.md`, `docs/INDEX.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
+| `CP-02.01` | Create new Bhojora business config | `READY_FOR_REVIEW` | — | — | Plan presented | Pending | Unmodified | — | Phase 02 started; awaiting owner plan approval |
+| `CP-02.02`–`02.15` | Remaining Phase 02 checkpoints | `NOT_STARTED` | — | — | — | Pending | — | — | Sequential execution after `CP-02.01` |
 
 ## Future Phases Summary (`02–17`)
 
 | Phase Range | Phase Name | Status | Dependency Gate |
 | :--- | :--- | :--- | :--- |
-| `Phase 02` (`CP-02.01–02.15`) | Business Model Transformation | `NOT_STARTED` | Requires Phase 01 approval |
+| `Phase 02` (`CP-02.01–02.15`) | Business Model Transformation | `IN_PROGRESS` | Phase 01 approved (`CP-01.01–01.20`) |
 | `Phase 03` (`CP-03.01–03.15`) | Design System & Frontend Foundation | `NOT_STARTED` | Requires Phase 02 approval |
 | `Phase 04` (`CP-04.01–04.20`) | Gangasagar Geolocation Engine | `NOT_STARTED` | Requires Phase 03 approval + Gangasagar JSON |
 | `Phase 05` (`CP-05.01–05.15`) | Authentication & Authorization | `NOT_STARTED` | Requires Phase 04 approval |
