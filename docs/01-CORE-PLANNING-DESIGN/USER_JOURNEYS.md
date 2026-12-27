@@ -118,43 +118,45 @@ sequenceDiagram
 
 ---
 
-## 2. Restaurant Partner Journeys (Bhojora Partner)
+## 2. Restaurant Partner Journeys (Module B — Gangasagar Partner)
 
-### Journey R1: Onboarding, KYC & Outlet Configuration
-1. Owner signs up with phone number + OTP and official business email.
-2. Step 1: Legal Entity Details (GSTIN, PAN, FSSAI Registration/License number with expiry).
-3. Step 2: Outlet Setup (Outlet Name, Exact Geocoded Map Pin, Full Postal Address, Ward / Borough in Kolkata).
-4. Step 3: Operating Hours & Slots (e.g., Lunch: 12:00–16:00, Dinner: 19:00–23:30).
-5. Step 4: Bank Account for automated NEFT/IMPS payouts.
-6. Step 5: Submission for Admin Review.
-
-### Journey R2: Catalog & Real-Time Menu Management
-- **Catalog Structure:**
-  - Categories (e.g., Starters, Biryani & Rice, Mughlai Curries, Desserts).
-  - Menu Items with high-resolution imagery, description, dietary indicators (`PURE_VEG`, `NON_VEG`, `EGG`), declared allergens (Nuts, Dairy, Gluten), and integer paise pricing.
-  - Item customizer: Add-on groups (e.g., "Choose Portion: Half / Full", "Add Extra Boiled Egg: ₹20").
-- **Quick-Toggle Operations:**
-  - Single-click "Out of Stock for Today" vs. "Permanently Inactive".
-  - Turnaround time adjustment (e.g., "Busy kitchen: add +15 mins prep time").
-
-### Journey R3: Live Kitchen Prep Board
-- Visual Kanban columns: `Incoming` ➔ `In Preparation` ➔ `Ready for Handover` ➔ `Handed Over`.
-- Audio chime alert for incoming orders.
-- Detailed order receipt print capability (3-inch thermal printer support).
-- Out-of-stock item substitution: Partner can initiate a customer call/SMS via platform proxy if an item runs out.
-
-### Journey R4: Inspection Compliance & Corrective Action
+### Journey R1: Registration, FSSAI Onboarding & Gangasagar Region Approval
 ```mermaid
 flowchart TD
-    A["Inspector Completes Audit"] --> B["Bhojora Publishes Assessment Report"]
-    B --> C{"Any Violations Identified?"}
-    C -- No (Score >= 90) --> D["Verified Clean Badge Awarded"]
-    C -- Yes (Minor/Major) --> E["Corrective Action Plan (CAP) Issued"]
-    E --> F["Partner Submits Rectification Proof within 14 Days"]
-    F --> G["Reviewer Audits Proof ➔ Schedule Re-inspection"]
-    C -- Yes (Critical) --> H["Outlet Suspended from Marketplace"]
-    H --> I["Mandatory Physical Re-inspection before Reinstatement"]
+    A["Partner Visits /restaurant-panel"] --> B["Owner Registration & OTP Authentication"]
+    B --> C["Business Info, Geolocation Pin (EPSG:4326) & Region Match (Region 2, 4, or 5)"]
+    C --> D["Upload FSSAI Certificate + Seller Compliance & Bank Payout Docs"]
+    D --> E["Submit Application for Admin Review"]
+    E --> F{"Admin Approval?"}
+    F -- Approved --> G["Outlet Activated & Visible in Active Region"]
+    F -- Changes Requested / Rejected --> H["Owner Updates Docs & Resubmits"]
 ```
+
+- **Key Steps:**
+  1. Owner (`RESTAURANT_OWNER`) registers and authenticates via OTP/session.
+  2. Enters legal business information (GSTIN/PAN, **FSSAI registration/licence number & future expiry date**) and uploads statutory compliance documents.
+  3. Pins exact Gangasagar outlet coordinates (`[longitude, latitude]` in `EPSG:4326`) and associates the outlet with its active Phase 1 delivery region (`region_2_krishnanagar`, `region_5_rudranagar_bazar`, or `region_4_kalibazar`).
+  4. Configures bank account details for settlements and submits for Admin review (`/admin/restaurants`). Until approved (`APPROVED` + `ACTIVE`), the outlet cannot receive orders.
+
+### Journey R2: Store Availability, Operating Hours & Menu Catalog Management
+- **Availability & Hours (`/restaurant-panel/availability`):**
+  - Partner toggles store Online/Offline status (e.g., busy shutdown or daily close) and configures opening/closing slots (`Asia/Kolkata`).
+- **Menu Management (`/restaurant-panel/menu`):**
+  - Manage menu categories, food items, **food photograph uploads**, descriptions, dietary classifications (`PURE_VEG`, `NON_VEG`, `EGG`), allergen declarations, customization groups (portion variants/add-ons), integer INR **paise** pricing, and instant single-click **Out-of-Stock** toggles.
+
+### Journey R3: Incoming Order Workflow, Prep Time & Rider Handover (`/restaurant-panel/orders`)
+1. Incoming order notification (visual queue + audio alert) arrives in **`Pending Acceptance`** state.
+2. Partner reviews ordered items/customizations and chooses:
+   - **Accept Order** with estimated preparation time (e.g., `15–25 mins`) -> moves to **`Accepted`** / **`Preparing`**.
+   - **Reject Order** with mandatory reason code (e.g., `OUTLET_OUT_OF_STOCK` / kitchen closed) -> cancels cleanly and triggers customer notification (and refund if prepaid online).
+3. Kitchen progresses status **`Preparing`** -> **`Ready for Pickup`**.
+4. Partner views assigned Delivery Partner details (`DELIVERY_PARTNER` name, ETA, assignment status), verifies pickup handover with the rider (**`Picked Up`**), and inspects searchable historical orders.
+
+### Journey R4: Sales Dashboard, Commissions, Settlements & Restaurant Support
+- **Dashboard & Earnings (`/restaurant-panel/dashboard`, `/restaurant-panel/earnings`):**
+  - Displays daily/weekly order volume, gross sales in INR, platform commission deductions, net restaurant payable across **Cash on Delivery (COD)** and optional online orders, and itemized payout **settlement records**.
+- **Compliance & Support (`/restaurant-panel/profile`):**
+  - Tracks FSSAI licence expiry notifications and allows restaurant owners/managers to raise operational/payout support tickets with Admin/Support teams (`SUPPORT_AGENT` / `FINANCE_ADMIN`).
 
 ---
 
