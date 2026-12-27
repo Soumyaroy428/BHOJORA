@@ -1,146 +1,120 @@
-# BHOJORA — Comprehensive User Journey Specifications
+# BHOJORA — End-to-End User Journey Specifications (Gangasagar Marketplace)
 
-This document defines the complete end-to-end user journeys for all personas across the BHOJORA food delivery and trust transparency ecosystem. Every journey captures triggers, touchpoints, decision nodes, happy paths, exceptions, edge cases, and accessibility considerations.
+This document defines the complete end-to-end user journeys for the four active Gangasagar marketplace personas across the connected BHOJORA ecosystem (`Customer`, `Restaurant`, `Delivery Partner`, and `Administrator`). *(Phase 02 Deprecation Notice: Earlier Kolkata zones such as Salt Lake and Park Street, Trust Cards, and Independent Inspector workflows are retired from Gangasagar launch scope per `PRD.md`.)*
 
 ---
 
-## Table of Personas & Surfaces
+## Table of Active Personas & Modules
 
-| Persona | Primary Interface | Secondary Interface | Core Focus |
+| Persona | Primary Module | Secondary Access | Core Focus |
 | :--- | :--- | :--- | :--- |
-| **1. Customer** | `client/customer-mobile` (Expo) | `client/customer-web` (Next.js) | Discovery, ordering, trust verification, live tracking |
-| **2. Restaurant Partner** | `client/restaurant-web` (Next.js) | Mobile Web | Catalog, live order queue, hygiene compliance |
-| **3. Delivery Partner** | `client/delivery-mobile` (Expo) | SMS / OTP fallback | Dispatch acceptance, navigation, proof of delivery |
-| **4. Independent Inspector**| `client/inspector-mobile` (Expo)| — | On-site audits, evidence capture, score calculation |
-| **5. Inspection Reviewer** | `client/admin-web` (Next.js) | — | Verification of reports, critical overrides, publishing |
-| **6. Support & Ops Admin** | `client/admin-web` (Next.js) | — | Live dispatch oversight, dispute triage, refunds |
+| **1. Customer** | `client/customer-web` (`Module A`) | Android Capacitor App | Location & region check, discovery, menu, COD ordering, Delivery OTP & support |
+| **2. Restaurant Partner** | `client/restaurant-web` (`Module B`) | Responsive Web | Onboarding/FSSAI, catalog/availability, order prep lifecycle, commissions & settlements |
+| **3. Delivery Partner** | `client/delivery-mobile` (`Module C`) | SMS / OTP fallback | Assignments, navigation, pickup, Delivery OTP, COD cash collection & handovers |
+| **4. Support, Finance & Ops Admin** | `client/admin-web` (`Module D`) | — | Region control, partner approvals, dispatch, COD reconciliation, settlements & disputes |
 
 ---
 
-## 1. Customer Journeys (Bhojora Consumer)
+## 1. Customer Journeys (Module A — Gangasagar Consumer)
 
-### Journey C1: Onboarding, Location & Language Configuration
+### Journey C1: Mobile OTP Auth, Location Selection & Gangasagar Serviceability
 ```mermaid
 flowchart TD
-    A["Launch App / Visit Web"] --> B{"Session Active?"}
-    B -- Yes --> C["Restore Cart & Kolkata Zone"]
-    B -- No --> D["Guest Mode Discovery"]
-    D --> E["Prompt Location Permission"]
-    E -- Granted --> F["Reverse Geocode GPS Location"]
-    E -- Denied --> G["Manual Landmark / Kolkata Zone Picker"]
-    F --> H["Determine Serviceability Zone"]
-    G --> H
-    H --> I{"Language Preference"}
-    I --> J["English (Default) / Bengali (বাংলা)"]
-    J --> K["Enter Home Screen"]
+    A["Open Bhojora (Web / Android)"] --> B{"Session Active?"}
+    B -- Yes --> C["Restore Saved Gangasagar Address & Cart"]
+    B -- No --> D["Guest Browsing or Mobile OTP Sign-In / Registration"]
+    D --> E{"Location Method"}
+    E -- GPS --> F["Detect Device Coordinates (EPSG:4326)"]
+    E -- Manual --> G["Enter Locality / Manual Address"]
+    E -- Map Pin --> H["Select Pin on Interactive Map"]
+    F --> I["POST /api/v1/serviceability/check"]
+    G --> I
+    H --> I
+    I --> J{"Inside Region 2, 4, or 5?"}
+    J -- Yes --> K["Match Nearest Valid Center (Tie-break: Region 2 -> 4 -> 5)"]
+    J -- No --> L["Display Out-of-Service-Area Banner (Kachuberia / Chemaguri-Dhablat Inactive)"]
+    K --> M["Load Active Region Home (English / বাংলা)"]
 ```
 
-- **Pre-conditions:** App launched or website visited.
-- **Trigger:** First-time user opens Bhojora or existing user switches locations.
-- **Kolkata Specifics:**
-  - Manual landmark selector includes Kolkata prominent zones: *Salt Lake (Bidhannagar), New Town, Park Street / Central, South Kolkata (Gariahat, Jadavpur, Tollygunge), North Kolkata (Shyambazar, Dum Dum), Howrah*.
-  - Language toggle allows instant switching between English and Bengali (`বাংলা`) for UI labels, cuisine tags, and safety descriptions.
+- **Pre-conditions:** Customer opens `client/customer-web` or Android Capacitor app.
+- **Trigger:** First visit, new address selection, or Mobile OTP sign-in.
+- **Gangasagar Region & Language Rules:**
+  - Supported active regions: **Region 2 — Krishnanagar** (`5 km`: Mandirtala, Phuldubi, Krishnanagar), **Region 5 — Rudranagar Bazar** (`10 km` central hub: Rudranagar Bazar, Rudranagar, Harinbari, Sagar Rural Hospital area), and **Region 4 — Kalibazar** (`5 km`: Light House More Bus Stand, Gangasagar, Kapil Muni Temple area, K1 Bus Stand area).
+  - Overlap resolution selects nearest center using Haversine distance (`Region 2 -> Region 4 -> Region 5` tie-breaker); `Kachuberia` and `Chemaguri–Dhablat` remain inactive until approved.
+  - Supports bilingual UI labels (`English` / `বাংলা`).
 - **Edge Cases:**
-  - *GPS outside service zones:* Display polite message explaining Bhojora is currently live in Kolkata, allowing manual browsing of Kolkata menus.
-  - *Network disconnection:* Render offline cache of last known zone and popular dishes.
+  - *Location permission denied:* Prompts clean fallback to manual address entry or map-pin picker without blocking guest browsing.
+  - *Outside active Gangasagar radius/polygon:* Clearly explains non-serviceability while preventing checkout for unserviceable coordinates.
+  - *Network loss:* Non-blocking offline banner displaying cached last-loaded restaurant list.
 
 ---
 
-### Journey C2: Trust-First Restaurant & Dish Discovery
+### Journey C2: Restaurant Search, Restaurant Details & Menu Customization
 ```mermaid
 flowchart TD
-    A["Home / Search View"] --> B["Apply Filters: Cuisine, Veg/Non-Veg, Rating, Trust Score"]
-    B --> C["Restaurant Listing Display"]
-    C --> D{"User Clicks Verification Badge?"}
-    D -- Yes --> E["Open Kitchen Safety Drawer / Trust Profile"]
-    D -- No --> F["Browse Restaurant Catalog"]
-    E --> G["Inspect Audit Date, Category Scores, Evidence Photos"]
-    G --> H["View FSSAI License vs. Platform Assessment Disclaimer"]
-    H --> F
-    F --> I["Select Items & Add Customizations"]
-    I --> J["Add to Cart (Single-Outlet Enforcement)"]
+    A["Active Region Home / /restaurants"] --> B["Search Restaurant or Dish + Filter (Cuisine, Veg/Non-Veg, Open Now, ETA, Price)"]
+    B --> C["Select Restaurant -> /restaurant/:slug"]
+    C --> D["View Address, Hours, Cuisine, Diner Rating, FSSAI Info & Photos"]
+    D --> E["Browse Menu Categories & Food Items"]
+    E --> F["Select Portion / Add-ons & Tap Add to Cart"]
+    F --> G{"Cart Already Has Different Outlet?"}
+    G -- Yes --> H["Prompt Single-Outlet Replace Confirmation"]
+    G -- No --> I["Update Cart & Server Validation"]
 ```
 
 - **Happy Path:**
-  1. Customer browses curated Kolkata carousels (e.g., "Verified Biryani Kitchens in Park Circus", "Hygienic Sweets in North Kolkata").
-  2. Each restaurant card prominently renders two distinct badges:
-     - **Customer Rating:** Yellow Star (e.g., `★ 4.4 (1.2k)`).
-     - **Bhojora Trust Badge:** Distinct Trust Green Shield (e.g., `🛡️ Verified Clean — 94/100`).
-  3. Clicking the Trust Badge opens the **Bhojora Trust Modal**, showing the exact inspection date, inspector findings, kitchen photos, and audit policy version.
-  4. Customer adds dishes with variants (e.g., Chicken Chaap with choice of Rumali Roti).
+  1. Customer searches dishes or restaurants, or filters by cuisine category, dietary flag (`Pure Veg` / `Non-Veg` / `Egg`), `Open Now`, price, or delivery time.
+  2. Opening `/restaurant/:slug` displays restaurant metadata (cuisines, Gangasagar street address, operating hours, ratings, menu, photos, and statutory FSSAI registration details). *(No Trust Score, Trust Card, or hygiene-lab filter is displayed.)*
+  3. Customer customizes items (variants/add-ons) into a single-outlet cart.
 - **Edge Cases:**
-  - *Attempting to add items from two different outlets:* Modal warning: "Your cart contains items from [Restaurant A]. Replace cart items with [Restaurant B]?"
-  - *Expired inspection:* Badge changes to neutral grey `Assessment Due for Renewal`, with an explainer that the 6-month validity window elapsed.
+  - *Closed outlet / out-of-stock item:* Add-to-cart controls are disabled (`Disabled / Inactive`) with clear next-open or unavailable indicators.
+  - *Multi-outlet add:* Prompts confirmation before replacing active cart items.
 
 ---
 
-### Journey C3: Cart, Authoritative Pricing Quote & Checkout
-- **Trigger:** Customer taps "View Cart".
+### Journey C3: Cart, Authoritative Server Pricing & COD Checkout
+- **Trigger:** Customer opens `/cart` -> proceeds to `/checkout`.
 - **Key Flow:**
-  1. Frontend sends cart payload to `POST /api/v1/checkout/quote`.
-  2. Server authoritatively computes:
-     - Item base prices in integer paise.
-     - Outlet packaging charges.
-     - Delivery fee calculated based on road distance to customer address.
-     - Platform fee.
-     - Applicable GST (5% for standard restaurant services).
-     - Validates promo code eligibility.
-  3. Quote response contains an authoritative `quoteId` with a 10-minute expiry timestamp.
-  4. Customer selects delivery address (e.g., "Flat 4B, Tower 2, Urbana, Anandapur, Kolkata - 700107").
-  5. Customer selects payment method (UPI / Cards / Net Banking / COD if eligible).
+  1. Backend (`POST /api/v1/checkout/quote`) computes authoritative integer **paise** totals from catalog DB prices, packaging, Gangasagar delivery distance charge, configurable platform fee, GST, and valid discounts — never trusting client prices.
+  2. Customer selects or creates a saved Gangasagar delivery address (`/addresses`) validated inside an active region.
+  3. **Primary Payment Method — Cash on Delivery (`COD`):** Selected by default. *(Optional online payment architecture remains hidden/disabled by default unless enabled in platform config.)*
+  4. Customer reviews total payable and confirms order (`POST /api/v1/orders` with idempotency key + `quoteId`).
 - **Edge Cases:**
-  - *Price changed while user was browsing:* Server rejects quote generation with code `ITEM_PRICE_CHANGED`; client refreshes UI with updated price highlighting the delta.
-  - *Item becomes out of stock:* Quote service marks unavailable items; customer is prompted to remove or replace them.
+  - *Item price or stock changed since cart add:* Server rejects stale quote (`ITEM_PRICE_CHANGED`), forcing transparent UI price/stock refresh before checkout.
+  - *Duplicate tap on Confirm Order:* Server idempotency key prevents duplicate order creation.
 
 ---
 
-### Journey C4: Payment Processing, Order Lifecycle & Live Tracking
+### Journey C4: Order Lifecycle, Rider Tracking & Delivery OTP Completion
 ```mermaid
 sequenceDiagram
     autonumber
     actor Customer
-    participant App as Bhojora App
-    participant API as Backend API
-    participant PG as Payment Gateway
-    participant Rest as Restaurant Dashboard
-    participant DP as Delivery Partner App
+    participant App as Customer App
+    participant API as Shared Backend API
+    participant Rest as Restaurant Panel
+    participant DP as Delivery App
 
-    Customer->>App: Tap "Pay ₹450"
-    App->>API: POST /api/v1/orders (with quoteId)
-    API->>PG: Create Payment Order
-    API-->>App: Return PG SDK Session Data
-    App->>Customer: Present UPI / Razorpay Checkout
-    Customer->>PG: Authorize Payment
-    PG->>API: Signed Webhook: payment.captured
-    API->>API: Verify Signature & Idempotency Key
-    API->>Rest: Push Notification & Socket Event: New Order
-    API-->>App: Socket Event: Order Placed (State: CONFIRMED)
-    Rest->>API: Tap "Accept Order" (Estimated Prep: 20 mins)
-    API->>DP: Dispatch Job Offer (Auto-Assignment Algorithm)
-    DP->>API: Tap "Accept Job"
-    Rest->>API: Tap "Food Ready for Pickup"
-    DP->>Rest: Arrive at Outlet & Verify Pickup OTP
-    Rest->>DP: Hand over Sealed Food Package
-    DP->>API: Order State: OUT_FOR_DELIVERY
-    DP->>Customer: Navigate to Address (Live GPS Broadcast)
-    DP->>Customer: Arrive & Request Delivery OTP
-    Customer->>DP: Provide 4-digit Delivery OTP
-    DP->>API: POST /api/v1/delivery/complete (with OTP)
+    Customer->>App: Confirm COD Order
+    App->>API: POST /api/v1/orders (paymentMethod: COD, quoteId)
+    API-->>App: Order Confirmed (State: CONFIRMED, Payment: PENDING COD, Delivery OTP Issued)
+    API->>Rest: New Order Notification
+    Rest->>API: Accept Order + Set Prep Time -> PREPARING -> READY_FOR_PICKUP
+    API->>DP: Assign Eligible Region Rider
+    DP->>Rest: Arrive & Confirm Pickup -> OUT_FOR_DELIVERY
+    API-->>App: Live Order Status (+ Rider Tracking when enabled)
+    DP->>Customer: Deliver Order & Request 4-Digit Delivery OTP
+    Customer->>DP: Share 4-digit Delivery OTP & Pay Cash (COD)
+    DP->>API: POST /api/v1/delivery/assignments/:id/complete (OTP + COD Collected)
     API-->>Customer: Order Delivered Notification
 ```
 
 ---
 
-### Journey C5: Feedback, Reviews & Food Safety Escalation
-- **Customer Review Separation:**
-  - Food Taste & Quality (1–5 Stars + tags like "Rich Flavor", "Authentic Spices").
-  - Packaging & Temperature (1–5 Stars + "Spill-proof", "Hot").
-  - Delivery Experience (1–5 Stars + "Polite Partner", "Fast").
-- **Food Safety Complaint Flow:**
-  - If a customer selects "Food Quality Issue" ➔ "Foreign object", "Undercooked", "Spoiled/Stale food", or "Suspected Food Poisoning":
-  - Mandatory prompt for photo evidence and medical documentation (if applicable).
-  - Explicit warning: *"Allegations are investigated independently by our Trust & Safety team. The restaurant will be notified for corrective action."*
-  - Creation of a High-Severity Safety Ticket in `Bhojora Control`.
+### Journey C5: Reviews, Reorder, Cancellation, Refunds & All-Orders Support
+- **Order Tracking & Cancellation (`/orders/:orderId`):** Customer views live lifecycle stages, Delivery OTP, reorder action, or cancels within eligible pre-preparation windows (with refund status shown if online payment applied).
+- **Verified Customer Reviews:** Upon `DELIVERED`, customer submits food, packaging, and delivery ratings/reviews.
+- **All-Orders Complaints Center & Support:** Customer can raise and track complaints (`MISSING_ITEMS`, `WRONG_ORDER`, `DELIVERY_DELAY`, `PAYMENT_ISSUE`, `QUALITY_PACKAGING`, `GENERAL_QUERY`) across **any** order status (`CONFIRMED`, `PREPARING`, `OUT_FOR_DELIVERY`, `DELIVERED`, `CANCELLED`, `REJECTED`), receiving notification updates (`en-IN` / `bn-IN`) and SLA resolution status.
 
 ---
 
