@@ -160,26 +160,46 @@ flowchart TD
 
 ---
 
-## 3. Delivery Partner Journeys (Bhojora Delivery)
+## 3. Delivery Partner Journeys (Module C — Gangasagar Delivery Fleet)
 
-### Journey D1: Daily Login, Shift Start & Zone Allocation
-1. Partner opens `Bhojora Delivery` app.
-2. Daily selfie check / verification (to prevent account sharing).
-3. Toggle "Go Online" in assigned home zone (e.g., "Bidhannagar / Salt Lake").
-4. Real-time battery and network status check.
+### Journey D1: Rider Registration, OTP Auth, Region Preference & Admin Approval (`/delivery/profile`)
+1. Partner registers via **Mobile OTP authentication** on `client/delivery-mobile`.
+2. Completes rider profile, required vehicle information (`BICYCLE`, `ELECTRIC_SCOOTER`, `MOTORCYCLE`, `SCOOTER`), and identity/vehicle documentation (storing only legally/operationally necessary KYC references; avoiding unneeded sensitive identity collection).
+3. Selects preferred active Gangasagar delivery region (`region_2_krishnanagar`, `region_5_rudranagar_bazar`, or `region_4_kalibazar`).
+4. Application enters Admin review (`/admin/riders`); **only `APPROVED` riders** can go online or receive jobs.
 
-### Journey D2: Job Offer, Pickup & Drop Execution
-1. Audio alert accompanies incoming job modal:
-   - Pickup: "Arsalan, Park Circus" (Distance: 1.2 km).
-   - Drop: "Beckbagan Row" (Distance: 2.1 km).
-   - Estimated Earnings: `₹65.00`.
-   - Countdown timer: 45 seconds to Accept or Decline.
-2. Upon Accept: Turn-by-turn map guidance to restaurant.
-3. Upon arrival at restaurant: Tap "Arrived at Outlet".
-4. Collect order: Verify Order ID and item count. Confirm handover.
-5. Navigate to Customer Address. Turn-by-turn routing with masked call button.
-6. Customer Handover: Request 4-digit OTP provided in customer app. Enter OTP to mark delivery complete.
-7. Earnings credited instantly to Partner In-App Ledger.
+### Journey D2: Availability & Assignment Acceptance (`/delivery/dashboard`, `/delivery/assignments`)
+1. Approved rider checks device battery/network readiness and toggles **`Online`** availability in an active Gangasagar region.
+2. When an order reaches **`Preparing`** / **`Ready for Pickup`**, dispatch evaluates rider availability, region, active workload, and distance to send an assignment offer showing restaurant locality, drop area, estimated delivery payout, and **COD amount to collect** (if COD).
+3. Rider accepts or declines within the countdown window (`45s`). Timeout or decline immediately frees the offer for automatic/manual reassignment without stalling the order.
+
+### Journey D3: Pickup, Delivery OTP Verification & COD Collection (`/delivery/current-order`)
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Rider as Delivery Partner
+    participant App as Delivery App
+    participant API as Shared Backend API
+    actor Cust as Customer
+
+    Rider->>App: Tap "Accept Assignment" -> Navigate to Restaurant
+    Rider->>App: Tap "Arrive Pickup" & Confirm Package Pickup
+    App->>API: POST /api/v1/delivery/assignments/:id/confirm-pickup
+    API-->>Cust: Status: OUT_FOR_DELIVERY (Live Tracking when enabled)
+    Rider->>Cust: Navigate to Drop Address & Read Instructions
+    Rider->>App: Collect 4-digit Delivery OTP + Verify COD Amount Due
+    Cust-->>Rider: Provides 4-digit Delivery OTP + Pays Cash (COD)
+    Rider->>App: Tap "Complete Delivery & Record COD Collected"
+    App->>API: POST /api/v1/delivery/assignments/:id/complete (OTP + COD Confirm)
+    API->>API: Verify OTP -> Order DELIVERED -> Payment COLLECTED -> CashLedger Debit
+```
+
+- **Strict COD Invariant:** Cash collection can **never** be recorded when an order is merely accepted or picked up; backend completion enforces valid 4-digit Delivery OTP validation (max attempt lockout) before transitioning payment status to `COLLECTED` and debiting the rider's cash-outstanding balance idempotently.
+
+### Journey D4: Cash Collected, Cash Handover, Earnings & Support (`/delivery/earnings`, `/delivery/history`)
+- **Cash Balance & Handovers:** Rider views real-time breakdown of **Cash Collected**, **Cash Outstanding** (owed to Bhojora hub/cash reconciliation), and verified **Cash Handover / Settlement History**.
+- **Earnings & History:** Inspects completed deliveries, delivery fee earnings, incentives, tips, and payout settlements.
+- **Incident & SOS Reporting:** Raises delivery delays, unreachable customer, or vehicle/safety incidents directly linked to the active assignment (`/delivery/assignments/:id/incidents`).
 
 ---
 
