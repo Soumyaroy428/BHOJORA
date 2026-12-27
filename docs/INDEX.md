@@ -10,7 +10,7 @@
 -   `01-CORE-PLANNING-DESIGN/BRAND.md` (Official Brand Identity Brief & Design Tokens)
 -   `01-CORE-PLANNING-DESIGN/PRD.md`
 -   `01-CORE-PLANNING-DESIGN/DESIGN.md`
--   `01-CORE-PLANNING-DESIGN/ARCHITECTURE.md`
+-   `01-CORE-PLANNING-DESIGN/ARCHITECTURE.md` (CP-01.15 Gangasagar 4-Module System Architecture & Domain Boundaries)
 -   `01-CORE-PLANNING-DESIGN/ADRS.md` (Architecture Decision Records ADR-001 through ADR-011)
 -   `01-CORE-PLANNING-DESIGN/DATABASE.md`
 -   `01-CORE-PLANNING-DESIGN/API.md`

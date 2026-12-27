@@ -1,156 +1,152 @@
 # BHOJORA — System Architecture & Domain Boundaries
 
-This document defines the modular monolith architecture, module ownership boundaries, request/event pipelines, scaling paths, and data classification for **BHOJORA**.
+**Checkpoint:** `CP-01.15` — Design system architecture *(Supersedes legacy Kolkata Trust/Inspection architecture; aligned with Gangasagar 4-Module Food Marketplace)*  
+**Related Specs:** [PRD.md](./PRD.md) · [BUSINESS_RULES.md](./BUSINESS_RULES.md) · [ORDER_WORKFLOW.md](./ORDER_WORKFLOW.md) · [COD_AND_FINANCE.md](./COD_AND_FINANCE.md)
 
 ---
 
 ## 1. Architectural Pattern: Modular Monolith
 
-Per **ADR-001**, BHOJORA implements a **Modular Monolith** deployed as a cohesive Node.js/TypeScript backend (`server/`). Business capabilities are segregated into isolated domain modules (`server/src/modules/`). Cross-module queries and state changes strictly occur via exported domain service interfaces or asynchronous outbox domain events—never via direct database access across boundaries.
+Per **ADR-001**, BHOJORA implements a **Modular Monolith** deployed as a cohesive Node.js/TypeScript backend (`server/`). Four Vite + React + TypeScript application modules (`client/customer-web`, `client/restaurant-web`, `client/delivery-mobile`, `client/admin-web`, sharing `client/shared/`) communicate with a single shared backend, database, authentication/RBAC layer, order engine, COD ledger, and dispatch system. Legacy `inspector-mobile` and laboratory Trust scoring modules are scheduled for removal in Phase 02.
 
 ```mermaid
 flowchart TB
-    subgraph Clients["Client Surfaces"]
-        CW["Bhojora Customer Web (Next.js)"]
-        CM["Bhojora Customer Mobile (Expo)"]
-        RW["Bhojora Partner Dashboard (Next.js)"]
-        DM["Bhojora Delivery App (Expo)"]
-        IM["Bhojora Inspect App (Expo)"]
-        AW["Bhojora Control Admin (Next.js)"]
+    subgraph Clients["Four Gangasagar Application Modules (Vite + React + TS + @bhojora/shared)"]
+        CW["Module A: Customer App (client/customer-web)"]
+        RW["Module B: Restaurant App (client/restaurant-web)"]
+        DM["Module C: Delivery Partner App (client/delivery-mobile)"]
+        AW["Module D: Admin Dashboard (client/admin-web)"]
     end
 
     subgraph Edge["API & Realtime Gateway"]
         API["Express REST API (/api/v1)"]
-        WS["Socket.IO Realtime Gateway"]
+        WS["Realtime / Notification Gateway"]
     end
 
-    subgraph Monolith["Backend Modular Monolith (server/src/modules)"]
+    subgraph Monolith["Shared Backend Modular Monolith (server/src/modules)"]
         ID["Identity & RBAC"]
-        DISC["Discovery & Geospatial"]
-        CAT["Restaurant & Catalog"]
+        GEO["Gangasagar Geo & Discovery"]
+        CAT["Restaurant, FSSAI & Menu"]
         ORD["Cart, Pricing & Orders"]
-        PAY["Payments & Settlements"]
-        DEL["Delivery & Dispatch"]
-        INSP["Inspection & Evidence"]
-        TRUST["Trust Profile & Scoring"]
-        SUP["Support, Reviews & AI"]
+        COD["COD Payments, CashLedger & Settlements"]
+        DEL["Rider Dispatch & Delivery OTP"]
+        SUP["Support, Reviews & Notifications"]
+        GOV["Admin Audit & Config Governance"]
     end
 
-    subgraph Async["Event Bus & Persistence"]
-        OUTBOX["Transactional Outbox"]
-        REDIS["Redis + BullMQ Workers"]
-        MONGO["MongoDB Atlas (Mongoose)"]
-        S3["S3 Object Storage"]
+    subgraph Data["Persistence & Async Workers"]
+        MONGO["MongoDB Atlas (Mongoose + 2dsphere)"]
+        OUTBOX["Transactional Outbox / Event Queue"]
+        OBJ["Object Storage (Food/KYC Docs)"]
     end
 
-    Clients -->|HTTPS / JSON| API
-    Clients <-->|WSS| WS
+    Clients -->|HTTPS / JSON + JWT| API
+    Clients <-->|Notifications / Live Status| WS
     API --> Monolith
     Monolith --> MONGO
     Monolith --> OUTBOX
-    OUTBOX --> REDIS
-    REDIS --> WS
-    INSP --> S3
+    OUTBOX --> WS
+    CAT --> OBJ
 ```
 
 ---
 
 ## 2. Backend Layering & Request Pipeline
 
-Every HTTP call traverses a deterministic, strict pipeline:
+Every HTTP call traverses a deterministic pipeline:
 
 ```text
-HTTP Request ➔ Request ID & Logging ➔ Rate Limiter ➔ JWT/Session Auth ➔ RBAC & Resource Guard ➔ Zod Payload Validation ➔ Controller (Transport Only) ➔ Domain Service (Business Logic) ➔ Repository (Mongoose) ➔ Standardized API Response
+HTTP Request -> Request ID & Logging -> Rate Limiter -> JWT/Session Auth -> RBAC & Ownership Guard -> Zod Validation -> Controller (Transport Only) -> Domain Service -> Store / Mongoose Repository -> Standardized API Response
 ```
 
-### Strict Responsibilities:
-1. **Routes:** Map endpoints to middleware chains and controllers.
-2. **Middleware:** Authentication, Role-Based Access Control (RBAC), outlet-level tenant verification, and Zod schema validation.
-3. **Controllers:** Extract validated inputs, invoke Domain Service methods, format HTTP status codes. **Zero business logic permitted.**
-4. **Domain Services:** Enforce all business invariants (integer paise calculations, critical hygiene overrides, state transitions).
-5. **Repositories:** Own Mongoose models and database queries exclusively for their assigned domain.
+### Strict Responsibilities
+1. **Routes:** Mount endpoints under `/api/v1` with middleware chains.
+2. **Middleware:** Authentication (`Bearer JWT` / refresh session), RBAC, resource ownership (`customerId` / `outletIds` / `partnerId`), step-up MFA checks, and Zod schema validation.
+3. **Controllers:** Extract validated inputs, invoke Domain Service methods, format HTTP status codes. **Zero business logic.**
+4. **Domain Services:** Enforce integer-paise math, COD invariants, Gangasagar polygon + Haversine serviceability, OTP checks, and `OrderRecord.version` optimistic locks.
+5. **Repositories / Stores:** Own Mongoose collections and `2dsphere` / unique indexes strictly inside their module boundary.
 
 ---
 
 ## 3. Domain Ownership & Boundary Matrix
 
-No two modules may write to the same MongoDB collection. Cross-domain read joins or writes use explicit Service Interfaces or Outbox Events.
+No two modules mutate the same collection directly. Cross-domain interactions occur via exported service interfaces or outbox events:
 
-| Module Directory | Owned Collections | Exported Public Service Interface | Domain Events Published |
+| Module Directory | Owned Entities / Collections | Exported Service Interface | Domain Events |
 | :--- | :--- | :--- | :--- |
-| `identity` | `users`, `user_sessions`, `roles`, `permissions`, `consent_records` | `IdentityService` (Verify token, get user scope) | `UserRegistered`, `SessionRevoked` |
-| `users` | `customer_profiles`, `addresses` | `CustomerService` (Validate delivery address zone) | `AddressUpdated` |
-| `restaurants` | `restaurants`, `restaurant_outlets`, `restaurant_staff`, `restaurant_documents`, `outlet_hours` | `OutletService` (Check open status, serviceability) | `OutletOnboarded`, `OutletSuspended` |
-| `catalog` | `menus`, `menu_categories`, `menu_items`, `item_customizations`, `inventory_records` | `CatalogService` (Fetch active menu, validate item prices) | `MenuItemUpdated`, `ItemOutOfStock` |
-| `discovery` | *Read-Optimized Projections / Geo Indexes* | `DiscoveryService` (Geospatial search & filtering) | — (Consumes outlet/trust updates) |
-| `cart` | `carts` | `CartService` (Single-outlet cart validation) | — |
-| `pricing` | `pricing_quotes`, `coupons` | `PricingService` (Generate authoritative integer paise quote) | `CouponRedeemed` |
-| `orders` | `orders`, `order_items`, `order_events`, `outbox_events` | `OrderService` (Order state machine transitions) | `OrderConfirmed`, `OrderReady`, `OrderDelivered`, `OrderCancelled` |
-| `payments` | `payments`, `payment_events`, `refunds`, `settlements`, `reconciliation_records`, `idempotency_keys` | `PaymentService` (Provider order, refund trigger) | `PaymentCaptured`, `PaymentFailed`, `RefundProcessed` |
-| `delivery` | `delivery_partners`, `delivery_assignments`, `delivery_location_events`, `delivery_incidents` | `DeliveryService` (Dispatch job, verify delivery OTP) | `PartnerAssigned`, `PartnerPickedUp`, `LocationPinged` |
-| `inspections` | `inspectors`, `inspector_authorizations`, `inspection_assignments`, `inspections`, `checklist_templates`, `checklist_results`, `inspection_evidence`, `inspection_reviews` | `InspectionService` (Schedule audit, submit report, reviewer sign-off) | `InspectionSubmitted`, `InspectionApproved`, `CriticalViolationDetected` |
-| `safety-profile`| `safety_scores`, `safety_events`, `corrective_actions`, `appeals` | `TrustProfileService` (Serve public safety profile & QR payload) | `SafetyScoreUpdated`, `CAPCreated` |
-| `support` | `reviews`, `complaints`, `support_tickets`, `notifications` | `SupportService` (Ticket triage, verified review validation) | `SafetyComplaintEscalated`, `ReviewPublished` |
-| `governance` | `audit_logs`, `feature_flags`, `policy_versions`, `integration_webhook_events` | `AuditService` (Immutable audit logging) | — |
+| `identity` | `users`, `user_sessions`, `otp_challenges`, `roles`, `permissions` | `IdentityService` (OTP/JWT auth, RBAC claims, MFA) | `UserRegistered`, `SessionRevoked` |
+| `users` | `customer_profiles`, `delivery_addresses` | `CustomerService` (Profile, saved Gangasagar addresses) | `AddressUpdated` |
+| `restaurants` | `restaurants`, `restaurant_outlets`, `restaurant_documents`, `outlet_hours` | `OutletService` (FSSAI docs, approval, hours, region link) | `OutletApproved`, `OutletAvailabilityChanged` |
+| `catalog` | `menu_categories`, `food_items`, `food_customizations`, `stock_states` | `CatalogService` (Categories, items, stock, variants) | `MenuItemUpdated`, `ItemOutOfStock` |
+| `discovery` | *Geospatial Read Projections (`2dsphere`)* | `DiscoveryService` (Gangasagar region resolution & restaurant search) | — |
+| `cart` | `carts` | `CartService` (Single-restaurant cart enforcement) | — |
+| `pricing` | `pricing_quotes`, `coupons`, `region_fee_configs` | `PricingService` (Authoritative integer-paise quotes, `HMAC-SHA256`) | `CouponRedeemed` |
+| `orders` | `orders`, `order_items`, `order_events`, `outbox_events` | `OrderService` (9-state order lifecycle + version locking) | `OrderCreated`, `OrderAccepted`, `OrderReady`, `OrderDelivered`, `OrderCancelled` |
+| `payments` | `payments`, `cash_ledger`, `cash_settlements`, `refunds`, `payout_batches`, `idempotency_keys` | `PaymentService` / `FinanceService` (COD collection, ledger, settlements) | `CodCollected`, `CashReconciled`, `RefundProcessed` |
+| `delivery` | `delivery_partners`, `rider_assignments`, `delivery_tracking`, `delivery_incidents` | `DeliveryService` (Region dispatch, OTP verification, cash balance) | `RiderAssigned`, `OrderPickedUp`, `DeliveryFailed` |
+| `support` | `customer_reviews`, `complaints`, `support_tickets`, `notifications` | `SupportService` / `NotificationService` (Reviews, complaints, alerts) | `TicketOpened`, `NotificationQueued` |
+| `governance` | `admin_audit_logs`, `platform_configs`, `config_proposals`, `delivery_regions` | `GovernanceService` / `RegionService` (Regions, commissions, audit logs) | `RegionUpdated`, `ConfigApproved` |
+| `inspections` | *(DEPRECATED — Scheduled for Phase 02 Removal)* | Legacy audit module retired per Part 1.3 | *(Retiring)* |
+| `safety-profile` | *(DEPRECATED — Scheduled for Phase 02 Removal)* | Legacy Trust Card / score module retired per Part 1.3 | *(Retiring)* |
 
 ---
 
-## 4. Transactional Outbox & Asynchronous Flows
+## 4. Transactional Outbox & COD Order Lifecycle Flow
+
+COD collection, ledger posting, and status updates preserve strict consistency without premature collection:
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant PG as Payment Gateway
-    participant PaySvc as Payment Service
-    participant DB as MongoDB (ACID Tx)
-    participant Worker as BullMQ Worker
-    participant Socket as Socket.IO Gateway
-    participant Kitchen as Kitchen Board
+    participant C as Customer App
+    participant OS as Order & Geo Engine
+    participant DB as MongoDB / Store
+    participant R as Restaurant App
+    participant D as Delivery Partner App
+    participant FIN as COD Finance & CashLedger
 
-    PG->>PaySvc: POST /webhooks/payments (HMAC Signed)
-    PaySvc->>DB: Begin Transaction
-    PaySvc->>DB: Verify Idempotency Key (Not Seen)
-    PaySvc->>DB: Order.state = CONFIRMED
-    PaySvc->>DB: Insert OutboxEvent(OrderConfirmed)
-    PaySvc->>DB: Commit Transaction
-    PaySvc-->>PG: HTTP 200 OK
-    Worker->>DB: Poll Unprocessed OutboxEvents
-    Worker->>Socket: Emit "order.new" to Outlet Room
-    Socket->>Kitchen: Play Sound Alert & Render Card
+    C->>OS: POST /orders (COD + Idempotency-Key + Address)
+    OS->>OS: Verify Region 2/4/5 + Recompute Quote (Paise)
+    OS->>DB: Save Order(PENDING_ACCEPTANCE) + Payment(PENDING) + OTP Hash + OutboxEvent
+    OS-->>R: Alert New Order (Outlet Room)
+    R->>OS: Accept -> Preparing -> Ready for Pickup
+    OS->>D: Dispatch Region-Matched Online Rider
+    D->>OS: Confirm Pickup (Idempotency-Key) -> OUT_FOR_DELIVERY
+    C->>D: Share 4-Digit Delivery OTP + Pay Exact COD Cash
+    D->>FIN: Verify OTP + Collect COD (Idempotency-Key)
+    FIN->>DB: Atomic Tx: Payment=COLLECTED + CashLedger Entry + Rider Balance + Order=DELIVERED
 ```
 
 ---
 
-## 5. Trust Engine Flow & Governance Boundaries
+## 5. Gangasagar Region Serviceability & Cash Settlement Architecture
 
 ```mermaid
 flowchart LR
-    A["Inspector Mobile App"] -->|Geofence <= 50m + SHA-256 Hash| B["Inspection Service (Draft)"]
-    B -->|Submit Report| C["Reviewer Queue (Bhojora Control)"]
-    C -->|Blocked if Reviewer == Inspector| D{"Independent Reviewer Decision"}
-    D -->|Reject / Blurry Photo| A
-    D -->|Approve| E["Safety Scoring Engine"]
-    E -->|Check Critical Violations| F{"Critical Violation?"}
-    F -- Yes --> G["Override Score to 0 + Immediate Outlet Suspension"]
-    F -- No --> H["Publish Immutable Score Version & QR Profile"]
+    LOC["Customer / Outlet Lat-Lng (EPSG:4326)"] --> GEO{"Phase 1 Active Regions Only?"}
+    GEO -- "Inside Kachuberia / Chemaguri (Inactive) or Outside" --> BLOCK["Block Ordering + Show Nearest Hub"]
+    GEO -- "Inside Region 2 (5 km), Region 5 (10 km Hub), or Region 4 (5 km)" --> RESOLVE["Polygon + Haversine Overlap Tie-Break (R2 -> R4 -> R5)"]
+    RESOLVE --> MKT["Discover Region-Approved Open Restaurants"]
+    MKT --> CASH["Rider COD Cash Collected -> cashOutstandingPaise"]
+    CASH --> HUB["Rudranagar / Hub Handover -> Admin MFA CashSettlement & Reconciliation"]
 ```
 
 ---
 
-## 6. Data Classification & Storage Boundaries (ADR-007)
+## 6. Data Classification & Privacy Boundaries (Part 8)
 
 | Tier | Classification | Examples | Storage & Access Rules |
 | :--- | :--- | :--- | :--- |
-| **Tier 1** | Public Data | Restaurant menus, outlet pins, published safety scores, audit dates | Unauthenticated GET; aggressive Redis/CDN caching |
-| **Tier 2** | Operational Data | Order items, prep timers, dispatch coordinates, internal cleaning logs | Authenticated RBAC + Outlet/Zone scoping |
-| **Tier 3** | Sensitive PII | Customer phone/address, rider KYC (Aadhar/DL), inspector personal info | Encrypted at rest; masked in logs; masked via virtual proxy numbers for calls |
-| **Tier 4** | Restricted Secrets | Argon2id password hashes, JWT signing secrets, payment keys, bank info | Isolated secrets manager; strictly excluded from logs and error traces |
+| **Tier 1** | Public Business & Catalog Data | Approved restaurant names, Gangasagar operating hours, menus, FSSAI licence/registration details | Unauthenticated discovery `GET` after approval |
+| **Tier 2** | Scoped Operational Data | Order status transitions, prep ETAs, region fee slabs, active delivery coordinates (in-flight order only) | Authenticated RBAC + `customerId` / `outletId` / `partnerId` scoping |
+| **Tier 3** | Sensitive PII *(Minimized)* | Customer phone/delivery address, rider license/vehicle docs, bank payout details | Encrypted in transit/at rest; masked in UI/logs; **no unnecessary Aadhaar collection** |
+| **Tier 4** | Restricted Secrets | Password/OTP hashes, JWT signing secrets, `HMAC-SHA256` quote secret, gateway keys (when enabled) | Environment/secrets manager only; strictly omitted from logs and API payloads |
 
 ---
 
-## 7. Failure & Circuit-Breaker Architecture
+## 7. Failure & Coastal Connectivity Resilience
 
-1. **Payment Aggregator Degradation:** Synchronous checkout creation utilizes a 5-second timeout; late payment statuses reconcile safely via asynchronous webhooks and polling.
-2. **Maps API Outage:** Cached Kolkata H3 / Polygon service zones evaluate serviceability locally without requiring external geocoding uptime.
-3. **Notification Failure:** Failed SMS/FCM dispatches retry via exponential backoff in BullMQ before landing in Dead Letter Queues (DLQ) for admin intervention.
-4. **Offline Inspector Mitigation:** Inspection checklist drafts and cryptographic photo hashes persist securely in encrypted mobile SQLite storage until network connectivity restores.
+1. **Local Polygon & Haversine Fallback:** Gangasagar Phase 1 serviceability evaluates locally stored GeoJSON boundaries and Haversine centres without failing if external Google/Maps routing APIs degrade.
+2. **Coastal Network Idempotency:** Order placement, rider pickup confirmation, and COD collection enforce `Idempotency-Key` (`86_400`s) and `OrderRecord.version` checks so mobile drops never duplicate orders or rider cash liabilities.
+3. **Notification Delivery Retry:** Failed in-app/SMS/WhatsApp dispatches enqueue retries and raise Admin operational alerts when delivery exceeds configured SLA thresholds.
+4. **Manual Admin Fallback:** If automatic rider dispatch finds no online rider in a Gangasagar region, ready orders escalate immediately to Admin (`Module D`) for manual rider assignment.
