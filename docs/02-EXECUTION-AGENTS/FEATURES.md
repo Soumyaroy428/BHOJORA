@@ -1,198 +1,83 @@
-# Complete Feature Catalogue --- 13 Domains
+# BHOJORA Gangasagar — Four-Module Specification & Feature Catalogue
 
-This file is the feature source of truth. Each feature must have user
-stories, permissions, validation, failure states, analytics events and
-acceptance tests before implementation.
+**Checkpoint:** `CP-01.02` (Define all four application modules)  
+**Shared Foundation:** All four modules connect to one shared Express `/api/v1` backend, MongoDB database, identity/RBAC core, order engine, COD cash ledger, and dispatch system. Every frontend route and backend API enforces role-scoped and resource-level authorization independently; URL manipulation must never expose another role's data.
 
-## F01 Identity, profiles and access
+---
 
--   Email/phone registration, OTP, password login/recovery, optional
-    OAuth
--   Sessions, logout-all, device/session list, account status
--   Customer profile, saved addresses, language, notification
-    preferences
--   Role and permission administration, staff invitations
--   Consent and privacy request records
--   Account deletion/deactivation subject to retention law
--   Abuse controls: OTP throttling, login lockouts, suspicious-session
-    alerts
+## 1. The Four Application Modules
 
-## F02 Discovery, location and search
+### Module A — Customer Application (`client/customer-web` + Android Capacitor)
+- **Target Routes:** `/`, `/restaurants`, `/restaurant/:slug`, `/cart`, `/checkout`, `/orders`, `/orders/:orderId`, `/profile`, `/addresses`
+- **Auth & Profile:** Mobile OTP registration, login/logout, customer profile, notification preferences.
+- **Location & Discovery:** Current GPS location detection, manual address entry, map-based address selection, saved addresses management, Gangasagar serviceability check & delivery region detection (`region_2_krishnanagar`, `region_5_rudranagar_bazar`, `region_4_kalibazar`), restaurant discovery, restaurant search, cuisine categories, food search, veg/open-now/ETA/price filters.
+- **Restaurant & Menu:** Restaurant profile details (address, IST operating hours, cuisine, rating, FSSAI licence display, kitchen/food photos), menu categories, dish details, customizations, add to cart.
+- **Cart, Checkout & COD:** Single-outlet cart management, server-authoritative INR paise price calculation, Cash on Delivery (`COD`) default checkout, optional online payment architecture (disabled by default), order confirmation.
+- **Post-Order:** Order history, live order status, rider tracking when enabled, Delivery OTP view, customer reviews, reordering, order cancellation, refund status info, All-Orders Complaints Center & customer support, notifications.
 
--   GPS permission only when needed; manual address and landmark entry
--   Service zones, outlet geospatial search and open/closed status
--   Restaurant, cuisine, dish and ingredient search
--   Filters: price, delivery ETA, distance, dietary labels, offers and
-    assessment status
--   Sorting: relevance, distance, delivery estimate, price, customer
-    rating
--   Safety filter must explain status and assessment date
--   Map/list view, recent searches and saved restaurants
--   Search indexing, pagination and abuse/rate controls
+### Module B — Restaurant Application (`client/restaurant-web`)
+- **Target Routes:** `/restaurant-panel/dashboard`, `/restaurant-panel/orders`, `/restaurant-panel/menu`, `/restaurant-panel/availability`, `/restaurant-panel/earnings`, `/restaurant-panel/profile`
+- **Onboarding & Compliance:** Restaurant registration, owner authentication, business info & profile, restaurant geolocation (`EPSG:4326`), Gangasagar region association, FSSAI licence & required seller compliance document upload, Admin approval status.
+- **Availability & Menu:** Restaurant online/offline availability toggle, operating hours, menu category management, food item CRUD, food photo upload, INR paise pricing, food customizations, stock/out-of-stock toggles.
+- **Order Operations & Finance:** Incoming order alerts, accept order, reject order with reason, preparation time selection, `Preparing` status, `Ready for Pickup` status, assigned rider info, order history, sales dashboard, commission breakdown, settlement records, restaurant support.
 
-## F03 Restaurant, outlet and catalog
+### Module C — Delivery Partner Application (`client/delivery-mobile`)
+- **Target Routes:** `/delivery/dashboard`, `/delivery/assignments`, `/delivery/current-order`, `/delivery/history`, `/delivery/earnings`, `/delivery/profile`
+- **Onboarding & Availability:** Rider registration, OTP authentication, rider profile, identity & applicable vehicle documentation submission, Admin approval gate, preferred Gangasagar region selection, online/offline availability toggle.
+- **Delivery Execution & COD:** Live delivery assignments inbox, assignment accept/decline, navigation to restaurant, pickup confirmation, customer navigation & delivery instructions, 4-digit Delivery OTP verification, COD cash collection confirmation.
+- **Cash Ledger & Support:** Completed deliveries history, earnings dashboard, cash collected vs cash outstanding balance, cash handover & settlement history, support & incident/SOS reporting.
 
--   Restaurant application and business profile
--   Outlet/branch creation, address, map pin, operating hours and
-    service radius
--   Document upload and review status
--   Staff roles and outlet-scoped permissions
--   Menus, categories, items, variants, add-ons and combo definitions
--   Images, descriptions, prices, tax configuration and availability
--   Dietary tags and declared allergen/ingredient data
--   Menu preview, publish/unpublish and audit trail
--   Inventory availability and out-of-stock controls
+### Module D — Administrator Dashboard (`client/admin-web`)
+- **Target Routes:** `/admin/dashboard`, `/admin/customers`, `/admin/restaurants`, `/admin/riders`, `/admin/orders`, `/admin/regions`, `/admin/finance`, `/admin/settlements`, `/admin/reports`, `/admin/settings`
+- **Marketplace Governance:** Business overview KPIs, customer management, restaurant management & onboarding/FSSAI approval, rider management & KYC approval, live order monitoring & intervention, manual delivery assignment & reassignment.
+- **Regions & Maps:** Gangasagar region management (activate/deactivate Regions `2`, `4`, `5`; edit center, radius, locality references; map-based operational monitoring; keep `Kachuberia` and `Chemaguri–Dhablat` inactive until approved; add future regions).
+- **Finance, COD & Operations:** Restaurant commission rules, delivery charge rules, platform fee settings, payment method toggle (`COD` primary / online payment toggle), COD reconciliation, restaurant settlements, rider cash settlements, promotional discounts, customer support & complaints/disputes, financial/order/zone analytics, notifications management, immutable admin audit logs, platform configuration.
 
-## F04 Cart, checkout, pricing and ordering
+---
 
--   Add/update/remove items and customizations
--   Initial policy: one outlet per cart
--   Server-side validation and quote expiry
--   Item subtotal, discount, delivery fee, platform fee, tax and tip
--   Address snapshot, delivery instructions and contact preferences
--   Order creation, acceptance, preparation, ready, pickup, delivery and
-    exception states
--   Cancellation eligibility and reason codes
--   Reorder from historical snapshot with current availability/prices
--   Scheduled orders only after real-time operations are proven
+## 2. Core Feature Catalogue (Marketplace Domains)
 
-## F05 Payments, refunds and settlements
+### F01 — Identity, Profiles & Access
+- Mobile OTP registration & login, email/password recovery, rotating JWT + session revocation.
+- Customer, restaurant staff, delivery partner, and admin profiles; consent and DPDP deletion records.
+- Strict RBAC across 9 marketplace roles (`CUSTOMER`, `RESTAURANT_OWNER`, `RESTAURANT_MANAGER`, `KITCHEN_STAFF`, `DELIVERY_PARTNER`, `SUPPORT_AGENT`, `OPS_ADMIN`, `FINANCE_ADMIN`, `SUPER_ADMIN`), mandatory admin MFA, OTP rate limiting & brute-force lockouts.
 
--   Provider order creation and hosted/SDK payment
--   Signed webhook validation, event deduplication and replay protection
--   Payment attempt and status history
--   Failed/unknown payment reconciliation
--   Refund request, partial/full refund and provider status
--   Restaurant commission and payable calculation
--   Delivery partner earnings calculation
--   Settlement batches and reconciliation
--   Financial ledger/audit trail
--   No unapproved stored-value wallet or escrow
--   Gift/reward credits only after legal and accounting review
+### F02 — Gangasagar Geolocation, Regions & Discovery
+- GPS permission only when needed; manual address and map-pin entry (`EPSG:4326`).
+- Gangasagar Phase 1 serviceability (`2dsphere` polygons, radius check, Haversine nearest-center overlap priority `Region 2 -> Region 4 -> Region 5`).
+- Restaurant, cuisine, and food search; filters for dietary labels, open status, ETA, price, and distance; map/list views; recent searches.
+- Out-of-service-area feedback without inventing coordinates or enabling inactive regions (`Kachuberia`, `Chemaguri–Dhablat`).
 
-## F06 Delivery partner and logistics
+### F03 — Restaurant, Outlet, FSSAI & Menu Management
+- Partner application, seller legal details, FSSAI licence/registration and document review workflow.
+- Outlet hours, availability toggle, Gangasagar region association.
+- Menu categories, items, food photography, variants/add-ons, integer paise prices, tax configuration, dietary tags, allergen declarations, stock toggles.
+- Public restaurant profile displaying cuisines, street address, hours, diner ratings, menu, and FSSAI registration info (no Trust Score or laboratory-testing fields).
 
--   Partner application and document review
--   Availability, service zones and working preferences
--   Assignment offer, timeout, accept/decline and reassignment
--   Pickup OTP/status, navigation and customer contact
--   Active-delivery location updates with explicit disclosure
--   Drop OTP/proof, failed delivery and exception workflow
--   Multiple orders only after batching logic validated
--   Earnings, incentives, payout status and support
--   SOS, incident and accident reporting
--   Partner welfare and working-time policy
+### F04 — Cart, Server Pricing & Order Workflow
+- Single-outlet cart validation, server-side tamper-proof quote calculation in integer INR paise, quote expiry.
+- Order lifecycle state machine (`Pending Acceptance -> Accepted -> Preparing -> Ready for Pickup -> Picked Up -> Completed`, plus `Rejected` / `Cancelled`).
+- Snapshotted address, items, taxes, cancellation reason rules, and historical reorder.
 
-## F07 Independent kitchen inspection
+### F05 — COD Financial Engine, Online Payments & Settlements
+- **COD Primary Lifecycle (`PENDING` -> `COLLECTED` -> `PARTIALLY_REFUNDED` / `REFUNDED` / `FAILED` / `DISPUTED`):** Cash collection permitted strictly after valid Delivery OTP verification.
+- Rider cash ledger (`CashLedger`), rider outstanding balance, cash handover, Admin COD reconciliation, restaurant commissions, delivery payouts, settlement batches (`CashSettlement`), refund ledgers, idempotency protection.
+- Secondary online payment architecture guarded by configuration (`disabled by default`) with signed webhook validation when enabled.
 
--   Inspector application, identity, qualifications/training and
-    authorization
--   Conflict-of-interest declaration and assignment rotation
--   Schedule, visit checklist and offline draft
--   Evidence capture, file hash, timestamp and location metadata
--   Checklist templates with policy version and severity definitions
--   Findings, critical issue escalation and corrective actions
--   Report submit, reviewer queue, approve/reject/return
--   Inspector cannot approve own report
--   Reinspection, appeal and amendment version
--   Inspector audit and quality sampling
+### F06 — Rider Dispatch & Delivery Execution
+- Preferred region & online/offline shift rules; automated nearest/available rider assignment plus manual Admin assignment.
+- Offer timeout & reassignment, pickup confirmation, Delivery OTP validation (`4 digits`, attempt lockout), live tracking when enabled, incident/SOS reporting, cash ledger summary.
 
-## F08 Restaurant profile, kitchen transparency & trust traceability
+### F07 — Reviews, All-Orders Complaints, Support & Disputes
+- Verified-order customer ratings & reviews with restaurant responses and moderation.
+- All-Orders Complaints Center inside the Customer Orders view enabling complaint filing/tracking across every order status, Admin support ticket queues/SLAs, refund disputes, and immutable case history.
 
--   Public restaurant and safety profile accessible from Discovery
-    cards, Outlet Menu, and every order inside the All Orders menu
--   User-visible restaurant metadata: cuisines/dietary focus, Kolkata
-    street address, IST operating hours, diner rating/ETA/minimum price,
-    kitchen operations summary, and GPS coordinates with Google Maps link
--   Interactive Kitchen Photos & Station Transparency gallery (prep line,
-    hot kitchen, packaging/dispatch counter) with inspection timestamps
-    and SHA-256 evidence hashes
--   Public safety profile status: not inspected, pending review,
-    verified, corrective action required, suspended, expired
--   Scope, method, date, policy version, validity and limitations
--   Category scores and critical override
--   Verified diner reviews summary and assessment/correction history
--   QR code resolving to canonical public profile
--   Separate FSSAI document/license status and independent assessment
--   Supplier/batch/expiry traceability only when evidence exists
--   Optional IoT temperature feeds with sensor health and provenance
--   Public warning and profile correction workflow
+### F08 — Notifications, Governance, Reporting & Platform Config
+- Bilingual (`en-IN` / `bn-IN`) order, rider, and admin notifications (in-app, SMS, email, WhatsApp adapters when configured) with consent/opt-out rules.
+- Region analytics, order & financial reports, discount/coupon controls, immutable admin audit logs, backups, and security monitoring.
 
-## F09 Reviews, all-orders complaints & support
+---
 
--   All-Orders Complaints Center inside the customer Orders menu enabling
-    complaint submission and tracking across every order status
-    (confirming, preparing, in transit, delivered, and cancelled)
--   Unified category routing: missing items, wrong dish, delivery delay,
-    payment/refund dispute, food quality/packaging (`support/tickets`) and
-    delivered food-safety hazards (`support/complaints`) with priority &
-    SLA status tracking
--   Verified-order rating and review
--   Food, restaurant and delivery dimensions separated
--   Review moderation, report and restaurant response
--   Support tickets, queues, SLA, assignment and escalation
--   Food-safety complaint with severity and evidence
--   Allegation versus confirmed finding distinction
--   Restaurant response, investigator findings and corrective action
--   Appeal and case closure
--   Authority escalation when legally/operationally required
--   Customer notifications and satisfaction feedback
+## 3. Cross-Cutting Acceptance Requirements
 
-## F10 Promotions, loyalty and membership
-
--   Coupon creation, eligibility, limits and expiry
--   Restaurant/platform-funded discount allocation
--   Campaign scheduling and analytics
--   Referral attribution and abuse prevention
--   Points ledger, earning and redemption rules
--   Membership tiers and benefits
--   Renewal/cancellation and refund rules
--   Clear price disclosures and sponsored placement labels
-
-## F11 Restaurant operations and analytics
-
--   Live order queue and preparation board
--   Accept/reject and prep-time updates
--   Kitchen staff task assignment
--   Cleaning checklist and maintenance log
--   Inventory/availability and expiry record
--   Sales, AOV, order mix, cancellation and repeat customer metrics
--   Settlement and commission reports
--   Compliance tasks and inspection timeline
--   Branch comparison for chains
--   CSV exports with permission and audit
-
-## F12 Administration, finance and governance
-
--   Role-scoped admin dashboard
--   User/restaurant/outlet/partner approval and suspension
--   Order lookup and controlled operational intervention
--   Payment, refund and settlement reconciliation
--   Inspector authorization, assignment and quality audit
--   Inspection review and policy version management
--   Complaint escalation and safety notice
--   Coupon/commission/fee configuration with change approvals
--   Audit logs, access review and security incidents
--   Platform KPIs and city/zone configuration
--   No silent edits to financial or inspection history
-
-## F13 AI, automation and integrations
-
--   Food/restaurant recommendations with explainable factors
--   Search ranking assistance without paid safety manipulation
--   Complaint categorization and summarization
--   Inspection report summarization for reviewer
--   Image model flags possible visible issues for human review only
--   Demand and inventory forecasting
--   Delivery assignment/route suggestions
--   AI support assistant with safe escalation
--   Google Maps/Places, payment provider, SMS/email/push, storage
--   IoT sensors with provenance
--   Optional ONDC integration after legal/technical feasibility
--   AI evaluation, human override, audit and model/version tracking
-
-## Cross-cutting acceptance requirements
-
-For every feature define: actor, permission, happy path, validation,
-error/empty/offline states, audit events, privacy classification,
-analytics events, unit tests, integration tests and acceptance criteria.
+For every module and API feature verify: authorized roles, strict resource-ownership isolation, Zod input validation, server-side paise financial math, idempotency on mutations, responsive states (`loading`, `empty`, `error`, `offline`, `success`), audit trail logging, and automated unit + integration + regression coverage.

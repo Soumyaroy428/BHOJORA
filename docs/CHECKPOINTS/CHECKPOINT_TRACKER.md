@@ -36,8 +36,9 @@
 | Checkpoint ID | Checkpoint Name | Status | Implementation Date | Test Status | Review Status | Owner Approval | Git Status | Related Files | Outstanding Issues |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `CP-01.01` | Finalize product scope | `APPROVED` | 2026-12-27 | Format & repo checks passed | Self-reviewed | Approved | Committed | `docs/01-CORE-PLANNING-DESIGN/PRD.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
-| `CP-01.02` | Define all four application modules | `READY_FOR_REVIEW` | — | — | Plan presented | Pending | Unmodified | — | Awaiting owner plan approval |
-| `CP-01.03`–`01.20` | Remaining Phase 01 checkpoints | `NOT_STARTED` | — | — | — | Pending | — | — | Sequential execution after `CP-01.02` |
+| `CP-01.02` | Define all four application modules | `APPROVED` | 2026-12-27 | Format & doc checks passed | Self-reviewed | Approved | Committed | `docs/02-EXECUTION-AGENTS/FEATURES.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
+| `CP-01.03` | Define user roles and permissions | `READY_FOR_REVIEW` | — | — | Plan presented | Pending | Unmodified | — | Awaiting owner plan approval |
+| `CP-01.04`–`01.20` | Remaining Phase 01 checkpoints | `NOT_STARTED` | — | — | — | Pending | — | — | Sequential execution after `CP-01.03` |
 
 ## Future Phases Summary (`02–17`)
 
