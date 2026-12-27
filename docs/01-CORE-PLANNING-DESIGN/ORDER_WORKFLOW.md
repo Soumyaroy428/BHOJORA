@@ -1,8 +1,8 @@
-# BHOJORA — End-to-End Ordering Workflow
+# BHOJORA — End-to-End Ordering Workflow & Order State Machine
 
-**Checkpoint:** `CP-01.08` — Define end-to-end ordering workflow  
+**Checkpoints:** `CP-01.08` (End-to-End Ordering Workflow) · `CP-01.14` (Formal Order State Machine)  
 **Scope:** Gangasagar Hyperlocal Food Ordering & Delivery Platform (`Modules A–D`)  
-**Related Specs:** [PRD.md](./PRD.md) · [USER_JOURNEYS.md](./USER_JOURNEYS.md) · [USER_ROLES_AND_PERMISSIONS.md](../03-SECURITY-QUALITY/USER_ROLES_AND_PERMISSIONS.md)
+**Related Specs:** [PRD.md](./PRD.md) · [USER_JOURNEYS.md](./USER_JOURNEYS.md) · [BUSINESS_RULES.md](./BUSINESS_RULES.md) · [COD_AND_FINANCE.md](./COD_AND_FINANCE.md) · [USER_ROLES_AND_PERMISSIONS.md](../03-SECURITY-QUALITY/USER_ROLES_AND_PERMISSIONS.md)
 
 ---
 
@@ -121,8 +121,58 @@ Currently, [orders.ts](file:///c:/Users/soumy/OneDrive/Desktop/BHOJORA/client/sh
 1. **Resource Ownership:** Every read/transition checks authenticated user identity + module boundary (`customerUserId`, `outletId`, `riderId`, or `ADMIN` role).
 2. **Idempotent Mutations:** Order placement (`Step 12`), pickup confirmation (`Step 19`), and COD collection (`Step 22`) require `Idempotency-Key` protection against network retries common in island/coastal connectivity.
 3. **Immutable Audit Trail:** Every step mutation appends an `OrderEvent` (actor ID, role, previous state, new state, timestamp, reason) and COD transitions append a `CashLedger` entry.
-4. **Sequential Checkpoints Dependency:**
-   - Financial & Commission Rules -> `CP-01.09`, `CP-01.10`, `CP-01.11`
-   - Cancellation & Refund Policy -> `CP-01.12`
-   - Serviceability Matrix -> `CP-01.13`
-   - Formal Order State Machine -> `CP-01.14`
+4. **Cross-Specification Alignment:**
+   - Financial & Commission Rules -> [COD_AND_FINANCE.md](./COD_AND_FINANCE.md) & [BUSINESS_RULES.md](./BUSINESS_RULES.md) Section 1–2 (`CP-01.09`–`CP-01.11`)
+   - Cancellation & Refund Policy -> [BUSINESS_RULES.md](./BUSINESS_RULES.md) Section 3 (`CP-01.12`)
+   - Serviceability Matrix -> [BUSINESS_RULES.md](./BUSINESS_RULES.md) Section 4 (`CP-01.13`)
+   - Formal Order State Machine -> Section 6 below (`CP-01.14`)
+
+---
+
+## 6. Formal Order State Machine Specification (`CP-01.14`)
+
+### 6.1 Target Canonical State Set (Phase 09 Evolution)
+
+Phase 09 evolves `ORDER_STATUSES` in [orders.ts](file:///c:/Users/soumy/OneDrive/Desktop/BHOJORA/client/shared/contracts/orders.ts) and [orders.types.ts](file:///c:/Users/soumy/OneDrive/Desktop/BHOJORA/server/src/modules/orders/orders.types.ts) from the current 7-state set (`AWAITING_PAYMENT`, `CONFIRMED`, `PREPARING`, `READY_FOR_PICKUP`, `OUT_FOR_DELIVERY`, `DELIVERED`, `CANCELLED`) into a deterministic **9-state** lifecycle that cleanly separates customer placement from restaurant acceptance and outlet rejection from generic cancellation:
+
+| State Key | Business Meaning | Terminal? | COD Payment State | Customer Self-Cancel? | Outlet Cancel? |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `AWAITING_PAYMENT` | Pre-payment hold *(only if optional online payment enabled)* | No | `PENDING` | Yes | No |
+| `PENDING_ACCEPTANCE` | COD order placed; awaiting restaurant acknowledgement | No | `PENDING` | Yes | Reject only |
+| `ACCEPTED` | Restaurant accepted order with `prepTimeMinutes` *(replaces overloaded `CONFIRMED`)* | No | `PENDING` | No *(Contact Support)* | Yes (`OUTLET_CANCELLABLE`) |
+| `PREPARING` | Kitchen actively cooking | No | `PENDING` | No | Yes (`OUTLET_CANCELLABLE`) |
+| `READY_FOR_PICKUP` | Food packed & sealed; rider pickup ready | No | `PENDING` | No | No *(Admin override)* |
+| `OUT_FOR_DELIVERY` | Assigned rider confirmed pickup & en route (`Picked up`) | No | `PENDING` | No | No *(Admin override)* |
+| `DELIVERED` | Delivery OTP verified & COD cash confirmed `COLLECTED` (`Completed`) | **Yes** (`[]`) | `COLLECTED` | No | No |
+| `REJECTED` | Restaurant declined before prep or acceptance SLA timed out | **Yes** (`[]`) | `FAILED` | No | No |
+| `CANCELLED` | Cancelled after acceptance (customer pre-prep rule, outlet emergency, or admin intervention) | **Yes** (`[]`) | `FAILED` / Refund | No | No |
+
+### 6.2 Permitted State Transitions & Guard Matrix
+
+Any transition absent from this matrix must return **`409 Conflict` (`INVALID_STATE_TRANSITION`)**:
+
+| From State | To State | Event Trigger (`ORDER_EVENT_TYPES`) | Authorized Actor(s) | Mandatory Preconditions / Guards | Side Effects |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| *(None)* | `PENDING_ACCEPTANCE` | `ORDER_CREATED` | Customer (`CUSTOMER`) | Valid serviceable address, stock OK, verified 600s quote, `Idempotency-Key`, COD allowed | Persist `Order`, hashed 4-digit OTP, `Payment(PENDING)`, notify outlet |
+| *(None)* | `AWAITING_PAYMENT` | `ORDER_CREATED` | Customer (`CUSTOMER`) | Only when `onlinePaymentsEnabled === true` | Hold inventory until payment capture |
+| `AWAITING_PAYMENT` | `PENDING_ACCEPTANCE` | `PAYMENT_LINKED` | System Webhook / Reconciler | Verified gateway capture event | Notify outlet of paid incoming order |
+| `AWAITING_PAYMENT` | `CANCELLED` | `ORDER_CANCELLED` | Customer / System Timeout | Payment failed or hold expired | Release inventory, `Payment -> FAILED` |
+| `PENDING_ACCEPTANCE` | `ACCEPTED` | `ORDER_CONFIRMED` | Restaurant (`outletId` owner/staff) | `prepTimeMinutes` valid integer (`1..180`); outlet online | Freeze SLA timer, notify customer |
+| `PENDING_ACCEPTANCE` | `REJECTED` | `ORDER_CANCELLED` *(or `ORDER_REJECTED`)* | Restaurant (`outletId`) or System SLA | Structured reason (`OUTLET_OUT_OF_STOCK`, `KITCHEN_OVERLOADED`, `ACCEPTANCE_TIMEOUT`) | `Payment -> FAILED`, commission ₹0, notify customer |
+| `PENDING_ACCEPTANCE` | `CANCELLED` | `ORDER_CANCELLED` | Customer (`customerId`) or Admin | Valid `CUSTOMER_SELF_CANCEL_REASONS_SET` or `OPS_INTERVENTION` | `Payment -> FAILED`, notify outlet |
+| `ACCEPTED` | `PREPARING` | `ORDER_PREPARING_STARTED` | Restaurant (`outletId`) | Outlet active on order | Optionally initiate rider pre-matching |
+| `PREPARING` | `READY_FOR_PICKUP` | `ORDER_READY_FOR_PICKUP` | Restaurant (`outletId`) | Items packed | Trigger/prioritize rider dispatch offer |
+| `ACCEPTED` / `PREPARING` | `CANCELLED` | `ORDER_CANCELLED` | Restaurant (`OUTLET_CANCELLABLE`) or Admin | Structured outlet/ops reason; MFA if admin override | `Payment -> FAILED`, fault logged, notify customer/rider |
+| `READY_FOR_PICKUP` | `OUT_FOR_DELIVERY` | `ORDER_OUT_FOR_DELIVERY` | Assigned Rider (`riderId`) | Active assignment accepted; rider present at pickup; `Idempotency-Key` | Lock customer/outlet edits, start delivery tracking window |
+| `READY_FOR_PICKUP` | `CANCELLED` | `ORDER_CANCELLED` | Admin (`OPS_ADMIN` / `SUPER_ADMIN`) | MFA/ops justification (`OPS_INTERVENTION`) | Cancel assignment, notify outlet/customer, log fault |
+| `OUT_FOR_DELIVERY` | `DELIVERED` | `ORDER_DELIVERED` | Assigned Rider (`riderId`) | **1)** Valid Delivery OTP match **2)** Exact `collectedAmountPaise === totalPayablePaise` (COD) **3)** `Idempotency-Key` | `Payment -> COLLECTED`, append `CashLedger`, increment `cashOutstandingPaise`, close assignment |
+| `OUT_FOR_DELIVERY` | `CANCELLED` | `ORDER_CANCELLED` | Admin (`OPS_ADMIN` / `SUPER_ADMIN`) | Rider logged delivery failure (`CUSTOMER_UNREACHABLE` / `CUSTOMER_REFUSED_COD`) + Ops review | `Payment -> FAILED`, log rider compensation / COD risk audit |
+
+### 6.3 Concurrency Control, Idempotency & Data Hardening
+
+1. **Optimistic Locking (`OrderRecord.version`):** Every state transition query must assert `{ orderId, version: expectedVersion }` and atomically increment `version + 1`. Concurrent conflicting writes (for example, Customer submits cancel while Restaurant submits accept) fail cleanly on the loser with `409 Conflict` rather than corrupting state.
+2. **Idempotent Retries (`ORDER_IDEMPOTENCY_TTL_SECONDS = 86_400`):** Order creation, rider pickup, and OTP+COD delivery completion validate `Idempotency-Key` so unstable island cellular links never double-create orders or double-post cash balances.
+3. **Immutable `OrderEvent` Stream:** Every accepted transition appends `{ eventId, orderId, eventType, actorUserId, actorRole, previousStatus, newStatus, version, reasonCode, occurredAtIso }` atomically with the `Order` update.
+4. **Phase 02 & 09 Cleanup Directives:**
+   - Remove retired `outletInspectionStatus` and `outletSafetyScore` fields from `OrderRecord` (`orders.types.ts`).
+   - Store Delivery OTP strictly as a salted cryptographic hash + expiry/retry counter (never expose `deliveryOtp` plaintext in restaurant/rider list payloads; show OTP only to the owning Customer and verify server-side on Rider submission).
