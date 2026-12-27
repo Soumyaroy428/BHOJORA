@@ -43,8 +43,9 @@
 | `CP-01.06` | Define delivery partner journey | `APPROVED` | 2026-12-27 | Format & doc checks passed | Self-reviewed | Approved | Committed | `docs/01-CORE-PLANNING-DESIGN/USER_JOURNEYS.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
 | `CP-01.07` | Define administrator journey | `APPROVED` | 2026-12-27 | Format & doc checks passed | Self-reviewed | Approved | Committed | `docs/01-CORE-PLANNING-DESIGN/USER_JOURNEYS.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
 | `CP-01.08` | Define end-to-end ordering workflow | `APPROVED` | 2026-12-27 | Format & doc checks passed | Self-reviewed | Approved | Committed | `docs/01-CORE-PLANNING-DESIGN/ORDER_WORKFLOW.md`, `docs/INDEX.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
-| `CP-01.09` | Define COD workflow | `READY_FOR_REVIEW` | — | — | Plan presented | Pending | Unmodified | — | Awaiting owner plan approval |
-| `CP-01.10`–`01.20` | Remaining Phase 01 checkpoints | `NOT_STARTED` | — | — | — | Pending | — | — | Sequential execution after `CP-01.09` |
+| `CP-01.09` | Define COD workflow | `APPROVED` | 2026-12-27 | Format & doc checks passed | Self-reviewed | Approved | Committed | `docs/01-CORE-PLANNING-DESIGN/COD_AND_FINANCE.md`, `docs/INDEX.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
+| `CP-01.10` | Define restaurant commission model | `READY_FOR_REVIEW` | — | — | Plan presented | Pending | Unmodified | — | Awaiting owner plan approval |
+| `CP-01.11`–`01.20` | Remaining Phase 01 checkpoints | `NOT_STARTED` | — | — | — | Pending | — | — | Sequential execution after `CP-01.10` |
 
 ## Future Phases Summary (`02–17`)
 

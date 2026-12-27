@@ -17,6 +17,7 @@
 -   `01-CORE-PLANNING-DESIGN/openapi.json` (OpenAPI 3.1.0 Contract Specification)
 -   `01-CORE-PLANNING-DESIGN/USER_JOURNEYS.md` (Detailed Multi-Persona End-to-End Journeys)
 -   `01-CORE-PLANNING-DESIGN/ORDER_WORKFLOW.md` (CP-01.08 Gangasagar End-to-End 25-Step COD Ordering Workflow)
+-   `01-CORE-PLANNING-DESIGN/COD_AND_FINANCE.md` (CP-01.09 Cash on Delivery Workflow & Financial Ledger Architecture)
 -   `01-CORE-PLANNING-DESIGN/SITEMAP_AND_SCREENS.md` (Complete Sitemaps, Screens & 9 Standard UX States)
 -   `01-CORE-PLANNING-DESIGN/USER_STORIES.md` (Gherkin Acceptance Criteria across 13 Feature Domains)
 -   `01-CORE-PLANNING-DESIGN/COMPONENTS.md` (Reusable Component Inventory & Props Specifications)
