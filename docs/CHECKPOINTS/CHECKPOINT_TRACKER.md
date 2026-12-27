@@ -41,8 +41,9 @@
 | `CP-01.04` | Define customer journey | `APPROVED` | 2026-12-27 | Format & doc checks passed | Self-reviewed | Approved | Committed | `docs/01-CORE-PLANNING-DESIGN/USER_JOURNEYS.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
 | `CP-01.05` | Define restaurant journey | `APPROVED` | 2026-12-27 | Format & doc checks passed | Self-reviewed | Approved | Committed | `docs/01-CORE-PLANNING-DESIGN/USER_JOURNEYS.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
 | `CP-01.06` | Define delivery partner journey | `APPROVED` | 2026-12-27 | Format & doc checks passed | Self-reviewed | Approved | Committed | `docs/01-CORE-PLANNING-DESIGN/USER_JOURNEYS.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
-| `CP-01.07` | Define administrator journey | `READY_FOR_REVIEW` | — | — | Plan presented | Pending | Unmodified | — | Awaiting owner plan approval |
-| `CP-01.08`–`01.20` | Remaining Phase 01 checkpoints | `NOT_STARTED` | — | — | — | Pending | — | — | Sequential execution after `CP-01.07` |
+| `CP-01.07` | Define administrator journey | `APPROVED` | 2026-12-27 | Format & doc checks passed | Self-reviewed | Approved | Committed | `docs/01-CORE-PLANNING-DESIGN/USER_JOURNEYS.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
+| `CP-01.08` | Define end-to-end ordering workflow | `READY_FOR_REVIEW` | — | — | Plan presented | Pending | Unmodified | — | Awaiting owner plan approval |
+| `CP-01.09`–`01.20` | Remaining Phase 01 checkpoints | `NOT_STARTED` | — | — | — | Pending | — | — | Sequential execution after `CP-01.08` |
 
 ## Future Phases Summary (`02–17`)
 

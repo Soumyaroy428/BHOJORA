@@ -203,77 +203,37 @@ sequenceDiagram
 
 ---
 
-## 4. Independent Inspector Journeys (Bhojora Inspect)
+## 4. Administrator Journeys (Module D — Gangasagar Control Console)
 
-### Journey I1: Assignment & Geofenced On-Site Check-in
-1. System dispatches scheduled inspection assignment (no self-selection to prevent collusion).
-2. Inspector reviews outlet address and historical inspection reports.
-3. Inspector arrives at restaurant premises.
-4. App verifies inspector location is within **50 meters** of outlet geocoordinates before enabling the checklist.
-5. Inspector signs in with the Restaurant Manager on duty.
+### Journey A1: Privileged MFA Authentication & Business Overview (`/admin/dashboard`)
+1. Support/Ops/Finance/Super Admin authenticates and satisfies **mandatory step-up MFA** (`OPS_ADMIN`, `FINANCE_ADMIN`, `SUPER_ADMIN`).
+2. Reviews live Gangasagar marketplace overview: active orders by status, pending restaurant/rider applications, active riders per region (`region_2`, `region_5`, `region_4`), daily COD vs online GMV, outstanding rider cash, and support SLAs.
 
-### Journey I2: Structured Evidence-Backed Audit Execution
-The inspector completes the standardized 6-category checklist:
-1. **Food Storage & Temperature Control (25% weight):**
-   - Cold storage temperature logs (Refrigerators ≤ 4°C, Freezers ≤ -18°C).
-   - Separation of raw meats and ready-to-eat items.
-   - Mandatory photo evidence of temperature probe.
-2. **Personal Hygiene & Food Handling (20% weight):**
-   - Hairnets, clean aprons, trimmed nails, glove usage.
-   - Handwashing stations equipped with soap and running water.
-3. **Cleaning, Sanitation & Pest Control (25% weight):**
-   - Pest control contract validity and absence of rodent/cockroach droppings.
-   - Cleanliness of food contact surfaces and grease traps.
-   - *CRITICAL VIOLATION CHECK:* Active rodent or cockroach infestation in prep area immediately flags a `CRITICAL_FAIL`.
-4. **Water & Raw Material Quality (15% weight):**
-   - Potable water filtration system maintenance record.
-   - FSSAI-compliant branded ingredients; absence of expired stock.
-5. **Waste Management & Drainage (10% weight):**
-   - Segregated foot-operated wet and dry waste bins.
-   - Grease traps cleared and free from stagnation.
-6. **Statutory Compliance & Records (5% weight):**
-   - FSSAI license displayed prominently on wall.
-   - Food handler medical fitness certificates on file.
+### Journey A2: Customer, Restaurant & Rider Management & Approvals (`/admin/customers`, `/admin/restaurants`, `/admin/riders`)
+1. **Restaurant Approvals:** Reviews pending partner KYC, GSTIN, **FSSAI registration/certificate**, geolocation pin inside valid region bounds, and bank details -> approves (`APPROVED`) or requests changes (`>= 8` char audit reason; `SELF_REVIEW_PROHIBITED`).
+2. **Rider Approvals:** Verifies delivery partner KYC/vehicle records and preferred Gangasagar region -> approves or rejects with recorded reason.
+3. **Entity Lifecycle Controls:** Suspends or reactivates abusive customers, restaurants, or inactive riders with every mutation written to immutable `audit_logs`.
 
-### Journey I3: Tamper-Evident Evidence & Submission
-- Every photo captured within the app is stamped with:
-  - Exact UTC timestamp and Asia/Kolkata local time.
-  - GPS latitude, longitude, and accuracy radius.
-  - SHA-256 cryptographic hash calculated on device.
-- Review and summary generated.
-- Inspector and Restaurant Manager sign digitally on screen.
-- Inspector submits report to the **Independent Review Queue**.
-- *System Constraint:* Inspector cannot publish or approve their own report.
+### Journey A3: Live Order Oversight, Manual Dispatch & Gangasagar Regions (`/admin/orders`, `/admin/regions`)
+1. **Map-Based Operational Monitoring:** Monitors live restaurants, online riders, and pending/in-transit deliveries across **Region 2 (Krishnanagar)**, **Region 5 (Rudranagar Bazar hub)**, and **Region 4 (Kalibazar)**.
+2. **Region Configuration Controls:** Activates/deactivates regions, edits centers/radii/localities, inspects `8`-point GeoJSON boundaries, and keeps **Kachuberia** and **Chemaguri–Dhablat** strictly **inactive** until separately approved.
+3. **Order & Dispatch Intervention:** Reassigns stuck orders to eligible available riders in-region, or cancels failed orders with refund/adjustment audit records.
+
+### Journey A4: Commissions, Fees, COD Reconciliation, Settlements & Disputes (`/admin/finance`, `/admin/settlements`, `/admin/reports`, `/admin/settings`)
+1. **Pricing & Commission Settings:** Configures restaurant commission percentages, delivery fee schedules, platform fees, promotional discounts, and `onlinePaymentEnabled` (`false` by default) via audited 2-person approval where required.
+2. **COD Reconciliation & Settlements:** Verifies rider cash handovers against `CashLedger` records (`COLLECTED` orders with verified Delivery OTPs), reconciles discrepancies, and generates restaurant payouts & rider settlement batches.
+3. **Disputes, Reports & Audit Logs:** Resolves All-Orders Complaints Center escalations, exports order/zone/financial reports, dispatches announcements, and inspects `audit_logs`.
 
 ---
 
-## 5. Reviewer & Admin Governance Journeys (Bhojora Control)
+## 5. Edge Cases & Exception Matrix
 
-### Journey A1: Independent Inspection Verification
-1. Independent Reviewer logs into `client/admin-web` with MFA.
-2. Opens "Pending Inspection Reviews" queue.
-3. Inspects submitted report against photo hashes and GPS boundaries.
-4. Evaluates findings:
-   - If acceptable: Approves report. The system calculates the final immutable safety score and publishes the public Trust Profile.
-   - If findings indicate a critical violation: System immediately updates outlet status to `SUSPENDED` and triggers an urgent operational notice.
-   - If evidence is blurry or incomplete: Rejects report back to inspector for re-visit.
-
-### Journey A2: Marketplace Operations & Fraud Triage
-- Real-time Kolkata dispatch monitor: Visual map showing active delivery riders, pending orders, and hot-spots.
-- Manual intervention tools:
-  - Reassign stuck delivery orders.
-  - Cancel and trigger instant refund for delayed or damaged items with audit reason recording.
-  - Reconcile daily payment gateway capture batches against bank settlements.
-
----
-
-## 6. Edge Cases & Exception Matrix
-
-| Persona | Scenario | System Handling |
+| Module / Actor | Scenario | System Handling |
 | :--- | :--- | :--- |
-| **Customer** | Price changes while item in cart | Server recalculates quote; flags price discrepancy before payment; requires customer consent. |
-| **Customer** | Webhook arrives after browser redirect timeout | Order state machine reconciles asynchronously via webhook; notifies customer via push/SMS. |
-| **Restaurant**| Out of stock during active preparation | Restaurant can request customer call via proxy or cancel specific item with automated partial refund. |
-| **Delivery** | Customer unreachable at delivery location | Partner triggers "Customer Not Available" countdown (8 minutes); platform calls customer; if unfulfilled, return workflow initiated. |
-| **Inspector** | Inspector loses internet in kitchen basement | Offline-first draft storage in SQLite/Encrypted device storage; syncs automatically upon regaining signal. |
-| **Platform** | Severe weather (Kolkata monsoon / waterlogging) | Geofenced surge pricing or temporary zone shutdown with banner alert across customer surfaces. |
+| **Customer** | Price/stock changes after adding to cart | Server recalculates authoritative quote; rejects stale quote (`ITEM_PRICE_CHANGED`) until customer refreshes and confirms. |
+| **Customer** | GPS outside Regions `2`, `4`, `5` (or inside inactive `Kachuberia` / `Chemaguri–Dhablat`) | Serviceability engine marks unserviceable cleanly, permits manual/map pin adjustment, and blocks checkout outside active regions. |
+| **Restaurant** | Item becomes unavailable before preparation | Partner marks item out of stock or rejects order with explicit reason; triggers customer notification (and refund if prepaid online). |
+| **Delivery** | Customer unreachable or refuses COD cash at handover | Rider cannot confirm `COLLECTED` without valid 4-digit Delivery OTP; triggers incident workflow and Admin/Support exception handling. |
+| **Delivery** | No online rider or assignment offer times out (`45s`) | Dispatch automatically re-offers to next eligible in-region rider or flags order for Admin manual assignment (`/admin/orders`). |
+| **Finance / Admin** | Rider COD cash handover discrepancy or duplicate collection attempt | Idempotency keys reject duplicate collection; discrepancy stays flagged in COD reconciliation & `CashLedger` until verified by `FINANCE_ADMIN`. |
+| **Platform** | Severe Gangasagar weather or local disruption | MFA-verified Admin activates operational hold or suspends affected region with customer banner notice and immutable audit log entry. |
