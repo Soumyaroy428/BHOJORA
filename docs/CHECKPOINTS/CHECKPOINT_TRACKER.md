@@ -56,8 +56,9 @@
 | `CP-01.19` | Define integration dependencies | `APPROVED` | 2026-12-27 | Format & doc checks passed | Self-reviewed | Approved | Committed | `docs/03-SECURITY-QUALITY/INTEGRATIONS.md`, `docs/INDEX.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
 | `CP-01.20` | Document architectural decisions | `APPROVED` | 2026-12-27 | Format & doc checks passed | Self-reviewed | Approved | Committed | `docs/01-CORE-PLANNING-DESIGN/ADRS.md`, `docs/INDEX.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
 | `CP-02.01` | Create new Bhojora business config | `APPROVED` | 2026-12-27 | Format, build, typecheck & unit tests passed | Self-reviewed | Approved | Committed | `client/shared/contracts/business-config.ts`, `client/shared/contracts/index.ts`, `server/src/config/env-types.ts`, `server/src/config/env.ts`, `server/src/config/business-config.ts`, `server/tests/verify-business-config.test.js`, `server/package.json`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
-| `CP-02.02` | Identify obsolete laboratory-testing modules | `READY_FOR_REVIEW` | — | — | Plan presented | Pending | Unmodified | — | Awaiting owner plan approval |
-| `CP-02.03`–`02.15` | Remaining Phase 02 checkpoints | `NOT_STARTED` | — | — | — | Pending | — | — | Sequential execution after `CP-02.02` |
+| `CP-02.02` | Identify obsolete laboratory-testing modules | `APPROVED` | 2026-12-27 | Format & doc checks passed | Self-reviewed | Approved | Committed | `docs/01-CORE-PLANNING-DESIGN/OLD_TO_NEW_BUSINESS_MODEL_MAPPING.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
+| `CP-02.03` | Remove old Trust Card frontend dependencies | `READY_FOR_REVIEW` | — | — | Plan presented | Pending | Unmodified | — | Awaiting owner plan approval |
+| `CP-02.04`–`02.15` | Remaining Phase 02 checkpoints | `NOT_STARTED` | — | — | — | Pending | — | — | Sequential execution after `CP-02.03` |
 
 ## Future Phases Summary (`02–17`)
 
