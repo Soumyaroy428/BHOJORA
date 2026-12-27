@@ -1,5 +1,6 @@
 export * from './api-response';
 export * from './auth';
+export * from './business-config';
 export * from './cart-pricing';
 export * from './catalog';
 export * from './customer';

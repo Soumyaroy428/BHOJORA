@@ -1,3 +1,5 @@
+import type { BusinessModelMode } from '@bhojora/shared';
+
 export type NodeEnvironment = 'development' | 'test' | 'production';
 
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
@@ -11,6 +13,9 @@ export interface AppConfig {
   appTimezone: string;
   defaultCityCode: string;
   defaultCurrency: 'INR';
+  businessModelMode: BusinessModelMode;
+  codEnabled: boolean;
+  onlinePaymentsEnabled: boolean;
   mongodbUri: string;
   mongodbServerSelectionTimeoutMs: number;
   mongodbConnectTimeoutMs: number;

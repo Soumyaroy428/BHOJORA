@@ -96,6 +96,15 @@ const rawEnvSchema = z.object({
     .regex(/^[A-Z0-9_-]+$/, 'Must be uppercase alphanumeric code')
     .default('KOLKATA'),
   DEFAULT_CURRENCY: z.literal('INR').default('INR'),
+  BUSINESS_MODEL_MODE: z.enum(['GANGASAGAR_MARKETPLACE']).default('GANGASAGAR_MARKETPLACE'),
+  COD_ENABLED: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((value) => (value === undefined ? true : value === 'true')),
+  ONLINE_PAYMENTS_ENABLED: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((value) => (value === undefined ? false : value === 'true')),
   MONGODB_URI: z
     .string()
     .trim()
@@ -201,6 +210,14 @@ export function validateEnv(
     });
   }
 
+  if (!data.COD_ENABLED && !data.ONLINE_PAYMENTS_ENABLED) {
+    issues.push({
+      field: 'ONLINE_PAYMENTS_ENABLED',
+      issue:
+        'At least one payment mode (COD_ENABLED or ONLINE_PAYMENTS_ENABLED) must remain active',
+    });
+  }
+
   if (data.NODE_ENV === 'production') {
     for (const key of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'] as const) {
       const secretLower = data[key].toLowerCase();
@@ -242,6 +259,9 @@ export function validateEnv(
     appTimezone: data.APP_TIMEZONE,
     defaultCityCode: data.DEFAULT_CITY_CODE,
     defaultCurrency: data.DEFAULT_CURRENCY,
+    businessModelMode: data.BUSINESS_MODEL_MODE,
+    codEnabled: data.COD_ENABLED,
+    onlinePaymentsEnabled: data.ONLINE_PAYMENTS_ENABLED,
     mongodbUri: data.MONGODB_URI,
     mongodbServerSelectionTimeoutMs: data.MONGODB_SERVER_SELECTION_TIMEOUT_MS,
     mongodbConnectTimeoutMs: data.MONGODB_CONNECT_TIMEOUT_MS,
