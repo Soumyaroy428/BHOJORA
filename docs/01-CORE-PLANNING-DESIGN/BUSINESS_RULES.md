@@ -1,6 +1,6 @@
 # BHOJORA — Business Rules (Commissions, Fees, Cancellations & Serviceability)
 
-**Current Scope:** `CP-01.10` (Restaurant Commission Model), `CP-01.11` (Delivery Fee Model) & `CP-01.12` (Cancellation & Refund Rules) completed; Section 4 reserved for `CP-01.13`.  
+**Current Scope:** `CP-01.10`–`CP-01.13` completed (Restaurant Commission Model, Delivery Fee Model, Cancellation & Refund Rules, and Gangasagar Serviceability Rules).  
 **Platform:** Bhojora — Gangasagar Hyperlocal Food Ordering & Delivery Platform  
 **Related Specs:** [PRD.md](./PRD.md) · [COD_AND_FINANCE.md](./COD_AND_FINANCE.md) · [ORDER_WORKFLOW.md](./ORDER_WORKFLOW.md)
 
@@ -163,4 +163,37 @@ Cancellation authority is strictly enforced server-side against `Order.status` (
 
 ## 4. Serviceability Rules (`CP-01.13`)
 
-*Scheduled for `CP-01.13 — Define serviceability rules`.*
+### 4.1 Phase 1 Active Gangasagar Delivery Regions (Part 4.2)
+
+| Region ID | Display Name | Centre Coordinates (`EPSG:4326` Lat, Lng) | Radius | Covered Localities | Operational Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `region_2_krishnanagar` | Region 2 – Krishnanagar | `21.777352, 88.092519` | `5 km` | Mandirtala, Phuldubi, Krishnanagar | **Active (Phase 1)** |
+| `region_5_rudranagar_bazar` | Region 5 – Rudranagar Bazar *(Central Hub)* | `21.730000, 88.105750` | `10 km` | Rudranagar Bazar, Rudranagar, Harinbari, Sagar Rural Hospital area | **Active (Phase 1)** |
+| `region_4_kalibazar` | Region 4 – Kalibazar | `21.670843, 88.078756` | `5 km` | Light House More Bus Stand, Gangasagar, Kapil Muni Temple area, K1 Bus Stand area | **Active (Phase 1)** |
+| *(Future)* `kachuberia` | Kachuberia | Pending Admin JSON config | — | Pending configuration | **Inactive** |
+| *(Future)* `chemaguri_dhablat` | Chemaguri–Dhablat | Pending Admin JSON config | — | Pending configuration | **Inactive** |
+
+- **Coordinate Preservation Rule:** Coordinates above are canonical and must never be invented or silently altered. The owner's alternate Kalibazar reference coordinates supplied in the Gangasagar JSON are preserved strictly as metadata reference, never as an automatic primary centre override.
+- **Controlled Rollout:** Future regions (`Kachuberia`, `Chemaguri–Dhablat`) stay inactive until separately configured, validated, and activated by MFA-verified Admin approval.
+
+### 4.2 Geospatial Validation & Overlap Resolution (Part 4.3)
+
+1. **Coordinate Reference & Ordering:** Use `EPSG:4326`; store `(lat, lng)` for human-readable centre metadata and GeoJSON `[lng, lat]` order (`isValidGeoJsonPointCoordinates`, `isValidGeoJsonPolygonCoordinates`) for MongoDB `2dsphere` geospatial indexes.
+2. **Dual Polygon + Radius Verification:** Do **not** rely solely on axis-aligned bounding boxes. Candidate customer/restaurant coordinates must satisfy both:
+   - Polygon containment against the region's imported GeoJSON boundary (`$geoIntersects` / point-in-polygon), noting explicitly that supplied 8-point octagonal polygons approximate circles (so edge points near chord midpoints must be tested explicitly in Phase 04 against radius tolerance).
+   - True **Haversine distance** `<= radiusKm` from the region's active centre.
+3. **Deterministic Overlap Resolution:** Where a customer coordinate is valid inside multiple active Phase 1 regions (for example, overlaps between `region_5_rudranagar_bazar` 10 km hub and neighboring 5 km zones):
+   - Select the active region with the **smallest Haversine distance** to its valid centre.
+   - **Exact Tie-Break Priority:** `1. region_2_krishnanagar` -> `2. region_4_kalibazar` -> `3. region_5_rudranagar_bazar`.
+
+### 4.3 Multi-Actor Order Serviceability Gates
+
+A checkout request succeeds **only** if all four checks pass server-side:
+1. **Customer Location Gate:** Delivery coordinates resolve to an **Active** Gangasagar region; out-of-range coordinates (or points falling in inactive Kachuberia / Chemaguri–Dhablat) return `OUT_OF_SERVICE_AREA` with nearest active hub info and block cart checkout.
+2. **Restaurant Eligibility Gate:** Outlet status is `APPROVED`, operational toggle is online (`OutletOperationalStatus`), current Gangasagar IST time (`Asia/Kolkata`) falls within active `OperatingSlotRecord` windows, and the outlet belongs to a serviceable region/distance radius relative to the customer address.
+3. **Rider Availability Awareness:** If zero approved riders exist/are active in the region, Admin receives operational alerts (`Module D`); discovery may warn of extended wait times or temporarily throttle high-distance orders under Ops configuration.
+4. **Checkout Re-Validation:** Serviceability is re-verified at checkout (`ORDER_WORKFLOW.md` Step 10 & Step 13) so stale browser tabs cannot place unserviceable orders.
+
+### 4.4 Codebase Migration Scope (Phases 02 & 04)
+
+- Currently [outlet.geo.ts](file:///c:/Users/soumy/OneDrive/Desktop/BHOJORA/server/src/modules/outlet/outlet.geo.ts) restricts coordinates via `KOLKATA_SERVICE_BOUNDS` (`lat: 22.3–22.85`, `lng: 88.1–88.7`) and seeds Kolkata corridors (`getDefaultKolkataZonesSeed`), which excludes Gangasagar (`~21.67–21.78° N`). Phase 02 & Phase 04 replace these bounds and zone seeds with the imported Gangasagar JSON `DeliveryRegion` records.
