@@ -1,6 +1,6 @@
 # BHOJORA — Business Rules (Commissions, Fees, Cancellations & Serviceability)
 
-**Current Scope:** `CP-01.10` (Restaurant Commission Model) completed; Sections 2–4 reserved for `CP-01.11`–`CP-01.13`.  
+**Current Scope:** `CP-01.10` (Restaurant Commission Model) & `CP-01.11` (Delivery Fee Model) completed; Sections 3–4 reserved for `CP-01.12`–`CP-01.13`.  
 **Platform:** Bhojora — Gangasagar Hyperlocal Food Ordering & Delivery Platform  
 **Related Specs:** [PRD.md](./PRD.md) · [COD_AND_FINANCE.md](./COD_AND_FINANCE.md) · [ORDER_WORKFLOW.md](./ORDER_WORKFLOW.md)
 
@@ -76,7 +76,51 @@ netRestaurantPayablePaise =
 
 ## 2. Delivery Fee & Rider Pay Model (`CP-01.11`)
 
-*Scheduled for `CP-01.11 — Define delivery fee model`.*
+### 2.1 Customer Delivery Fee Components
+
+Customer delivery fees and platform charges are computed exclusively on the backend in integer paise (`computeServerPricingBreakdown` in `pricing.math.ts`, locked for `QUOTE_TTL_SECONDS = 600` via `HMAC-SHA256` signature):
+
+```text
+deliveryFeePaise =
+    deliveryBaseFeePaise
+  + distanceFeePaise
+  + operationalSurgePaise
+  - deliveryWaiverPaise
+```
+
+Where:
+- **Base Slab (`deliveryBaseFeePaise`):** Configurable minimum delivery fee per active Phase 1 Gangasagar region (`region_2_krishnanagar`, `region_5_rudranagar_bazar`, `region_4_kalibazar`), covering the configurable base distance band (e.g., first 2.0 km).
+- **Distance Charge (`distanceFeePaise`):** Computed from `distanceMeters` between restaurant and customer address (road-routing distance when provider is active; Haversine straight-line distance multiplied by regional route factor otherwise) at the region's configurable `perKmPaise` rate (existing codebase baseline: `DELIVERY_PER_KM_PAISE = 600` paise/km beyond base distance, or configurable per-km slab).
+- **Operational / Weather Surcharge (`operationalSurgePaise`):** Disabled by default (`0`). Activated only when `monsoonWaterloggingMode` or regional peak-event configuration (`PlatformConfigRecord`) is explicitly enabled under governance controls.
+- **Delivery Fee Waiver (`deliveryWaiverPaise`):** Optional admin-configured free-delivery cart threshold or promo subsidy, clamped to `[0, deliveryBaseFeePaise + distanceFeePaise + operationalSurgePaise]`.
+
+### 2.2 Platform Fee, Packaging & Rider Tip Rules
+
+- **Platform Fee (`PLATFORM_FEE_PAISE`):** Separate fixed per-order service charge (`500` paise default in `pricing.types.ts`, configurable via governance proposal in `governance.types.ts`), excluded from both restaurant commission base and rider earnings.
+- **Packaging Fee:** Bounded per-unit (`PACKAGING_PER_UNIT_PAISE = 1000`, capped at `PACKAGING_MAX_PAISE = 4000` or merchant menu packaging override) and credited to the restaurant per Section 1.
+- **Rider Tip (`tipPaise`):** Voluntary customer add-on (`0 <= tipPaise <= MAX_TIP_PAISE`, where `MAX_TIP_PAISE = 50000`), passed **100% net** to the assigned Delivery Partner.
+
+### 2.3 Delivery Partner Earnings Model (`PartnerEarningsRecord`)
+
+Customer-facing free-delivery promotions or fee waivers **never** reduce a rider's contractual pay. Rider compensation per completed delivery (`createPartnerEarningsSchema` in `finance.types.ts`) is computed independently:
+
+```text
+riderGrossEarningsPaise =
+    riderBasePayPaise
+  + riderDistancePayPaise
+  + incentivePaise
+  + tipPaise
+
+riderNetEarningsPaise = riderGrossEarningsPaise - taxPaise
+```
+
+- **Posting Trigger:** Recorded under `DELIVERY_EARNINGS` in `LEDGER_ENTRY_TYPES` only upon OTP-verified `DELIVERED` status (`ORDER_WORKFLOW.md` Steps 21–24); rejected or pre-pickup cancelled orders never credit `DELIVERY_EARNINGS` (dry-run / already-arrived compensation is tracked via explicit admin adjustment rules in `CP-01.12`).
+- **COD Settlement Separation:** Rider earnings (`riderNetEarningsPaise` owed *to* rider) are tracked distinctly from `cashOutstandingPaise` (COD cash owed *by* rider), reconciled in `CashSettlement` batches rather than undocumented informal deductions.
+
+### 2.4 Governance, Integrity & Phase 02 Cleanup Note
+
+- Fee/slab edits (`deliveryBaseFeePaise`, `perKmPaise`, `platformFeePaise`, surge toggles) require `FINANCE_ADMIN` / `OPS_ADMIN` / `SUPER_ADMIN` with MFA verification and `AdminAuditLog` trace.
+- Phase 02 (`CP-02`) removes retired Trust/Safety snapshot fields (`outletInspectionStatus`, `outletSafetyScore`) from `PricingQuoteRecord` while preserving integer-paise HMAC quote integrity, and Phase 04 replaces `KolkataZoneId` (`delivery.ts`) with Gangasagar `regionId` associations.
 
 ---
 
