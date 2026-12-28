@@ -38,18 +38,17 @@ export function HeroSection({
     <section className="hero">
       <div className="container">
         <div className="hero-badge">
-          <span aria-hidden="true">🛡️</span>
-          <span>Independent Kitchen Verification • Launching in Kolkata</span>
+          <span aria-hidden="true">🛵</span>
+          <span>Hyperlocal Food Delivery • Cash on Delivery Available</span>
         </div>
         <h1 className="hero-title">
-          Food You Love.
+          Fresh Local Food.
           <br />
-          <span className="highlight">Trust You Deserve.</span>
+          <span className="highlight">Delivered to You.</span>
         </h1>
         <p className="hero-subtitle">
-          India&apos;s first food-tech platform combining seamless on-demand delivery with
-          evidence-backed kitchen hygiene audits. Know exactly how your food is prepared before you
-          order.
+          Discover neighborhood restaurants, browse live menus, and pay easily with Cash on Delivery
+          and secure 4-digit OTP handover.
         </p>
 
         <search>
@@ -96,11 +95,11 @@ export function HeroSection({
           <button
             type="button"
             className="btn btn-primary mobile-hero-get-app-btn"
-            aria-label="Get Bhojora App for mobile"
+            aria-label="Set delivery location"
             onClick={onOpenPilotInfo}
           >
-            <span aria-hidden="true">📱</span>
-            <span>Get App</span>
+            <span aria-hidden="true">📍</span>
+            <span>Set Location</span>
           </button>
         </div>
 

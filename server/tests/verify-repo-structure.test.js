@@ -47,7 +47,6 @@ const expectedClientSurfaces = [
   'admin-web',
   'customer-mobile',
   'delivery-mobile',
-  'inspector-mobile',
   'shared',
 ];
 

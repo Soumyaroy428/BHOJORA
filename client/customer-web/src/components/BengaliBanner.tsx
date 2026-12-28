@@ -10,13 +10,13 @@ export function BengaliBanner({ inEnglish, onToggleLanguage }: BengaliBannerProp
         <div>
           <h3 id="bannerTitle" className="bengali-title" lang={inEnglish ? 'en' : 'bn'}>
             {inEnglish
-              ? 'Food You Love. Trust You Deserve.'
-              : 'খাবার আপনি ভালোবাসেন। বিশ্বাস আপনি প্রাপ্য।'}
+              ? 'Local Food. Fast Reliable Delivery.'
+              : 'স্থানীয় খাবার। দ্রুত নির্ভরযোগ্য ডেলিভারি।'}
           </h3>
           <p id="bannerText" className="bengali-text" lang={inEnglish ? 'en' : 'bn'}>
             {inEnglish
-              ? 'Bhojora audits every restaurant and cloud kitchen in Kolkata through independent inspectors — clean kitchens, authentic taste, and safer delivery under one roof.'
-              : 'ভোজোরা (Bhojora) কলকাতার প্রতিটি রেস্তোরাঁ ও ক্লাউড কিচেন স্বাধীন পরিদর্শকদের দ্বারা যাচাই করে। পরিষ্কার রান্নাঘর, খাঁটি স্বাদ এবং নিরাপদ ডেলিভারি—এখন একই ছাদের নিচে।'}
+              ? 'Bhojora connects local restaurants, delivery partners, and customers on one marketplace — transparent menu pricing, COD ordering, and FSSAI-registered sellers.'
+              : 'ভোজোরা (Bhojora) স্থানীয় রেস্তোরাঁ, ডেলিভারি পার্টনার এবং গ্রাহকদের একটি প্ল্যাটফর্মে যুক্ত করে — স্বচ্ছ মেনু মূল্য, ক্যাশ অন ডেলিভারি এবং FSSAI-নিবন্ধিত বিক্রেতা।'}
           </p>
         </div>
         <button

@@ -468,12 +468,12 @@ async function run() {
     );
   }
 
-  const pilotDialogSrc = fs.readFileSync(
-    path.join(REPO_ROOT, 'client', 'customer-web', 'src', 'components', 'PilotInfoDialog.tsx'),
+  const apiClientSrc = fs.readFileSync(
+    path.join(REPO_ROOT, 'client', 'customer-web', 'src', 'lib', 'apiClient.ts'),
     'utf8',
   );
-  assert.ok(pilotDialogSrc.includes('navigator.geolocation.getCurrentPosition'));
-  assert.ok(pilotDialogSrc.includes('ST-06'));
+  assert.ok(apiClientSrc.includes('navigator.geolocation.getCurrentPosition'));
+  assert.ok(apiClientSrc.includes('ST-06'));
 
   const authDoc = fs.readFileSync(
     path.join(REPO_ROOT, 'docs', '03-SECURITY-QUALITY', 'AUTH.md'),

@@ -586,8 +586,8 @@ export function KitchenDiscovery({
                   <strong>{selectedMapKitchen.fssai || '12821008000491'}</strong>
                 </div>
                 <div className="detail-item">
-                  <span>Inspection Audit:</span>
-                  <strong>{selectedMapKitchen.auditedMonth || 'Oct 2026'}</strong>
+                  <span>Status:</span>
+                  <strong>{selectedMapKitchen.isOpenNow ? 'Open Now' : 'Closed'}</strong>
                 </div>
                 <div className="detail-item">
                   <span>Starting Price:</span>

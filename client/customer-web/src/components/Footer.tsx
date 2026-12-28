@@ -11,10 +11,10 @@ export function Footer() {
               <span style={{ fontSize: '20px' }}>BHOJORA</span>
             </div>
             <p style={{ fontSize: '13px', lineHeight: 1.6, maxWidth: '320px' }}>
-              Food You Love. Trust You Deserve.
+              Local Food. Fast Reliable Delivery.
               <br />
-              Launching across Kolkata, West Bengal, India. Built with clean software architecture
-              and transparent governance.
+              Built with transparent COD ordering, live order tracking, and statutory FSSAI seller
+              disclosures.
             </p>
           </div>
           <div className="footer-col">
@@ -23,35 +23,35 @@ export function Footer() {
             </h3>
             <ul>
               <li>
-                <a href="#discover">Bhojora Consumer Web</a>
+                <a href="#discover">Bhojora Customer App</a>
               </li>
               <li>
-                <a href="#pillars">Bhojora Partner Portal</a>
+                <a href="#discover">Bhojora Restaurant Portal</a>
               </li>
               <li>
-                <a href="#pillars">Bhojora Delivery Fleet</a>
+                <a href="#discover">Bhojora Delivery Fleet</a>
               </li>
               <li>
-                <a href="#pillars">Bhojora Inspect Tool</a>
+                <a href="#kolkata-launch">Delivery Zones</a>
               </li>
             </ul>
           </div>
           <div className="footer-col">
             <h3 style={{ fontSize: '14px', color: 'var(--neutral-950)', marginBottom: '14px' }}>
-              Trust &amp; Safety
+              Compliance &amp; Support
             </h3>
             <ul>
               <li>
-                <a href="#pillars">Inspection Methodology</a>
+                <a href="#discover">FSSAI Seller Details</a>
               </li>
               <li>
-                <a href="#discover">Scoring Policy v2.1</a>
+                <a href="#discover">Cash on Delivery Policy</a>
               </li>
               <li>
-                <a href="#pillars">Inspector Code of Conduct</a>
+                <a href="#discover">Order Help &amp; Complaints</a>
               </li>
               <li>
-                <a href="#discover">Verified Kitchen Audits</a>
+                <a href="#discover">Cancellation &amp; Refunds</a>
               </li>
             </ul>
           </div>
@@ -71,7 +71,7 @@ export function Footer() {
         <div className="footer-bottom">
           <div>&copy; 2026 BHOJORA Technologies Pvt. Ltd. All rights reserved.</div>
           <div style={{ color: 'var(--trust-green-text)', fontWeight: 600 }}>
-            Kolkata Launch • Independent Kitchen Transparency
+            Hyperlocal Food Delivery • Cash on Delivery Primary
           </div>
         </div>
       </div>

@@ -31,8 +31,8 @@ export function AiReviewDashboard({
     {
       id: 'aip_demo_photo_01',
       taskType: 'IMAGE_RISK_FLAG',
-      targetEntity: 'inspection',
-      targetId: 'insp_2026_pc_01',
+      targetEntity: 'complaint',
+      targetId: 'cmp_2026_pkg_01',
       modelInfo: {
         modelName: 'gemini-1.5-flash',
         modelVersion: '2024.11-bhojora',
@@ -43,11 +43,11 @@ export function AiReviewDashboard({
       confidenceScore: 0.82,
       status: 'PENDING_HUMAN_REVIEW',
       suggestedOutput: {
-        photoId: 'photo-kitchen-prep-4',
+        photoId: 'photo-order-packaging-4',
         detectedRisks: [
           {
             riskType: 'OPEN_CONTAINER',
-            advisoryNote: 'Possible unlabelled open food container detected (Confidence: 82%)',
+            advisoryNote: 'Possible damaged delivery packaging detected (Confidence: 82%)',
             confidence: 0.82,
             boundingCoordinates: { x: 120, y: 85, width: 240, height: 180 },
           },
@@ -56,8 +56,8 @@ export function AiReviewDashboard({
         humanReviewRequired: true,
       },
       explainabilityNotes: [
-        'Computer vision hygiene pattern detector evaluated photo for open containers and PPE.',
-        'Human reviewer must accept or dismiss; AI cannot alter official safety score directly.',
+        'Computer vision packaging anomaly detector evaluated customer-submitted photo.',
+        'Human reviewer must accept or dismiss before taking any operational action.',
       ],
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -80,12 +80,12 @@ export function AiReviewDashboard({
         severity: 'CRITICAL',
         category: 'FOOD_SAFETY',
         confidence: 0.95,
-        isHygieneRisk: true,
-        recommendedAction: 'Trigger immediate audit hold on outlet; notify Trust & Safety lead.',
-        summary: 'Complaint classified as FOOD_SAFETY (CRITICAL) with HYGIENE RISK.',
+        isHygieneRisk: false,
+        recommendedAction: 'Route immediately to Operations & Compliance support lead.',
+        summary: 'Complaint classified as FOOD_SAFETY (CRITICAL) requiring manual escalation.',
       },
       explainabilityNotes: [
-        'Health hazard keywords detected (gastrointestinal distress symptoms). Escalated to CRITICAL.',
+        'Health hazard keywords detected. Escalated to CRITICAL for human support review.',
       ],
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -200,8 +200,8 @@ export function AiReviewDashboard({
         <div>
           <h2>AI Assistive Intelligence &amp; Human-in-the-Loop Review</h2>
           <p className="status-note" style={{ margin: 0 }}>
-            Mandatory Human Review: AI outputs are assistive advisory signals and NEVER self-certify
-            hygiene scores.
+            Mandatory Human Review: AI outputs are assistive advisory signals and never apply
+            automated actions without operator approval.
           </p>
         </div>
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>

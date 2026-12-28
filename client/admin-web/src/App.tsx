@@ -12,7 +12,6 @@ import {
 import { OnboardingReviewQueue } from './components/OnboardingReviewQueue';
 import { DeliveryPartnerReviewQueue } from './components/DeliveryPartnerReviewQueue';
 import { ZoneGovernancePanel } from './components/ZoneGovernancePanel';
-import { InspectionReviewerQueue } from './components/InspectionReviewerQueue';
 import { SupportOperationsDashboard } from './components/SupportOperationsDashboard';
 import { FinanceSettlementPanel } from './components/FinanceSettlementPanel';
 import { AdminGovernanceDashboard } from './components/AdminGovernanceDashboard';
@@ -55,7 +54,6 @@ type AdminNavTab =
   | 'ONBOARDING'
   | 'COURIERS'
   | 'ZONES'
-  | 'INSPECTIONS'
   | 'SUPPORT'
   | 'FINANCE'
   | 'SYSTEM'
@@ -364,7 +362,7 @@ export function App() {
             <img src="./logo.png" alt="BHOJORA emblem" width={40} height={40} />
             <div>
               <p className="brand-name">BHOJORA Control Center (CMS)</p>
-              <p className="brand-sub">Central Operations &amp; Trust Governance Hub</p>
+              <p className="brand-sub">Central Operations &amp; Marketplace Governance Hub</p>
             </div>
           </div>
 
@@ -397,7 +395,6 @@ export function App() {
             [
               { key: 'OVERVIEW', label: '🏠 CMS Landing Hub' },
               { key: 'ONBOARDING', label: '🍳 Restaurant KYC' },
-              { key: 'INSPECTIONS', label: '🔍 Audits' },
               { key: 'ZONES', label: '📍 Service Zones' },
               { key: 'COURIERS', label: '🛵 Courier Fleet' },
               { key: 'AI', label: '🤖 AI Oversight' },
@@ -477,18 +474,18 @@ export function App() {
                 </span>
                 <h1 className="landing-heading">Central Operations &amp; Feature Control Hub</h1>
                 <p className="landing-sub">
-                  Unified master management plane for Kolkata&apos;s verified food delivery
-                  ecosystem. Monitor real-time corridor metrics, approve restaurant KYC, govern
-                  hygiene audits, and manage finances from dedicated control sections below.
+                  Unified master management plane for Bhojora&apos;s hyperlocal food delivery
+                  marketplace. Monitor delivery zones, approve restaurant KYC and riders, reconcile
+                  COD, and manage support from dedicated control sections below.
                 </p>
               </div>
 
               {/* 4 Core Platform Metric Badges */}
               <div className="landing-metrics-grid">
                 <div className="metric-tile">
-                  <div className="metric-number">100-Pt</div>
-                  <div className="metric-label">Physical Audits</div>
-                  <div className="metric-sub">SHA-256 Verified</div>
+                  <div className="metric-number">COD</div>
+                  <div className="metric-label">Primary Payment</div>
+                  <div className="metric-sub">OTP-Verified Handover</div>
                 </div>
                 <div className="metric-tile">
                   <div className="metric-number">5.5-6.0</div>
@@ -588,46 +585,6 @@ export function App() {
                     onClick={() => setActiveTab('ONBOARDING')}
                   >
                     Open Restaurant KYC Queue →
-                  </button>
-                </div>
-              </article>
-
-              {/* Feature 2: 100-Point Hygiene & Inspection Audits */}
-              <article className="feature-control-card">
-                <div className="card-top">
-                  <div className="card-icon-title">
-                    <span className="feature-icon">🔍</span>
-                    <div>
-                      <h3>100-Point Hygiene Audits</h3>
-                      <span className="feature-badge">Segregation of Duties</span>
-                    </div>
-                  </div>
-                  <p className="feature-desc">
-                    Enforce separation of duties: inspectors submit photo evidence with SHA-256
-                    hashes; reviewers approve verified trust scorecards.
-                  </p>
-                </div>
-                <div className="card-kpi-row">
-                  <div>
-                    <span className="kpi-val">3</span>
-                    <span className="kpi-lbl">In Review</span>
-                  </div>
-                  <div>
-                    <span className="kpi-val">98.2%</span>
-                    <span className="kpi-lbl">Avg Pass Score</span>
-                  </div>
-                  <div>
-                    <span className="kpi-val">1</span>
-                    <span className="kpi-lbl">Action Req</span>
-                  </div>
-                </div>
-                <div className="card-actions">
-                  <button
-                    type="button"
-                    className="btn-primary"
-                    onClick={() => setActiveTab('INSPECTIONS')}
-                  >
-                    Launch Audit Review Queue →
                   </button>
                 </div>
               </article>
@@ -908,7 +865,7 @@ export function App() {
                 }}
               >
                 <div>
-                  <span className="pill">Independent Trust &amp; Inspection Queue</span>
+                  <span className="pill">Compliance &amp; Onboarding Review Queue</span>
                   <h3 style={{ margin: '0.35rem 0' }}>Segregation of Duties Verification</h3>
                 </div>
                 <div className="filter-row" role="group" aria-label="Filter governance queue">
@@ -987,16 +944,6 @@ export function App() {
         {/* 2. ONBOARDING VIEW */}
         {activeTab === 'ONBOARDING' || activeTab === 'ALL' ? (
           <OnboardingReviewQueue
-            apiBase={getApiBase()}
-            accessToken={accessToken}
-            mfaVerified={Boolean(rbacContext?.mfaVerified)}
-            onStatusUpdate={setStatusMessage}
-          />
-        ) : null}
-
-        {/* 3. INSPECTIONS VIEW */}
-        {activeTab === 'INSPECTIONS' || activeTab === 'ALL' ? (
-          <InspectionReviewerQueue
             apiBase={getApiBase()}
             accessToken={accessToken}
             mfaVerified={Boolean(rbacContext?.mfaVerified)}

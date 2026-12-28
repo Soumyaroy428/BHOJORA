@@ -131,14 +131,13 @@ export function Header({
           {/* Desktop Navigation Links (hidden on tablet and mobile <= 1024px) */}
           <nav className="nav-links desktop-nav-links" aria-label="Primary Navigation">
             <a href="#discover">Discovery</a>
-            <a href="#pillars">Trust Engine</a>
-            <a href="#kolkata-launch">Kolkata Zones</a>
+            <a href="#kolkata-launch">Delivery Zones</a>
             <button
               type="button"
               className="btn btn-primary get-app-desktop-btn"
               onClick={onOpenPilotInfo}
             >
-              Get Bhojora App
+              Set Location
             </button>
           </nav>
 
@@ -253,22 +252,7 @@ export function Header({
                 </span>
                 <div className="dropdown-link-body">
                   <strong>Discovery</strong>
-                  <span>Verified Kolkata cloud kitchens &amp; menus</span>
-                </div>
-              </a>
-
-              <a
-                href="#pillars"
-                className="mobile-dropdown-link"
-                role="menuitem"
-                onClick={() => handleDropdownItemSelect()}
-              >
-                <span className="dropdown-link-icon" aria-hidden="true">
-                  🛡️
-                </span>
-                <div className="dropdown-link-body">
-                  <strong>Trust Engine</strong>
-                  <span>5-pillar physical audits, FSSAI verification &amp; hygiene scores</span>
+                  <span>Local restaurants &amp; menus near you</span>
                 </div>
               </a>
 
@@ -282,8 +266,8 @@ export function Header({
                   🗺️
                 </span>
                 <div className="dropdown-link-body">
-                  <strong>Kolkata Zones &amp; Live Map</strong>
-                  <span>Interactive Google Map &amp; corridor boundaries</span>
+                  <strong>Delivery Zones &amp; Location</strong>
+                  <span>Detect GPS or pick your saved delivery address</span>
                 </div>
               </button>
 
@@ -297,8 +281,8 @@ export function Header({
                   📱
                 </span>
                 <div className="dropdown-link-body">
-                  <strong>Get Bhojora App</strong>
-                  <span>Download our mobile app for fastest deliveries</span>
+                  <strong>Set Delivery Address</strong>
+                  <span>Check local serviceability and restaurants</span>
                 </div>
               </button>
             </div>

@@ -14,7 +14,6 @@
     "client/restaurant-web",
     "client/admin-web",
     "client/delivery-mobile",
-    "client/inspector-mobile",
     "server"
   ],
   "scripts": {

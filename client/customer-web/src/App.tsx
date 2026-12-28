@@ -44,8 +44,6 @@ import {
   type CreateSavedAddressPayload,
 } from './components/LocationPermissionSheet';
 import { OutletMenuDialog } from './components/OutletMenuDialog';
-import { PillarsSection } from './components/PillarsSection';
-import { PilotInfoDialog } from './components/PilotInfoDialog';
 import { RestaurantProfileDialog } from './components/RestaurantProfileDialog';
 import { KOLKATA_ZONE_OPTIONS, VERIFIED_KOLKATA_KITCHENS } from './data/kitchens';
 import {
@@ -288,7 +286,6 @@ export function App() {
 
   const [selectedProfileKitchen, setSelectedProfileKitchen] = useState<KitchenOutlet | null>(null);
   const [selectedMenuKitchen, setSelectedMenuKitchen] = useState<KitchenOutlet | null>(null);
-  const [pilotInfoOpen, setPilotInfoOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authSession, setAuthSession] = useState<AuthSessionState | null>(null);
   const [cartModalOpen, setCartModalOpen] = useState(false);
@@ -1782,8 +1779,6 @@ export function App() {
       setOrdersModalOpen(false);
     } else if (authModalOpen) {
       setAuthModalOpen(false);
-    } else if (pilotInfoOpen) {
-      setPilotInfoOpen(false);
     } else if (locationSheetOpen) {
       setLocationSheetOpen(false);
     } else if (cornerOutletOpen) {
@@ -1795,7 +1790,6 @@ export function App() {
     cartModalOpen,
     ordersModalOpen,
     authModalOpen,
-    pilotInfoOpen,
     locationSheetOpen,
     cornerOutletOpen,
   ]);
@@ -1807,7 +1801,6 @@ export function App() {
       cartModalOpen ||
       ordersModalOpen ||
       authModalOpen ||
-      pilotInfoOpen ||
       locationSheetOpen ||
       cornerOutletOpen,
     );
@@ -1822,7 +1815,6 @@ export function App() {
     cartModalOpen,
     ordersModalOpen,
     authModalOpen,
-    pilotInfoOpen,
     locationSheetOpen,
     cornerOutletOpen,
     handleCloseTopModal,
@@ -1897,7 +1889,7 @@ export function App() {
         signedInFirstName={signedInFirstName}
         cartItemCount={cart.itemCount}
         activeOrderCount={activeOrderCount}
-        onOpenPilotInfo={() => setPilotInfoOpen(true)}
+        onOpenPilotInfo={() => setLocationSheetOpen(true)}
         onOpenLocationSheet={() => setLocationSheetOpen(true)}
         onToggleCornerOutlet={() => setCornerOutletOpen((prev) => !prev)}
         onOpenAuthModal={() => setAuthModalOpen(true)}
@@ -1944,7 +1936,7 @@ export function App() {
             setSelectedZone(zone);
             setOfflinePageLimit(DEFAULT_OFFLINE_PAGE_SIZE);
           }}
-          onOpenPilotInfo={() => setPilotInfoOpen(true)}
+          onOpenPilotInfo={() => setLocationSheetOpen(true)}
         />
 
         <KitchenDiscovery
@@ -1996,12 +1988,10 @@ export function App() {
             setSelectedZone(zone);
             setOfflinePageLimit(DEFAULT_OFFLINE_PAGE_SIZE);
           }}
-          onOpenPilotDialog={() => setPilotInfoOpen(true)}
+          onOpenPilotDialog={() => setLocationSheetOpen(true)}
           onLocationDetected={applyDetectedLiveLocation}
           onDetectGpsZone={handleDetectGpsZone}
         />
-
-        <PillarsSection />
       </main>
 
       <RestaurantProfileDialog
@@ -2022,15 +2012,6 @@ export function App() {
         }}
         onOpenProfile={(kitchen) => setSelectedProfileKitchen(kitchen)}
         onClose={() => setSelectedMenuKitchen(null)}
-      />
-
-      <PilotInfoDialog
-        open={pilotInfoOpen}
-        selectedZone={selectedZone}
-        permissionState={locationPermissionState}
-        onSelectZone={setSelectedZone}
-        onDetectGpsZone={handleDetectGpsZone}
-        onClose={() => setPilotInfoOpen(false)}
       />
 
       <LocationPermissionSheet

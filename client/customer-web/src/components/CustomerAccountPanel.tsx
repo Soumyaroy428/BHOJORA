@@ -535,7 +535,7 @@ export function CustomerAccountPanel({
                 checked={safetyAlerts}
                 onChange={(event) => setSafetyAlerts(event.target.checked)}
               />
-              <span>Independent kitchen safety score &amp; audit alerts</span>
+              <span>Order issue, compliance &amp; service alerts</span>
             </label>
             <label className="auth-checkbox-row" style={{ marginBottom: 0 }}>
               <input

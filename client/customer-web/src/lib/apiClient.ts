@@ -328,7 +328,7 @@ export function detectLiveUserLocation(): Promise<DetectedLiveLocation> {
         reject(
           new GeolocationDetectError(
             isDenied
-              ? 'Location permission was denied. Enable GPS in browser settings or enter your proper address / PIN.'
+              ? 'Permission denied (ST-06): enable Location access in browser site settings or enter your proper address / PIN.'
               : 'Unable to detect your GPS location right now. Please select or enter your address manually.',
             isDenied,
           ),

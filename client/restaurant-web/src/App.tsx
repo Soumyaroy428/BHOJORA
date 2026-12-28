@@ -15,11 +15,10 @@ export interface PartnerOutletView {
   outletId: string;
   name: string;
   zone: string;
-  trustScore: number;
   fssaiExpiresOn: string;
-  inspectionCadenceDays: number;
+  prepSlaMinutes: number;
   dailyEvidenceSubmitted: boolean;
-  readinessState: 'VERIFIED_CLEAN' | 'ACTION_REQUIRED';
+  readinessState: 'OPEN_FOR_ORDERS' | 'ACTION_REQUIRED';
 }
 
 const INITIAL_SAMPLE_OUTLETS: PartnerOutletView[] = [
@@ -27,29 +26,26 @@ const INITIAL_SAMPLE_OUTLETS: PartnerOutletView[] = [
     outletId: 'outlet_arsalan_pc',
     name: 'Arsalan — Park Circus Flagship',
     zone: 'Park Circus',
-    trustScore: 94,
     fssaiExpiresOn: '2027-08-19',
-    inspectionCadenceDays: 30,
+    prepSlaMinutes: 22,
     dailyEvidenceSubmitted: true,
-    readinessState: 'VERIFIED_CLEAN',
+    readinessState: 'OPEN_FOR_ORDERS',
   },
   {
     outletId: 'outlet_balaram_bg',
     name: 'Balaram Mullick & Radharaman Mullick — Ballygunge',
     zone: 'Ballygunge',
-    trustScore: 96,
     fssaiExpiresOn: '2027-11-04',
-    inspectionCadenceDays: 30,
+    prepSlaMinutes: 15,
     dailyEvidenceSubmitted: true,
-    readinessState: 'VERIFIED_CLEAN',
+    readinessState: 'OPEN_FOR_ORDERS',
   },
   {
     outletId: 'outlet_saltlake_test',
     name: 'Salt Lake Central Cloud Kitchen — Sector V',
     zone: 'Salt Lake',
-    trustScore: 81,
     fssaiExpiresOn: '2026-12-15',
-    inspectionCadenceDays: 14,
+    prepSlaMinutes: 28,
     dailyEvidenceSubmitted: false,
     readinessState: 'ACTION_REQUIRED',
   },
@@ -270,7 +266,7 @@ export function App() {
 
     if (!agreeAudit) {
       setAuthError(
-        'You must agree to unannounced 100-point physical kitchen hygiene audits to join Bhojora.',
+        'You must certify that your statutory FSSAI and business details are valid to join Bhojora.',
       );
       setIsSubmitting(false);
       return;
@@ -322,11 +318,10 @@ export function App() {
       outletId: newOutletId,
       name: `${brandName.trim()} — ${onboardZone}`,
       zone: onboardZone,
-      trustScore: 90,
       fssaiExpiresOn: '2028-12-31',
-      inspectionCadenceDays: 30,
+      prepSlaMinutes: 20,
       dailyEvidenceSubmitted: true,
-      readinessState: 'VERIFIED_CLEAN',
+      readinessState: 'OPEN_FOR_ORDERS',
     };
 
     const newPartnerUser: UserProfileDto = {
@@ -409,8 +404,8 @@ export function App() {
                   </a>
                 </li>
                 <li>
-                  <a href="#hygiene" className="topbar-nav-link">
-                    Hygiene Standard
+                  <a href="#compliance" className="topbar-nav-link">
+                    FSSAI Compliance
                   </a>
                 </li>
                 <li>
@@ -475,11 +470,11 @@ export function App() {
                 <span className="landing-eyebrow">
                   🍳 For Restaurateurs, Cloud Kitchens &amp; Heritage Outlets
                 </span>
-                <h1 className="landing-heading">Grow Your Culinary Brand on Trust, Not Ads</h1>
+                <h1 className="landing-heading">Grow Your Local Restaurant Orders With Bhojora</h1>
                 <p className="landing-sub">
-                  Join Kolkata&apos;s independent verified food network. Keep over 83.5% of your
-                  order revenue with our sustainable 16.5% flat take rate, true dine-in menu
-                  pricing, and automated next-day T+1 bank escrow settlements.
+                  Join our hyperlocal food delivery marketplace with clear commissions, Cash on
+                  Delivery reconciliation, live menu management, and FSSAI-compliant seller
+                  onboarding.
                 </p>
               </div>
 
@@ -494,8 +489,8 @@ export function App() {
                   <div className="metric-label">Daily Settlement</div>
                 </div>
                 <div className="metric-tile">
-                  <div className="metric-number">100-Pt</div>
-                  <div className="metric-label">Hygiene Audits</div>
+                  <div className="metric-number">COD</div>
+                  <div className="metric-label">Primary Payout</div>
                 </div>
                 <div className="metric-tile">
                   <div className="metric-number">83.5%+</div>
@@ -518,13 +513,12 @@ export function App() {
                   </div>
                 </div>
                 <div className="pillar-item">
-                  <span className="pillar-icon">🛡️</span>
+                  <span className="pillar-icon">📋</span>
                   <div>
-                    <h3 className="pillar-title">Independent Hygiene Rating Advantage</h3>
+                    <h3 className="pillar-title">FSSAI-Compliant Marketplace Onboarding</h3>
                     <p className="pillar-desc">
-                      Accredited physical audits showcase your kitchen sanitation, cold storage
-                      integrity, and water purity directly to conscious consumers. Clean kitchens
-                      rank top automatically without paying for sponsored bids.
+                      Submit your statutory 14-digit FSSAI registration or license and business KYC
+                      once to start accepting local delivery orders cleanly and compliantly.
                     </p>
                   </div>
                 </div>
@@ -814,9 +808,8 @@ export function App() {
                         required
                       />
                       <label htmlFor="agreeAuditCheck">
-                        I certify that my food safety credentials are valid and agree to physical
-                        unannounced 100-point hygiene audits by accredited inspectors under Bhojora
-                        standards.
+                        I certify that my FSSAI registration/license and business credentials are
+                        valid and agree to Bhojora marketplace compliance terms.
                       </label>
                     </div>
 
@@ -964,7 +957,7 @@ export function App() {
                     {activePolicyDrawer === 'COMMERCIAL' &&
                       'Fair Commercial Economics & 16.5% Take Rate Policy'}
                     {activePolicyDrawer === 'HYGIENE' &&
-                      '100-Point Physical Hygiene Accreditation & FSSAI Standards'}
+                      'Statutory FSSAI Licensing & Food Business Compliance'}
                     {activePolicyDrawer === 'SETTLEMENT' &&
                       'Automated Daily T+1 Escrow Settlements (RBI Nodal Governance)'}
                     {activePolicyDrawer === 'DPDP_PRIVACY' &&
@@ -1044,7 +1037,8 @@ export function App() {
                               <strong>Discovery &amp; Search Placement</strong>
                             </td>
                             <td className="highlight-col">
-                              <strong>100% Meritocratic</strong> (Hygiene audit &amp; SLA driven)
+                              <strong>Transparent Local Ranking</strong> (Distance, availability
+                              &amp; SLA driven)
                             </td>
                             <td>Sponsored ad auctions where deep pockets outbid great food</td>
                           </tr>
@@ -1066,47 +1060,45 @@ export function App() {
                 {activePolicyDrawer === 'HYGIENE' && (
                   <div className="policy-drawer-content">
                     <p style={{ margin: '0 0 1rem', fontSize: '0.88rem', color: '#c7bfb7' }}>
-                      Every kitchen undergoes a physical inspection by accredited food safety
-                      auditors before going live, with unannounced quarterly audits.
+                      All restaurant partners must maintain valid statutory FSSAI registration or
+                      licensing and follow applicable food-handling laws before accepting orders.
                     </p>
                     <div className="policy-grid-3">
                       <div className="policy-card" style={{ background: '#1c1917' }}>
-                        <div className="policy-card-icon">❄️</div>
-                        <h4 className="policy-card-title">Cold Storage &amp; Temperature CCPs</h4>
+                        <div className="policy-card-icon">📋</div>
+                        <h4 className="policy-card-title">Valid FSSAI License / Registration</h4>
                         <p className="policy-card-desc">
-                          Walk-in chillers calibrated to ≤ 4°C and deep freezers to ≤ -18°C with
-                          digital logs.
+                          14-digit FSSAI number displayed to customers and tracked for renewal.
                         </p>
                         <ul className="policy-feature-list">
-                          <li>✓ Digital probe thermometer logging</li>
-                          <li>✓ First-In, First-Out (FIFO) ingredient rotation</li>
-                          <li>✓ Sealed food-grade cambro storage containers</li>
+                          <li>✓ Statutory expiry tracking</li>
+                          <li>✓ GSTIN verification when applicable</li>
+                          <li>✓ Business owner KYC confirmation</li>
                         </ul>
                       </div>
                       <div className="policy-card" style={{ background: '#1c1917' }}>
-                        <div className="policy-card-icon">🚰</div>
-                        <h4 className="policy-card-title">RO Potable Water &amp; Sterilization</h4>
+                        <div className="policy-card-icon">📦</div>
+                        <h4 className="policy-card-title">Safe Packaging &amp; Handover</h4>
                         <p className="policy-card-desc">
-                          Zero tap-water cooking. All cooking and washing utilizes 3-stage RO
-                          treated water tested monthly.
+                          Orders must be securely packed and handed over using the dispatch OTP
+                          flow.
                         </p>
                         <ul className="policy-feature-list">
-                          <li>✓ Monthly NABL water purity testing</li>
-                          <li>✓ SS-304 food-grade preparation surfaces</li>
-                          <li>✓ Color-coded boards (Green: Veg, Red: Meat)</li>
+                          <li>✓ Leak-resistant food packaging</li>
+                          <li>✓ Itemized bill &amp; allergen notes</li>
+                          <li>✓ Timely ready-for-pickup updates</li>
                         </ul>
                       </div>
                       <div className="policy-card" style={{ background: '#1c1917' }}>
-                        <div className="policy-card-icon">🧼</div>
-                        <h4 className="policy-card-title">Staff Hygiene &amp; Vector Control</h4>
+                        <div className="policy-card-icon">⏱️</div>
+                        <h4 className="policy-card-title">Menu &amp; Availability Accuracy</h4>
                         <p className="policy-card-desc">
-                          Clean aprons, hairnets, beard guards, and nitrile gloves with bi-monthly
-                          vector extermination.
+                          Keep stock status, opening hours, and preparation times current.
                         </p>
                         <ul className="policy-feature-list">
-                          <li>✓ Annual staff typhoid &amp; health clearance</li>
-                          <li>✓ Hands-free soap &amp; sanitizer wash stations</li>
-                          <li>✓ Pedal-operated wet/dry segregated bins</li>
+                          <li>✓ Instant item stock toggles</li>
+                          <li>✓ Clear operating hours</li>
+                          <li>✓ Prompt order acceptance</li>
                         </ul>
                       </div>
                     </div>
@@ -1265,11 +1257,11 @@ export function App() {
                       </div>
                       <div className="faq-card" style={{ background: '#1c1917' }}>
                         <h4 style={{ color: '#fff' }}>
-                          What happens if our kitchen fails the initial 100-point hygiene audit?
+                          What if our FSSAI license is expiring soon?
                         </h4>
                         <p style={{ color: '#b3aba3' }}>
-                          Our accredited auditor provides an actionable rectification checklist with
-                          a free re-inspection scheduled within 72 hours.
+                          Upload your renewed 14-digit FSSAI certificate before the expiry date to
+                          keep your outlet active without interruption.
                         </p>
                       </div>
                       <div className="faq-card" style={{ background: '#1c1917' }}>
@@ -1366,7 +1358,7 @@ export function App() {
               </div>
 
               <div className="footer-policy-col">
-                <h4 className="footer-col-title">Hygiene &amp; Quality</h4>
+                <h4 className="footer-col-title">Compliance &amp; Quality</h4>
                 <ul className="footer-policy-list">
                   <li>
                     <button
@@ -1383,7 +1375,7 @@ export function App() {
                         );
                       }}
                     >
-                      • 100-Point FSSAI Audit Checklist
+                      • FSSAI Registration &amp; Renewal
                     </button>
                   </li>
                   <li>
@@ -1401,7 +1393,7 @@ export function App() {
                         );
                       }}
                     >
-                      • Cold Storage &amp; Food CCPs
+                      • Packaging &amp; Handover Standards
                     </button>
                   </li>
                   <li>
@@ -1419,7 +1411,7 @@ export function App() {
                         );
                       }}
                     >
-                      • RO Water Purity &amp; Sterilization
+                      • Allergen &amp; Menu Disclosures
                     </button>
                   </li>
                   <li>
@@ -1437,7 +1429,7 @@ export function App() {
                         );
                       }}
                     >
-                      • Unannounced Surprise Re-Audits
+                      • Operating Hours &amp; Stock SLA
                     </button>
                   </li>
                 </ul>
@@ -1627,7 +1619,7 @@ export function App() {
             <img src="./logo.png" alt="BHOJORA emblem" width={40} height={40} />
             <div>
               <p className="brand-name">BHOJORA Partner Portal</p>
-              <p className="brand-sub">Kolkata Outlet Readiness &amp; Hygiene Compliance</p>
+              <p className="brand-sub">Restaurant Operations &amp; FSSAI Compliance</p>
             </div>
           </div>
 
@@ -1656,7 +1648,7 @@ export function App() {
               { key: 'KDS', label: '🛎️ Live Orders (KDS)' },
               { key: 'ONBOARDING', label: '📋 Statutory KYC & Onboarding' },
               { key: 'ZONES', label: '📍 Service Zones & Hours' },
-              { key: 'CATALOG', label: '🍽️ Menu & Audited Pricing' },
+              { key: 'CATALOG', label: '🍽️ Menu & Pricing' },
               { key: 'ALL', label: '📑 All Views' },
             ] as const
           ).map((tab) => (
@@ -1679,15 +1671,14 @@ export function App() {
             <span
               className={`badge ${selectedOutlet.readinessState === 'ACTION_REQUIRED' ? 'badge-warn' : ''}`}
             >
-              {selectedOutlet.readinessState === 'VERIFIED_CLEAN'
-                ? 'Verified Clean Kitchen'
+              {selectedOutlet.readinessState === 'OPEN_FOR_ORDERS'
+                ? 'Open for Orders'
                 : 'Action Required Before Peak Service'}
             </span>
-            <h1>Manage kitchen trust evidence for assigned Kolkata outlets</h1>
+            <h1>Manage orders, menu, and compliance for assigned outlets</h1>
             <p className="brand-sub">
-              Partners only view metrics and hygiene logs for outlets assigned to their tenant
-              membership. Trust score changes remain strictly separated under independent reviewer
-              control.
+              Partners only view metrics, orders, and statutory FSSAI records for outlets assigned
+              to their tenant membership.
             </p>
 
             <div className="outlet-tabs" role="group" aria-label="Assigned outlets">
@@ -1710,12 +1701,14 @@ export function App() {
             <h2>{selectedOutlet.name}</h2>
             <div className="metrics-row">
               <div>
-                <p className="metric-label">Published Trust Score</p>
-                <p className="metric-val">{selectedOutlet.trustScore}/100</p>
+                <p className="metric-label">Outlet Status</p>
+                <p className="metric-val">
+                  {selectedOutlet.readinessState === 'OPEN_FOR_ORDERS' ? 'Online' : 'Action Req.'}
+                </p>
               </div>
               <div>
-                <p className="metric-label">Inspection Cadence</p>
-                <p className="metric-val">{selectedOutlet.inspectionCadenceDays} days</p>
+                <p className="metric-label">Avg Prep Time</p>
+                <p className="metric-val">{selectedOutlet.prepSlaMinutes} mins</p>
               </div>
               <div>
                 <p className="metric-label">FSSAI Validity</p>
@@ -1724,24 +1717,24 @@ export function App() {
             </div>
           </div>
 
-          <aside className="panel panel-alt" aria-label="Kitchen Shift Hygiene Readiness">
-            <h2>Shift Hygiene Checklist</h2>
+          <aside className="panel panel-alt" aria-label="Outlet Operational Readiness">
+            <h2>Shift Readiness Checklist</h2>
             <ul className="checklist">
               <li>
-                <span>Cold-storage temperature log verified</span>
-                <span className="badge">Recorded</span>
+                <span>Statutory FSSAI licence on file</span>
+                <span className="badge">Active</span>
               </li>
               <li>
-                <span>Today&apos;s prep-surface media upload</span>
+                <span>Menu stock &amp; hours reviewed</span>
                 <span
                   className={`badge ${selectedOutlet.dailyEvidenceSubmitted ? '' : 'badge-warn'}`}
                 >
-                  {selectedOutlet.dailyEvidenceSubmitted ? 'Submitted' : 'Due Now'}
+                  {selectedOutlet.dailyEvidenceSubmitted ? 'Confirmed' : 'Due Now'}
                 </span>
               </li>
               <li>
-                <span>Independent field auditor schedule</span>
-                <span className="badge">Every {selectedOutlet.inspectionCadenceDays} days</span>
+                <span>Target kitchen prep time</span>
+                <span className="badge">{selectedOutlet.prepSlaMinutes} mins</span>
               </li>
               <li>
                 <span>Effective permissions ({partnerActiveRole})</span>

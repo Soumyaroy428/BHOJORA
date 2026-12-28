@@ -187,7 +187,6 @@ const expectedLogos = [
   'client/admin-web/public/logo.png',
   'client/customer-mobile/assets/logo.png',
   'client/delivery-mobile/assets/logo.png',
-  'client/inspector-mobile/assets/logo.png',
 ];
 
 for (const logoRelPath of expectedLogos) {
