@@ -231,3 +231,99 @@
   font-weight: 600;
   color: var(--bhojora-danger-ink);
 }
+
+/* Native modal & confirmation dialogs (CP-03.07) */
+.bh-dialog {
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--bhojora-border);
+  border-radius: var(--bhojora-radius-xl);
+  background: var(--bhojora-surface);
+  color: var(--bhojora-ink-950);
+  box-shadow: var(--bhojora-shadow-modal);
+  max-height: 90dvh;
+  width: min(94vw, 600px);
+  overflow: hidden;
+}
+
+.bh-dialog--sm {
+  width: min(94vw, 420px);
+}
+
+.bh-dialog--md {
+  width: min(94vw, 600px);
+}
+
+.bh-dialog--lg {
+  width: min(94vw, 820px);
+}
+
+.bh-dialog::backdrop {
+  background: rgba(23, 20, 18, 0.48);
+}
+
+.bh-dialog-surface {
+  display: flex;
+  flex-direction: column;
+  max-height: 90dvh;
+}
+
+.bh-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--bhojora-space-3);
+  padding: var(--bhojora-space-4) var(--bhojora-space-5);
+  border-bottom: 1px solid var(--bhojora-border);
+}
+
+.bh-dialog-title {
+  margin: 0;
+  font-family: var(--bhojora-font-sans);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--bhojora-ink-950);
+}
+
+.bh-dialog-subtitle {
+  margin: var(--bhojora-space-1) 0 0;
+  font-size: 0.84rem;
+  color: var(--bhojora-ink-600);
+}
+
+.bh-dialog-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: var(--bhojora-touch-min);
+  min-height: var(--bhojora-touch-min);
+  border-radius: var(--bhojora-radius-md);
+  border: 1px solid var(--bhojora-border);
+  background: var(--bhojora-surface);
+  color: var(--bhojora-ink-800);
+  cursor: pointer;
+}
+
+.bh-dialog-body {
+  padding: var(--bhojora-space-4) var(--bhojora-space-5);
+  overflow-y: auto;
+}
+
+.bh-dialog-message {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.5;
+  color: var(--bhojora-ink-800);
+}
+
+.bh-dialog-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--bhojora-space-2);
+  padding: var(--bhojora-space-3) var(--bhojora-space-5);
+  border-top: 1px solid var(--bhojora-border);
+  background: var(--bhojora-surface-alt);
+}
