@@ -1,0 +1,75 @@
+/* BHOJORA — Canonical Design System Theme Tokens (Gangasagar Marketplace)
+ * Visual Source of Truth: /DESIGN.md
+ * OKLCH-anchored warm palette; no pure #000000 or #FFFFFF.
+ */
+
+:root {
+  /* Canonical brand & surface tokens */
+  --bhojora-canvas: oklch(96% 0.015 80);
+  --bhojora-surface: oklch(99% 0.008 80);
+  --bhojora-surface-alt: oklch(93% 0.018 78);
+  --bhojora-border: oklch(87% 0.015 65);
+
+  --bhojora-ink-950: oklch(18% 0.01 55);
+  --bhojora-ink-800: oklch(32% 0.012 55);
+  --bhojora-ink-600: oklch(47% 0.014 55);
+  --bhojora-ink-400: oklch(66% 0.015 55);
+
+  --bhojora-primary: oklch(43% 0.125 28);
+  --bhojora-primary-dark: oklch(35% 0.11 28);
+  --bhojora-primary-soft: oklch(96% 0.018 25);
+
+  --bhojora-success: oklch(40% 0.045 155);
+  --bhojora-success-soft: oklch(95% 0.015 150);
+  --bhojora-success-ink: oklch(28% 0.038 155);
+
+  --bhojora-accent: oklch(75% 0.135 78);
+  --bhojora-accent-dark: oklch(64% 0.125 76);
+  --bhojora-accent-soft: oklch(96% 0.025 82);
+
+  --bhojora-danger: oklch(51% 0.18 25);
+  --bhojora-danger-soft: oklch(95% 0.025 25);
+  --bhojora-danger-ink: oklch(32% 0.11 25);
+
+  /* Canonical typography stacks */
+  --bhojora-font-sans:
+    'Plus Jakarta Sans', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    sans-serif;
+  --bhojora-font-bengali: 'Noto Sans Bengali', 'Plus Jakarta Sans', sans-serif;
+
+  /* Radii & elevation */
+  --bhojora-radius-sm: 4px;
+  --bhojora-radius-md: 8px;
+  --bhojora-radius-lg: 12px;
+  --bhojora-radius-xl: 16px;
+  --bhojora-radius-full: 9999px;
+
+  --bhojora-shadow-subtle: 0 1px 2px 0 rgba(23, 20, 18, 0.05);
+  --bhojora-shadow-elevated:
+    0 4px 12px -2px rgba(23, 20, 18, 0.08), 0 2px 4px -2px rgba(23, 20, 18, 0.04);
+  --bhojora-shadow-modal:
+    0 20px 25px -5px rgba(23, 20, 18, 0.12), 0 8px 10px -6px rgba(23, 20, 18, 0.04);
+
+  /* Shared touch targets */
+  --bhojora-touch-min: 44px;
+  --bhojora-touch-cta: 48px;
+}
+
+/* Optional warm-obsidian night-shift theme for delivery-mobile */
+[data-theme='rider-dark'] {
+  --bhojora-canvas: oklch(15% 0.015 45);
+  --bhojora-surface: oklch(21% 0.018 45);
+  --bhojora-surface-alt: oklch(18% 0.016 45);
+  --bhojora-border: oklch(30% 0.018 45);
+  --bhojora-ink-950: oklch(95% 0.01 75);
+  --bhojora-ink-800: oklch(83% 0.012 70);
+  --bhojora-ink-600: oklch(68% 0.014 65);
+  --bhojora-ink-400: oklch(54% 0.014 60);
+  --bhojora-primary: oklch(68% 0.14 40);
+  --bhojora-primary-dark: oklch(74% 0.14 42);
+  --bhojora-primary-soft: oklch(68% 0.14 40 / 0.16);
+}
+
+.bhojora-tabular {
+  font-variant-numeric: tabular-nums;
+}

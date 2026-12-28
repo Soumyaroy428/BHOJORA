@@ -1,25 +1,24 @@
 :root {
-  --bg-main: oklch(0.14 0.02 245);
-  --bg-surface: oklch(0.18 0.025 245);
-  --bg-card: oklch(0.22 0.03 245);
-  --bg-input: oklch(0.16 0.02 245);
-  --border-subtle: oklch(0.28 0.02 245);
-  --border-focus: oklch(0.65 0.16 55);
-  --text-primary: oklch(0.96 0.01 245);
-  --text-secondary: oklch(0.78 0.02 245);
-  --text-muted: oklch(0.62 0.02 245);
-  --brand-accent: oklch(0.68 0.17 55);
-  --brand-accent-hover: oklch(0.72 0.18 55);
-  --brand-accent-subtle: oklch(0.68 0.17 55 / 0.15);
-  --status-online: oklch(0.72 0.18 145);
-  --status-offline: oklch(0.55 0.02 245);
-  --status-pending: oklch(0.75 0.14 85);
-  --status-danger: oklch(0.65 0.22 25);
+  --bg-main: oklch(15% 0.015 45);
+  --bg-surface: oklch(18% 0.016 45);
+  --bg-card: oklch(21% 0.018 45);
+  --bg-input: oklch(16% 0.015 45);
+  --border-subtle: oklch(30% 0.018 45);
+  --border-focus: oklch(68% 0.14 40);
+  --text-primary: oklch(95% 0.01 75);
+  --text-secondary: oklch(80% 0.012 70);
+  --text-muted: oklch(65% 0.014 65);
+  --brand-accent: oklch(68% 0.14 40);
+  --brand-accent-hover: oklch(74% 0.14 42);
+  --brand-accent-subtle: oklch(68% 0.14 40 / 0.16);
+  --status-online: oklch(72% 0.14 150);
+  --status-offline: oklch(58% 0.015 55);
+  --status-pending: oklch(78% 0.135 80);
+  --status-danger: oklch(63% 0.18 25);
   --radius-sm: 8px;
   --radius-md: 14px;
   --radius-lg: 20px;
-  --font-family:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-family: var(--bhojora-font-sans);
 }
 
 * {

@@ -7,7 +7,7 @@
     },
     "cream": {
       "default": "#F7F1E6",
-      "card": "#FFFFFF",
+      "card": "#FFFCF8",
       "alt": "#EFE8DC"
     },
     "trustGreen": {
@@ -30,35 +30,41 @@
     "100": "#F2ECE4"
   },
   "status": {
-    "verifiedClean": {
+    "open": {
       "background": "#EDF3EF",
       "border": "#344B3E",
       "text": "#1E3025",
-      "icon": "ShieldCheck"
+      "icon": "CheckCircle"
+    },
+    "inProgress": {
+      "background": "#FCF5E8",
+      "border": "#C68B2C",
+      "text": "#663C00",
+      "icon": "Clock"
     },
     "actionRequired": {
-      "background": "#FFF4E5",
+      "background": "#FCF5E8",
       "border": "#ED6C02",
       "text": "#663C00",
       "icon": "AlertTriangle"
     },
     "suspended": {
-      "background": "#FDEAEA",
-      "border": "#D32F2F",
+      "background": "#FBEFEF",
+      "border": "#C8322B",
       "text": "#5F2120",
-      "icon": "ShieldAlert"
+      "icon": "Ban"
     },
     "expired": {
-      "background": "#F5F5F4",
+      "background": "#F2ECE4",
       "border": "#78716C",
       "text": "#44403C",
       "icon": "ClockHistory"
     },
-    "notInspected": {
-      "background": "#F8F8F8",
+    "inactive": {
+      "background": "#F2ECE4",
       "border": "#A8A29E",
       "text": "#57534E",
-      "icon": "HelpCircle"
+      "icon": "PauseCircle"
     }
   },
   "dietary": {

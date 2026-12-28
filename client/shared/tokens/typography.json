@@ -1,9 +1,9 @@
 {
   "fontFamily": {
-    "heading": "Manrope, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-    "body": "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-    "button": "Manrope, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-    "bengali": "'Noto Sans Bengali', Inter, sans-serif"
+    "heading": "'Plus Jakarta Sans', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    "body": "'Plus Jakarta Sans', 'Noto Sans Bengali', system-ui, -apple-system, 'Segoe UI', sans-serif",
+    "button": "'Plus Jakarta Sans', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    "bengali": "'Noto Sans Bengali', 'Plus Jakarta Sans', sans-serif"
   },
   "fontSize": {
     "display2xl": { "size": "48px", "lineHeight": "56px", "tracking": "-0.02em" },

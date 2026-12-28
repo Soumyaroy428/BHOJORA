@@ -1,6 +1,6 @@
 /**
- * BHOJORA Design System — Unified Token Architecture
- * Cross-platform exports for Next.js Web and React Native Expo.
+ * BHOJORA Design System — Unified Token Architecture (Gangasagar Marketplace)
+ * Visual Source of Truth: /DESIGN.md
  */
 
 import colors from './colors.json';
@@ -11,26 +11,37 @@ export const BhojoraColors = colors;
 export const BhojoraTypography = typography;
 export const BhojoraSpacing = spacing;
 
-export type SafetyStatusKey =
-  'verifiedClean' | 'actionRequired' | 'suspended' | 'expired' | 'notInspected';
+export type MarketplaceStatusKey =
+  'open' | 'inProgress' | 'actionRequired' | 'suspended' | 'expired' | 'inactive';
 
-export interface SafetyStatusBadgeConfig {
+export interface MarketplaceStatusBadgeConfig {
   label: string;
   background: string;
   border: string;
   text: string;
   icon: string;
-  isCompliant: boolean;
+  isActive: boolean;
 }
 
-export const SAFETY_STATUS_REGISTRY: Record<SafetyStatusKey, SafetyStatusBadgeConfig> = {
-  verifiedClean: {
-    label: 'Verified Clean',
-    background: colors.status.verifiedClean.background,
-    border: colors.status.verifiedClean.border,
-    text: colors.status.verifiedClean.text,
-    icon: colors.status.verifiedClean.icon,
-    isCompliant: true,
+export const MARKETPLACE_STATUS_REGISTRY: Record<
+  MarketplaceStatusKey,
+  MarketplaceStatusBadgeConfig
+> = {
+  open: {
+    label: 'Open / Completed',
+    background: colors.status.open.background,
+    border: colors.status.open.border,
+    text: colors.status.open.text,
+    icon: colors.status.open.icon,
+    isActive: true,
+  },
+  inProgress: {
+    label: 'In Progress',
+    background: colors.status.inProgress.background,
+    border: colors.status.inProgress.border,
+    text: colors.status.inProgress.text,
+    icon: colors.status.inProgress.icon,
+    isActive: true,
   },
   actionRequired: {
     label: 'Action Required',
@@ -38,31 +49,31 @@ export const SAFETY_STATUS_REGISTRY: Record<SafetyStatusKey, SafetyStatusBadgeCo
     border: colors.status.actionRequired.border,
     text: colors.status.actionRequired.text,
     icon: colors.status.actionRequired.icon,
-    isCompliant: false,
+    isActive: false,
   },
   suspended: {
-    label: 'Suspended (Critical Violation)',
+    label: 'Suspended / Cancelled',
     background: colors.status.suspended.background,
     border: colors.status.suspended.border,
     text: colors.status.suspended.text,
     icon: colors.status.suspended.icon,
-    isCompliant: false,
+    isActive: false,
   },
   expired: {
-    label: 'Assessment Expired',
+    label: 'Expired / Renewal Due',
     background: colors.status.expired.background,
     border: colors.status.expired.border,
     text: colors.status.expired.text,
     icon: colors.status.expired.icon,
-    isCompliant: false,
+    isActive: false,
   },
-  notInspected: {
-    label: 'Audit Due / Not Inspected',
-    background: colors.status.notInspected.background,
-    border: colors.status.notInspected.border,
-    text: colors.status.notInspected.text,
-    icon: colors.status.notInspected.icon,
-    isCompliant: false,
+  inactive: {
+    label: 'Offline / Inactive',
+    background: colors.status.inactive.background,
+    border: colors.status.inactive.border,
+    text: colors.status.inactive.text,
+    icon: colors.status.inactive.icon,
+    isActive: false,
   },
 };
 
@@ -91,6 +102,6 @@ export default {
   colors: BhojoraColors,
   typography: BhojoraTypography,
   spacing: BhojoraSpacing,
-  safetyStatuses: SAFETY_STATUS_REGISTRY,
+  marketplaceStatuses: MARKETPLACE_STATUS_REGISTRY,
   dietary: DIETARY_CONFIG,
 };

@@ -61,19 +61,20 @@ assert.strictEqual(colors.brand.trustGreen.default, '#344B3E', 'Trust green hex 
 assert.strictEqual(colors.brand.saffron.default, '#E4A746', 'Saffron gold hex must be #E4A746');
 console.log('✓ Brand core colors (Terracotta, Cream, Trust Green, Saffron) match official brief.');
 
-// Test 4: Acceptance Criteria — Safety statuses are NOT color-only
-console.log('[Test 4] Verifying Acceptance Criteria: Safety statuses are NOT color-only...');
-const safetyStatuses = colors.status;
+// Test 4: Acceptance Criteria — Marketplace statuses are NOT color-only
+console.log('[Test 4] Verifying Acceptance Criteria: Marketplace statuses are NOT color-only...');
+const marketplaceStatuses = colors.status;
 const requiredStatuses = [
-  'verifiedClean',
+  'open',
+  'inProgress',
   'actionRequired',
   'suspended',
   'expired',
-  'notInspected',
+  'inactive',
 ];
 
 for (const statusKey of requiredStatuses) {
-  const statusObj = safetyStatuses[statusKey];
+  const statusObj = marketplaceStatuses[statusKey];
   assert.ok(statusObj, `Status config missing for: "${statusKey}"`);
   assert.ok(
     statusObj.icon && statusObj.icon.length > 0,
@@ -92,20 +93,31 @@ const designMdContent = fs.readFileSync(
 assert.ok(
   designMdContent.includes('never rely on color alone') ||
     designMdContent.includes('not rely on color alone'),
-  'DESIGN.md must explicitly mandate that safety statuses are not color-only',
+  'DESIGN.md must explicitly mandate that statuses are not color-only',
 );
-console.log('✓ All 5 safety statuses define mandatory icons and non-color-only text indicators.');
+console.log(
+  '✓ All 6 marketplace statuses define mandatory icons and non-color-only text indicators.',
+);
 
-// Test 5: Verify Typography pairing (Manrope for Headings/Buttons, Inter for Body)
+// Test 5: Verify Typography pairing (Plus Jakarta Sans + Noto Sans Bengali)
 console.log('[Test 5] Validating Typography pairing rule...');
 const typography = JSON.parse(
   fs.readFileSync(path.join(ROOT_DIR, 'client/shared/tokens/typography.json'), 'utf8'),
 );
 
-assert.ok(typography.fontFamily.heading.includes('Manrope'), 'Heading font must include Manrope');
-assert.ok(typography.fontFamily.body.includes('Inter'), 'Body font must include Inter');
-assert.ok(typography.fontFamily.button.includes('Manrope'), 'Button font must include Manrope');
-console.log('✓ Typography pairing (Manrope for headings/buttons, Inter for body) verified.');
+assert.ok(
+  typography.fontFamily.heading.includes('Plus Jakarta Sans'),
+  'Heading font must include Plus Jakarta Sans',
+);
+assert.ok(
+  typography.fontFamily.body.includes('Noto Sans Bengali'),
+  'Body font must include Noto Sans Bengali',
+);
+assert.ok(
+  typography.fontFamily.button.includes('Plus Jakarta Sans'),
+  'Button font must include Plus Jakarta Sans',
+);
+console.log('✓ Typography pairing (Plus Jakarta Sans + Noto Sans Bengali) verified.');
 
 // Test 6: Verify Touch Targets and WCAG AA Accessibility
 console.log('[Test 6] Validating Touch Targets (>= 44px mobile, >= 48px buttons)...');

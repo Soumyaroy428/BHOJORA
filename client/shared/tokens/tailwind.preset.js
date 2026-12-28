@@ -34,9 +34,10 @@ module.exports = {
         neutral: colors.neutrals,
       },
       fontFamily: {
-        heading: ['Manrope', 'sans-serif'],
-        body: ['Inter', 'sans-serif'],
-        button: ['Manrope', 'sans-serif'],
+        heading: ['Plus Jakarta Sans', 'Noto Sans Bengali', 'sans-serif'],
+        body: ['Plus Jakarta Sans', 'Noto Sans Bengali', 'sans-serif'],
+        button: ['Plus Jakarta Sans', 'Noto Sans Bengali', 'sans-serif'],
+        bengali: ['Noto Sans Bengali', 'Plus Jakarta Sans', 'sans-serif'],
       },
       spacing: spacing.spacing,
       borderRadius: spacing.borderRadius,
