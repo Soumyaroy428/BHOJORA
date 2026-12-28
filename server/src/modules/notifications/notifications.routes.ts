@@ -43,7 +43,7 @@ export function createNotificationRouter(params: CreateNotificationRouterParams)
     wrapAsync(async (req, res) => {
       const auth = getAuthContext(res);
       const isAuthorized = auth.roles.some((r) =>
-        ['OPS_ADMIN', 'TRUST_ADMIN', 'SUPPORT_AGENT', 'FINANCE_ADMIN', 'SUPER_ADMIN'].includes(r),
+        ['OPS_ADMIN', 'SUPPORT_AGENT', 'FINANCE_ADMIN', 'SUPER_ADMIN'].includes(r),
       );
       if (!isAuthorized) {
         throw new AppError(403, 'FORBIDDEN', 'Privileged role required to dispatch notifications');
@@ -115,7 +115,7 @@ export function createNotificationRouter(params: CreateNotificationRouterParams)
       const auth = getAuthContext(res);
       const validated = notificationOptOutSchema.parse(req.body);
       const isAdmin = auth.roles.some((r) =>
-        ['OPS_ADMIN', 'TRUST_ADMIN', 'SUPPORT_AGENT', 'SUPER_ADMIN'].includes(r),
+        ['OPS_ADMIN', 'SUPPORT_AGENT', 'SUPER_ADMIN'].includes(r),
       );
       if (validated.userId !== auth.userId && !isAdmin) {
         throw new AppError(403, 'FORBIDDEN', 'Cannot modify notification opt-out for another user');

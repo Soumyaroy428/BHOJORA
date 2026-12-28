@@ -301,6 +301,20 @@ async function runCheckpoint29Tests() {
       '✓ [Check 3] PII sanitizer verified: credit cards, CVVs, tokens, and bank details masked.',
     );
 
+    // Verify retired INSPECTION_COMPLETED template is rejected cleanly (CP-02.07)
+    const retiredTemplateRes = await apiJson(baseUrl, '/api/v1/notifications/dispatch', {
+      method: 'POST',
+      token: admin.token,
+      body: {
+        userId: customer.userId,
+        channels: ['IN_APP'],
+        category: 'OPERATIONAL',
+        templateKey: 'INSPECTION_COMPLETED',
+        templateVariables: { outletName: 'Test Outlet', score: 92 },
+      },
+    });
+    assert.equal(retiredTemplateRes.status, 400);
+
     // [Check 4] Idempotent Dispatch: Duplicate Requests Suppressed
     console.log('[Check 4] Validating idempotent dispatch replay protection...');
     const smsCountBefore = smsAdapter.sentMessages.length;

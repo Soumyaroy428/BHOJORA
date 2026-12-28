@@ -135,9 +135,9 @@ export const NOTIFICATION_TEMPLATES: Record<NotificationTemplateKey, TemplateDef
     },
     body: {
       'en-IN':
-        'Order #{orderRef} has been cancelled. Any deducted amount will be refunded within 2-4 business days. Reason: {reason}.',
+        'Order #{orderRef} has been cancelled. For unpaid COD orders, ₹0 is payable. Any approved prepaid refund will be processed separately. Reason: {reason}.',
       'bn-IN':
-        'অর্ডার #{orderRef} বাতিল করা হয়েছে। অর্থপ্রদান করা থাকলে তা ২-৪ কার্যদিবসের মধ্যে রিফান্ড করা হবে। কারণ: {reason}।',
+        'অর্ডার #{orderRef} বাতিল করা হয়েছে। অপরিশোধিত ক্যাশ অন ডেলিভারি অর্ডারের ক্ষেত্রে ₹০ প্রদেয়। অনুমোদিত প্রিপেইড রিফান্ড পৃথকভাবে প্রক্রিয়া করা হবে। কারণ: {reason}।',
     },
   },
   REFUND_CREDITED: {
@@ -152,28 +152,16 @@ export const NOTIFICATION_TEMPLATES: Record<NotificationTemplateKey, TemplateDef
         'অর্ডার #{orderRef}-এর জন্য ₹{amount} রিফান্ড আপনার মূল পেমেন্ট মাধ্যমে পাঠানো হয়েছে। রেফারেন্স: {refundRef}।',
     },
   },
-  INSPECTION_COMPLETED: {
-    title: {
-      'en-IN': 'Hygiene Inspection Published — Bhojora',
-      'bn-IN': 'স্বচ্ছ রান্নাঘর পরিদর্শন রিপোর্ট — ভোজোরা',
-    },
-    body: {
-      'en-IN':
-        'A new hygiene inspection report has been published for {outletName}. Verified clean trust score: {score}/100.',
-      'bn-IN':
-        '{outletName}-এর নতুন রান্নাঘর পরিদর্শন রিপোর্ট প্রকাশিত হয়েছে। যাচাইকৃত স্বচ্ছ স্কোর: {score}/১০০।',
-    },
-  },
   OUTLET_SUSPENDED: {
     title: {
-      'en-IN': 'Safety Notice: Outlet Operations Suspended',
-      'bn-IN': 'নিরাপত্তা বিজ্ঞপ্তি: আউটলেট স্থগিত করা হয়েছে',
+      'en-IN': 'Operational Notice: Outlet Temporarily Paused — Bhojora',
+      'bn-IN': 'পরিচালন বিজ্ঞপ্তি: আউটলেট সাময়িকভাবে স্থগিত — ভোজোরা',
     },
     body: {
       'en-IN':
-        'Operational alert: {outletName} has been temporarily suspended due to hygiene review standards.',
+        'Operational alert: {outletName} has been temporarily paused pending operational or compliance review.',
       'bn-IN':
-        'জরুরি নোটিশ: স্বাস্থ্যবিধি মূল্যায়নের কারণে {outletName}-এর কার্যক্রম সাময়িকভাবে স্থগিত করা হয়েছে।',
+        'জরুরি নোটিশ: পরিচালন বা কমপ্লায়েন্স পর্যালোচনার কারণে {outletName}-এর কার্যক্রম সাময়িকভাবে স্থগিত করা হয়েছে।',
     },
   },
   DELIVERY_JOB_OFFER: {
@@ -240,7 +228,6 @@ export const dispatchNotificationSchema = z.object({
     'ORDER_DELIVERED',
     'ORDER_CANCELLED',
     'REFUND_CREDITED',
-    'INSPECTION_COMPLETED',
     'OUTLET_SUSPENDED',
     'DELIVERY_JOB_OFFER',
     'PROMOTIONAL_OFFER',
