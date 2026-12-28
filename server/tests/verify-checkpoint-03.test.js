@@ -165,9 +165,9 @@ assert.ok(
 );
 assert.ok(
   customerWebText.includes('<dialog') &&
-    customerWebText.includes('id="trustModal"') &&
+    customerWebText.includes('id="restaurantProfileModal"') &&
     customerWebText.includes('.showModal()'),
-  'Trust profile modal must use accessible native <dialog> + showModal()',
+  'Restaurant profile modal must use accessible native <dialog> + showModal()',
 );
 for (const appName of ['customer-web', 'restaurant-web', 'admin-web']) {
   const pkgPath = path.join(ROOT_DIR, 'client', appName, 'package.json');

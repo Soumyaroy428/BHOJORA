@@ -46,7 +46,7 @@ import {
 import { OutletMenuDialog } from './components/OutletMenuDialog';
 import { PillarsSection } from './components/PillarsSection';
 import { PilotInfoDialog } from './components/PilotInfoDialog';
-import { TrustProfileDialog } from './components/TrustProfileDialog';
+import { RestaurantProfileDialog } from './components/RestaurantProfileDialog';
 import { KOLKATA_ZONE_OPTIONS, VERIFIED_KOLKATA_KITCHENS } from './data/kitchens';
 import {
   apiRequest,
@@ -287,7 +287,7 @@ export function App() {
   const [loadingLive, setLoadingLive] = useState(false);
   const [liveSourceNotice, setLiveSourceNotice] = useState<string | null>(null);
 
-  const [selectedTrustKitchen, setSelectedTrustKitchen] = useState<KitchenOutlet | null>(null);
+  const [selectedProfileKitchen, setSelectedProfileKitchen] = useState<KitchenOutlet | null>(null);
   const [selectedMenuKitchen, setSelectedMenuKitchen] = useState<KitchenOutlet | null>(null);
   const [pilotInfoOpen, setPilotInfoOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -1611,7 +1611,7 @@ export function App() {
     (order: OrderDto) => {
       const matched = resolveKitchenForOrder(order, liveResults, VERIFIED_KOLKATA_KITCHENS);
       setOrdersModalOpen(false);
-      setSelectedTrustKitchen(matched);
+      setSelectedProfileKitchen(matched);
     },
     [liveResults],
   );
@@ -1795,8 +1795,8 @@ export function App() {
   const handleCloseTopModal = useCallback(() => {
     if (selectedMenuKitchen) {
       setSelectedMenuKitchen(null);
-    } else if (selectedTrustKitchen) {
-      setSelectedTrustKitchen(null);
+    } else if (selectedProfileKitchen) {
+      setSelectedProfileKitchen(null);
     } else if (cartModalOpen) {
       setCartModalOpen(false);
     } else if (ordersModalOpen) {
@@ -1812,7 +1812,7 @@ export function App() {
     }
   }, [
     selectedMenuKitchen,
-    selectedTrustKitchen,
+    selectedProfileKitchen,
     cartModalOpen,
     ordersModalOpen,
     authModalOpen,
@@ -1824,7 +1824,7 @@ export function App() {
   useEffect(() => {
     const hasOpenModal = Boolean(
       selectedMenuKitchen ||
-      selectedTrustKitchen ||
+      selectedProfileKitchen ||
       cartModalOpen ||
       ordersModalOpen ||
       authModalOpen ||
@@ -1839,7 +1839,7 @@ export function App() {
     }));
   }, [
     selectedMenuKitchen,
-    selectedTrustKitchen,
+    selectedProfileKitchen,
     cartModalOpen,
     ordersModalOpen,
     authModalOpen,
@@ -2003,7 +2003,7 @@ export function App() {
               setOfflinePageLimit((prev) => prev + DEFAULT_OFFLINE_PAGE_SIZE);
             }
           }}
-          onOpenTrustProfile={(kitchen) => setSelectedTrustKitchen(kitchen)}
+          onOpenProfile={(kitchen) => setSelectedProfileKitchen(kitchen)}
           onOpenMenu={(kitchen) => setSelectedMenuKitchen(kitchen)}
         />
 
@@ -2027,10 +2027,10 @@ export function App() {
         <PillarsSection />
       </main>
 
-      <TrustProfileDialog
-        kitchen={selectedTrustKitchen}
+      <RestaurantProfileDialog
+        kitchen={selectedProfileKitchen}
         onOpenMenu={(kitchen) => setSelectedMenuKitchen(kitchen)}
-        onClose={() => setSelectedTrustKitchen(null)}
+        onClose={() => setSelectedProfileKitchen(null)}
       />
 
       <OutletMenuDialog
@@ -2043,7 +2043,7 @@ export function App() {
           setSelectedMenuKitchen(null);
           handleOpenCartModal();
         }}
-        onOpenProfile={(kitchen) => setSelectedTrustKitchen(kitchen)}
+        onOpenProfile={(kitchen) => setSelectedProfileKitchen(kitchen)}
         onClose={() => setSelectedMenuKitchen(null)}
       />
 

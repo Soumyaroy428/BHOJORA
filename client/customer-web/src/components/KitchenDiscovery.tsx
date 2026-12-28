@@ -43,7 +43,7 @@ interface KitchenDiscoveryProps {
   onChangeSortBy: (sort: DiscoverySortOption) => void;
   onChangeViewMode: (mode: 'list' | 'map') => void;
   onLoadMore: () => void;
-  onOpenTrustProfile: (kitchen: KitchenOutlet) => void;
+  onOpenProfile: (kitchen: KitchenOutlet) => void;
   onOpenMenu: (kitchen: KitchenOutlet) => void;
 }
 
@@ -82,7 +82,7 @@ export function KitchenDiscovery({
   onChangeSortBy,
   onChangeViewMode,
   onLoadMore,
-  onOpenTrustProfile,
+  onOpenProfile,
   onOpenMenu,
 }: KitchenDiscoveryProps) {
   const [checkLng, setCheckLng] = useState('88.4317');
@@ -624,7 +624,7 @@ export function KitchenDiscovery({
                   type="button"
                   className="btn btn-outline"
                   style={{ minHeight: '44px', padding: '8px 16px' }}
-                  onClick={() => onOpenTrustProfile(selectedMapKitchen)}
+                  onClick={() => onOpenProfile(selectedMapKitchen)}
                 >
                   Restaurant Profile &amp; Kitchen Pics
                 </button>
@@ -651,22 +651,11 @@ export function KitchenDiscovery({
               <div className="card-media" style={{ backgroundImage: `url('${kitchen.imageUrl}')` }}>
                 <button
                   type="button"
-                  className={kitchen.isVerified ? 'trust-pill' : 'trust-pill is-unverified'}
-                  aria-label={
-                    kitchen.isVerified && kitchen.score !== null
-                      ? `View ${kitchen.fullName} trust safety report, verified score ${kitchen.score} out of 100`
-                      : `View ${kitchen.fullName} verification status report, not yet inspected by Bhojora`
-                  }
-                  onClick={() => onOpenTrustProfile(kitchen)}
+                  className={kitchen.isOpenNow ? 'trust-pill' : 'trust-pill is-unverified'}
+                  aria-label={`View ${kitchen.fullName} profile, photos and reviews`}
+                  onClick={() => onOpenProfile(kitchen)}
                 >
-                  <svg aria-hidden="true" viewBox="0 0 24 24">
-                    <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z" />
-                  </svg>
-                  <span>
-                    {kitchen.isVerified && kitchen.score !== null
-                      ? `VERIFIED • ${kitchen.score}/100`
-                      : 'NOT INSPECTED'}
-                  </span>
+                  <span>{kitchen.isOpenNow ? 'OPEN NOW' : 'CLOSED'}</span>
                 </button>
               </div>
               <div className="card-body">
@@ -682,11 +671,7 @@ export function KitchenDiscovery({
                     {kitchen.locality} • {kitchen.etaMinutes} • From{' '}
                     {formatInrFromPaise(kitchen.minPricePaise)}
                   </span>
-                  <span className="audit-status">
-                    {kitchen.isVerified
-                      ? `🛡️ Audited ${kitchen.auditedMonth}`
-                      : '⏳ FSSAI On File · Physical Audit Pending'}
-                  </span>
+                  <span className="audit-status">FSSAI Lic. {kitchen.fssai}</span>
                 </div>
                 <div className="card-actions-row">
                   <button
@@ -699,9 +684,9 @@ export function KitchenDiscovery({
                   <button
                     type="button"
                     className="btn btn-outline card-profile-btn"
-                    onClick={() => onOpenTrustProfile(kitchen)}
+                    onClick={() => onOpenProfile(kitchen)}
                   >
-                    Kitchen Profile
+                    Restaurant Profile
                   </button>
                   <button
                     type="button"
