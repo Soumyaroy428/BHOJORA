@@ -47,19 +47,8 @@ import { evaluateCancellationEligibility, OrderService } from './modules/orders/
 import { InMemoryOrderStore, MongooseOrderStore } from './modules/orders/orders.store';
 import { DeliveryService } from './modules/delivery/delivery.service';
 import { InMemoryDeliveryStore, MongooseDeliveryStore } from './modules/delivery/delivery.store';
-import { InspectorService } from './modules/inspector/inspector.service';
-import {
-  InMemoryInspectorStore,
-  MongooseInspectorStore,
-} from './modules/inspector/inspector.store';
-import { InspectionService } from './modules/inspection/inspection.service';
-import {
-  InMemoryInspectionStore,
-  MongooseInspectionStore,
-} from './modules/inspection/inspection.store';
 import { SupportService } from './modules/support/support.service';
 import { InMemorySupportStore, MongooseSupportStore } from './modules/support/support.store';
-import { SafetyService } from './modules/safety/safety.service';
 import {
   DELIVERY_DOCUMENT_TYPES_RUNTIME,
   DELIVERY_PARTNER_STATUSES_RUNTIME,
@@ -124,12 +113,6 @@ export {
   DeliveryService,
   MongooseDeliveryStore,
   InMemoryDeliveryStore,
-  InspectorService,
-  MongooseInspectorStore,
-  InMemoryInspectorStore,
-  InspectionService,
-  MongooseInspectionStore,
-  InMemoryInspectionStore,
   SupportService,
   MongooseSupportStore,
   InMemorySupportStore,
@@ -292,32 +275,11 @@ async function startServer(): Promise<void> {
     );
   });
 
-  const inspectorStore = new MongooseInspectorStore(mongoConnection);
-  const inspectorService = new InspectorService({
-    inspectorStore,
-    identityStore,
-    rbacStore,
-  });
-
-  const inspectionStore = new MongooseInspectionStore(mongoConnection);
-  const inspectionService = new InspectionService({
-    inspectionStore,
-    inspectorService,
-  });
-
   const supportStore = new MongooseSupportStore(mongoConnection);
   const supportService = new SupportService({
     supportStore,
     orderStore,
     restaurantStore,
-  });
-
-  const safetyService = new SafetyService({
-    restaurantStore,
-    inspectionStore,
-    signingSecret: config.jwtAccessSecret,
-    hasActiveSafetyInvestigationFn: (outletId: string) =>
-      supportService.hasActiveSafetyInvestigation(outletId),
   });
 
   const app = createApp({
@@ -352,13 +314,8 @@ async function startServer(): Promise<void> {
       rbacStore,
       signingSecret: config.jwtAccessSecret,
     }),
-    inspectorStore,
-    inspectorService,
-    inspectionStore,
-    inspectionService,
     supportStore,
     supportService,
-    safetyService,
   });
 
   const server = http.createServer(app);

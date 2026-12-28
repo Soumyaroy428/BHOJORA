@@ -489,22 +489,14 @@ async function runCheckpoint31Verification() {
     console.log('   ✓ Delivery fleet KPIs, OTD rate & zone performance verified.');
 
     // ---------------------------------------------------------
-    // Check 7: Trust, Safety & Hygiene Audit KPIs
+    // Check 7: Retired Trust Analytics Endpoint Returns 404 (CP-02.05)
     // ---------------------------------------------------------
-    console.log('[Check 7] Admin querying trust, safety and hygiene metrics...');
+    console.log('[Check 7] Verifying /api/v1/analytics/trust is retired (404)...');
     const trustRes = await apiJson(baseUrl, '/api/v1/analytics/trust?timeframe=LAST_7_DAYS', {
       token: adminUser.token,
     });
-    assert.equal(trustRes.status, 200);
-    const trust = trustRes.json.data;
-    assert.equal(trust.verifiedCleanCount, 0);
-    assert.equal(trust.verifiedCleanPercentage, 0);
-    assert.equal(trust.averageHygieneScore, 0);
-    assert.equal(trust.criticalViolationsReported, 0);
-    assert.equal(trust.criticalViolationsSuspended, 0);
-    assert.equal(trust.hygieneComplaintsCount, 1);
-    assert.equal(trust.averageComplaintResolutionHours, 3.5);
-    console.log('   ✓ Trust, safety & hygiene metrics aggregated accurately.');
+    assert.equal(trustRes.status, 404);
+    console.log('   ✓ Retired Trust analytics route cleanly returns 404.');
 
     // ---------------------------------------------------------
     // Check 8: CSV Export with PII Minimization

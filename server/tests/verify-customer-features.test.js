@@ -14,13 +14,8 @@ const { IdentityService } = require('../dist/modules/identity/identity.service.j
 const { InMemoryRbacStore } = require('../dist/modules/rbac/rbac.store.js');
 const { InMemoryRestaurantStore } = require('../dist/modules/restaurant/restaurant.store.js');
 const { InMemoryOrderStore } = require('../dist/modules/orders/orders.store.js');
-const { InMemoryInspectorStore } = require('../dist/modules/inspector/inspector.store.js');
-const { InspectorService } = require('../dist/modules/inspector/inspector.service.js');
-const { InMemoryInspectionStore } = require('../dist/modules/inspection/inspection.store.js');
-const { InspectionService } = require('../dist/modules/inspection/inspection.service.js');
 const { InMemorySupportStore } = require('../dist/modules/support/support.store.js');
 const { SupportService } = require('../dist/modules/support/support.service.js');
-const { SafetyService } = require('../dist/modules/safety/safety.service.js');
 
 const REPO_ROOT = path.resolve(__dirname, '../..');
 const unitTestPath = path.join(REPO_ROOT, 'client/customer-web/tests/customerFeatures.test.mjs');
@@ -62,8 +57,6 @@ async function verifyLiveCustomerFeatureApis() {
   const rbacStore = new InMemoryRbacStore();
   const restaurantStore = new InMemoryRestaurantStore();
   const orderStore = new InMemoryOrderStore();
-  const inspectorStore = new InMemoryInspectorStore();
-  const inspectionStore = new InMemoryInspectionStore();
   const supportStore = new InMemorySupportStore();
 
   const identityService = new IdentityService({
@@ -73,22 +66,7 @@ async function verifyLiveCustomerFeatureApis() {
     otpAdapter,
     clock,
   });
-  const inspectorService = new InspectorService({ inspectorStore, identityService, rbacStore });
-  const inspectionService = new InspectionService({
-    inspectionStore,
-    inspectorStore,
-    restaurantStore,
-    rbacStore,
-    identityService,
-  });
   const supportService = new SupportService({ supportStore, orderStore, restaurantStore, clock });
-  const safetyService = new SafetyService({
-    inspectionStore,
-    restaurantStore,
-    inspectorStore,
-    supportStore,
-    clock,
-  });
 
   const app = createApp({
     config,
@@ -97,13 +75,8 @@ async function verifyLiveCustomerFeatureApis() {
     rbacStore,
     restaurantStore,
     orderStore,
-    inspectorStore,
-    inspectorService,
-    inspectionStore,
-    inspectionService,
     supportStore,
     supportService,
-    safetyService,
   });
 
   const server = http.createServer(app);

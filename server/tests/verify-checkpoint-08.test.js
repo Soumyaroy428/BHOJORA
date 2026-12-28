@@ -356,15 +356,7 @@ async function main() {
       403,
     );
 
-    // Privileged MFA enforcement & Separation of Duties & Self-Approval Prevention
-    const reviewerOne = await registerAndLoginWithRoles({
-      baseUrl,
-      identityStore,
-      name: 'Reviewer One',
-      email: 'reviewer1@bhojora.in',
-      phone: '+919830000107',
-      roles: ['INSPECTION_REVIEWER'],
-    });
+    // Privileged MFA enforcement & Separation of Duties
     const reviewerTwo = await registerAndLoginWithRoles({
       baseUrl,
       identityStore,
@@ -398,21 +390,18 @@ async function main() {
       roles: ['SUPER_ADMIN'],
     });
 
-    await rbacStore.upsertInspection({
-      inspectionId: 'insp_self_test',
-      outletId: 'outlet_arsalan_pc',
-      restaurantId: 'rest_arsalan',
-      authoredByUserId: reviewerOne.userId,
-      status: 'SUBMITTED',
-    });
-
-    // Privileged call WITHOUT MFA must fail with 403 MFA_REQUIRED
-    const blockedNoMfa = await apiJson(baseUrl, '/rbac/inspections/insp_self_test/approve', {
+    // Privileged Super Admin role grant WITHOUT MFA must fail with 403 MFA_REQUIRED
+    const blockedNoMfa = await apiJson(baseUrl, `/rbac/users/${custB.userId}/roles`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${reviewerTwo.accessToken}` },
+      headers: { Authorization: `Bearer ${superAdmin.accessToken}` },
+      body: { roles: ['OPS_ADMIN'], reason: 'Testing MFA step-up requirement before role grant' },
     });
     assert.equal(blockedNoMfa.status, 403);
     assert.equal(blockedNoMfa.json.error.details[0].code, 'MFA_REQUIRED');
+
+    // Retired inspection/safety/lab endpoints return 404 (CP-02.05)
+    assert.equal((await apiJson(baseUrl, '/inspections/assigned')).status, 404);
+    assert.equal((await apiJson(baseUrl, '/safety/outlets/out_arsalan_pc')).status, 404);
 
     // Verify wrong MFA code rejected + valid MFA code succeeds + replay rejected
     const r2Mfa = await performStepUpMfa(baseUrl, reviewerTwo.accessToken, testOtp);
@@ -445,34 +434,6 @@ async function main() {
     });
     assert.equal(refreshed.status, 200);
     assert.equal(refreshed.json.data.session.mfaVerified, true);
-    const r2VerifiedToken = refreshed.json.data.tokens.accessToken;
-
-    // Step-up MFA for reviewerOne -> self-approval STILL forbidden!
-    const r1Mfa = await performStepUpMfa(baseUrl, reviewerOne.accessToken, testOtp);
-    assert.equal(
-      (
-        await apiJson(baseUrl, '/auth/mfa/verify', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${reviewerOne.accessToken}` },
-          body: r1Mfa,
-        })
-      ).status,
-      200,
-    );
-    const selfApprove = await apiJson(baseUrl, '/rbac/inspections/insp_self_test/approve', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${reviewerOne.accessToken}` },
-    });
-    assert.equal(selfApprove.status, 403);
-    assert.equal(selfApprove.json.error.code, 'SELF_APPROVAL_PROHIBITED');
-
-    // Independent MFA-verified reviewerTwo succeeds
-    const validApprove = await apiJson(baseUrl, '/rbac/inspections/insp_self_test/approve', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${r2VerifiedToken}` },
-    });
-    assert.equal(validApprove.status, 200);
-    assert.equal(validApprove.json.data.status, 'APPROVED');
 
     // Separation of duties: Finance admin cannot mutate safety scores; Trust admin cannot alter payments
     for (const actor of [financeAdmin, trustAdmin, superAdmin]) {

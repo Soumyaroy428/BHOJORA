@@ -14,7 +14,6 @@ import { USER_ROLES, type IdentityStore, type UserRole } from '../identity/ident
 import {
   assertCustomerSelfOrSupport,
   assertDeliveryJobAccess,
-  assertInspectionApprovalAllowed,
   assertMfaSatisfiedForRole,
   canAccessOutletScope,
   getPermissionsForRole,
@@ -417,56 +416,7 @@ export function createRbacRouter(params: {
     }),
   );
 
-  router.post(
-    '/rbac/inspections/:inspectionId/approve',
-    requireAuth,
-    requirePerm('inspection:approve'),
-    wrapAsync(async (req, res) => {
-      const ctx = getRbacContext(res);
-      const inspectionId = paramString(req.params['inspectionId']);
-      const requestId = getRequestIdFromResponse(res);
-      const inspection = await rbacStore.getInspection(inspectionId);
-      if (!inspection) {
-        throw new AppError(404, 'NOT_FOUND', 'Inspection report not found');
-      }
-
-      try {
-        assertInspectionApprovalAllowed({
-          activeRole: ctx.activeRole,
-          actorUserId: ctx.userId,
-          authoredByUserId: inspection.authoredByUserId,
-        });
-      } catch (error) {
-        await rbacStore.appendAuditLog({
-          actorId: ctx.userId,
-          actorRole: ctx.activeRole,
-          action: 'inspection.approve',
-          resourceType: 'inspection',
-          resourceId: inspectionId,
-          outcome: 'DENIED',
-          reason: 'Reviewer self-approval prevented',
-          requestId,
-        });
-        throw error;
-      }
-
-      const now = new Date();
-      const approved = await rbacStore.approveInspection(inspectionId, ctx.userId, now);
-      await rbacStore.appendAuditLog({
-        actorId: ctx.userId,
-        actorRole: ctx.activeRole,
-        action: 'inspection.approve',
-        resourceType: 'inspection',
-        resourceId: inspectionId,
-        outcome: 'ALLOWED',
-        reason: 'Independent inspection review approved',
-        requestId,
-        now,
-      });
-
-      sendSuccess(res, 200, approved);
-    }),
-  );
+  // Inspection approval route retired under Gangasagar marketplace model (CP-02.05).
 
   router.get(
     '/rbac/admin/audit-logs',

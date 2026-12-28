@@ -52,13 +52,34 @@
     "schemas": {
       "PaginationMeta": {
         "type": "object",
-        "required": ["hasMore", "limit"],
+        "required": [
+          "hasMore",
+          "limit"
+        ],
         "properties": {
-          "cursor": { "type": ["string", "null"] },
-          "nextCursor": { "type": ["string", "null"] },
-          "hasMore": { "type": "boolean" },
-          "limit": { "type": "integer", "minimum": 1 },
-          "totalCount": { "type": "integer", "minimum": 0 }
+          "cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "totalCount": {
+            "type": "integer",
+            "minimum": 0
+          }
         }
       },
       "ErrorCode": {
@@ -81,26 +102,55 @@
       },
       "ErrorResponse": {
         "type": "object",
-        "required": ["success", "error", "requestId", "timestamp"],
+        "required": [
+          "success",
+          "error",
+          "requestId",
+          "timestamp"
+        ],
         "properties": {
-          "success": { "type": "boolean", "const": false },
-          "requestId": { "type": "string" },
-          "timestamp": { "type": "string", "format": "date-time" },
+          "success": {
+            "type": "boolean",
+            "const": false
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
           "error": {
             "type": "object",
-            "required": ["code", "message"],
+            "required": [
+              "code",
+              "message"
+            ],
             "properties": {
-              "code": { "$ref": "#/components/schemas/ErrorCode" },
-              "message": { "type": "string", "example": "Invalid payload parameters" },
+              "code": {
+                "$ref": "#/components/schemas/ErrorCode"
+              },
+              "message": {
+                "type": "string",
+                "example": "Invalid payload parameters"
+              },
               "details": {
                 "type": "array",
                 "items": {
                   "type": "object",
-                  "required": ["issue"],
+                  "required": [
+                    "issue"
+                  ],
                   "properties": {
-                    "field": { "type": "string" },
-                    "issue": { "type": "string" },
-                    "code": { "type": "string" }
+                    "field": {
+                      "type": "string"
+                    },
+                    "issue": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
                   }
                 }
               }
@@ -126,15 +176,28 @@
       },
       "GeoPoint": {
         "type": "object",
-        "required": ["type", "coordinates"],
+        "required": [
+          "type",
+          "coordinates"
+        ],
         "properties": {
-          "type": { "type": "string", "enum": ["Point"] },
+          "type": {
+            "type": "string",
+            "enum": [
+              "Point"
+            ]
+          },
           "coordinates": {
             "type": "array",
-            "items": { "type": "number" },
+            "items": {
+              "type": "number"
+            },
             "minItems": 2,
             "maxItems": 2,
-            "example": [88.437, 22.58]
+            "example": [
+              88.437,
+              22.58
+            ]
           }
         }
       }
@@ -145,9 +208,13 @@
       "get": {
         "summary": "API Liveness Health Check",
         "security": [],
-        "tags": ["System"],
+        "tags": [
+          "System"
+        ],
         "responses": {
-          "200": { "description": "API service process liveness status." }
+          "200": {
+            "description": "API service process liveness status."
+          }
         }
       }
     },
@@ -155,10 +222,16 @@
       "get": {
         "summary": "API Readiness Probe",
         "security": [],
-        "tags": ["System"],
+        "tags": [
+          "System"
+        ],
         "responses": {
-          "200": { "description": "API service is ready to accept traffic." },
-          "503": { "description": "API service or dependency readiness probe failed or shutting down." }
+          "200": {
+            "description": "API service is ready to accept traffic."
+          },
+          "503": {
+            "description": "API service or dependency readiness probe failed or shutting down."
+          }
         }
       }
     },
@@ -166,10 +239,16 @@
       "post": {
         "summary": "Send 6-digit SMS OTP",
         "security": [],
-        "tags": ["Identity"],
+        "tags": [
+          "Identity"
+        ],
         "responses": {
-          "200": { "description": "OTP sent successfully" },
-          "429": { "description": "Rate limit exceeded" }
+          "200": {
+            "description": "OTP sent successfully"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
         }
       }
     },
@@ -177,10 +256,16 @@
       "post": {
         "summary": "Verify OTP and issue tokens",
         "security": [],
-        "tags": ["Identity"],
+        "tags": [
+          "Identity"
+        ],
         "responses": {
-          "200": { "description": "Authenticated session issued" },
-          "401": { "description": "Invalid or expired OTP" }
+          "200": {
+            "description": "Authenticated session issued"
+          },
+          "401": {
+            "description": "Invalid or expired OTP"
+          }
         }
       }
     },
@@ -188,60 +273,109 @@
       "post": {
         "summary": "Register user account",
         "security": [],
-        "tags": ["Identity"],
-        "responses": { "201": { "description": "Account created" } }
+        "tags": [
+          "Identity"
+        ],
+        "responses": {
+          "201": {
+            "description": "Account created"
+          }
+        }
       }
     },
     "/auth/login": {
       "post": {
         "summary": "Password-based authentication",
         "security": [],
-        "tags": ["Identity"],
-        "responses": { "200": { "description": "Tokens issued" } }
+        "tags": [
+          "Identity"
+        ],
+        "responses": {
+          "200": {
+            "description": "Tokens issued"
+          }
+        }
       }
     },
     "/auth/refresh": {
       "post": {
         "summary": "Rotate refresh token and revoke session family on replay detection",
         "security": [],
-        "tags": ["Identity"],
+        "tags": [
+          "Identity"
+        ],
         "responses": {
-          "200": { "description": "New token pair issued" },
-          "401": { "description": "Expired, invalid, or replayed refresh token" }
+          "200": {
+            "description": "New token pair issued"
+          },
+          "401": {
+            "description": "Expired, invalid, or replayed refresh token"
+          }
         }
       }
     },
     "/auth/logout": {
       "post": {
         "summary": "Revoke current authenticated session and clear auth cookies",
-        "tags": ["Identity"],
-        "responses": { "200": { "description": "Current session revoked" } }
+        "tags": [
+          "Identity"
+        ],
+        "responses": {
+          "200": {
+            "description": "Current session revoked"
+          }
+        }
       }
     },
     "/auth/logout-all": {
       "post": {
         "summary": "Revoke all active sessions for the current user",
-        "tags": ["Identity"],
-        "responses": { "200": { "description": "All active sessions revoked" } }
+        "tags": [
+          "Identity"
+        ],
+        "responses": {
+          "200": {
+            "description": "All active sessions revoked"
+          }
+        }
       }
     },
     "/auth/sessions": {
       "get": {
         "summary": "List active and recent sessions for the current user",
-        "tags": ["Identity"],
-        "responses": { "200": { "description": "Session list" } }
+        "tags": [
+          "Identity"
+        ],
+        "responses": {
+          "200": {
+            "description": "Session list"
+          }
+        }
       }
     },
     "/auth/sessions/{sessionId}": {
       "delete": {
         "summary": "Revoke a specific session belonging to the current user",
-        "tags": ["Identity"],
+        "tags": [
+          "Identity"
+        ],
         "parameters": [
-          { "name": "sessionId", "in": "path", "required": true, "schema": { "type": "string" } }
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Session revoked" },
-          "404": { "description": "Session not found" }
+          "200": {
+            "description": "Session revoked"
+          },
+          "404": {
+            "description": "Session not found"
+          }
         }
       }
     },
@@ -249,77 +383,254 @@
       "post": {
         "summary": "Initiate account recovery with enumeration-safe response",
         "security": [],
-        "tags": ["Identity"],
-        "responses": { "200": { "description": "Recovery request accepted" } }
+        "tags": [
+          "Identity"
+        ],
+        "responses": {
+          "200": {
+            "description": "Recovery request accepted"
+          }
+        }
       }
     },
     "/auth/reset-password": {
       "post": {
         "summary": "Verify single-use recovery token, update password, and revoke all active sessions",
         "security": [],
-        "tags": ["Identity"],
+        "tags": [
+          "Identity"
+        ],
         "responses": {
-          "200": { "description": "Password reset and active sessions revoked" },
-          "401": { "description": "Expired, invalid, or replayed recovery token" }
+          "200": {
+            "description": "Password reset and active sessions revoked"
+          },
+          "401": {
+            "description": "Expired, invalid, or replayed recovery token"
+          }
         }
       }
     },
     "/users/me": {
       "get": {
         "summary": "Get current authenticated user profile",
-        "tags": ["Users"],
+        "tags": [
+          "Users"
+        ],
         "responses": {
-          "200": { "description": "User profile details" },
-          "401": { "description": "Authentication required or session revoked" }
+          "200": {
+            "description": "User profile details"
+          },
+          "401": {
+            "description": "Authentication required or session revoked"
+          }
         }
       },
       "patch": {
         "summary": "Update user language preference (en-IN / bn-IN) and profile details",
-        "tags": ["Users"],
+        "tags": [
+          "Users"
+        ],
         "responses": {
-          "200": { "description": "Profile updated" },
-          "401": { "description": "Authentication required or session revoked" }
+          "200": {
+            "description": "Profile updated"
+          },
+          "401": {
+            "description": "Authentication required or session revoked"
+          }
         }
       }
     },
     "/addresses": {
       "get": {
         "summary": "List saved Kolkata delivery addresses",
-        "tags": ["Users"],
-        "responses": { "200": { "description": "Array of saved addresses" } }
+        "tags": [
+          "Users"
+        ],
+        "responses": {
+          "200": {
+            "description": "Array of saved addresses"
+          }
+        }
       },
       "post": {
         "summary": "Save new Kolkata landmark address with GeoJSON Point",
-        "tags": ["Users"],
-        "responses": { "201": { "description": "Address saved" } }
+        "tags": [
+          "Users"
+        ],
+        "responses": {
+          "201": {
+            "description": "Address saved"
+          }
+        }
       }
     },
     "/restaurants": {
       "get": {
         "summary": "Geospatial & filterable restaurant discovery with cursor pagination and truthful trust badges",
         "security": [],
-        "tags": ["Discovery"],
+        "tags": [
+          "Discovery"
+        ],
         "parameters": [
-          { "name": "q", "in": "query", "required": false, "schema": { "type": "string", "maxLength": 80 } },
-          { "name": "zoneId", "in": "query", "required": false, "schema": { "type": "string" } },
-          { "name": "lng", "in": "query", "required": false, "schema": { "type": "number" } },
-          { "name": "lat", "in": "query", "required": false, "schema": { "type": "number" } },
-          { "name": "openNow", "in": "query", "required": false, "schema": { "type": "boolean" } },
-          { "name": "verifiedOnly", "in": "query", "required": false, "schema": { "type": "boolean" } },
-          { "name": "safetyStatus", "in": "query", "required": false, "schema": { "type": "string" } },
-          { "name": "minSafetyScore", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 0, "maximum": 100 } },
-          { "name": "dietary", "in": "query", "required": false, "schema": { "type": "string", "enum": ["PURE_VEG", "NON_VEG", "EGG"] } },
-          { "name": "excludeAllergens", "in": "query", "required": false, "schema": { "type": "string" } },
-          { "name": "maxPricePaise", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 0 } },
-          { "name": "maxEtaMinutes", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 5, "maximum": 120 } },
-          { "name": "maxDistanceMeters", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 500, "maximum": 25000 } },
-          { "name": "sort", "in": "query", "required": false, "schema": { "type": "string", "enum": ["relevance", "distance", "eta", "price_asc", "price_desc", "safety_score"] } },
-          { "name": "cursor", "in": "query", "required": false, "schema": { "type": "string" } },
-          { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 1, "maximum": 25 } }
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "zoneId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lng",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "lat",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "openNow",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "verifiedOnly",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "safetyStatus",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "minSafetyScore",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "dietary",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PURE_VEG",
+                "NON_VEG",
+                "EGG"
+              ]
+            }
+          },
+          {
+            "name": "excludeAllergens",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "maxPricePaise",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "maxEtaMinutes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 120
+            }
+          },
+          {
+            "name": "maxDistanceMeters",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 500,
+              "maximum": 25000
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "relevance",
+                "distance",
+                "eta",
+                "price_asc",
+                "price_desc",
+                "safety_score"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 25
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Cursor-paginated serviceable restaurant list with non-misleading trustBadge" },
-          "429": { "description": "Public discovery rate limit exceeded (RATE_LIMITED)" }
+          "200": {
+            "description": "Cursor-paginated serviceable restaurant list with non-misleading trustBadge"
+          },
+          "429": {
+            "description": "Public discovery rate limit exceeded (RATE_LIMITED)"
+          }
         }
       }
     },
@@ -327,29 +638,172 @@
       "get": {
         "summary": "Unified restaurant, cuisine, dish & allergen-aware search with cursor pagination and anti-sponsored ranking disclosure",
         "security": [],
-        "tags": ["Discovery"],
+        "tags": [
+          "Discovery"
+        ],
         "parameters": [
-          { "name": "q", "in": "query", "required": false, "schema": { "type": "string", "maxLength": 80 } },
-          { "name": "zoneId", "in": "query", "required": false, "schema": { "type": "string" } },
-          { "name": "lng", "in": "query", "required": false, "schema": { "type": "number" } },
-          { "name": "lat", "in": "query", "required": false, "schema": { "type": "number" } },
-          { "name": "openNow", "in": "query", "required": false, "schema": { "type": "boolean" } },
-          { "name": "verifiedOnly", "in": "query", "required": false, "schema": { "type": "boolean" } },
-          { "name": "safetyStatus", "in": "query", "required": false, "schema": { "type": "string" } },
-          { "name": "minSafetyScore", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 0, "maximum": 100 } },
-          { "name": "dietary", "in": "query", "required": false, "schema": { "type": "string", "enum": ["PURE_VEG", "NON_VEG", "EGG"] } },
-          { "name": "excludeAllergens", "in": "query", "required": false, "schema": { "type": "string" } },
-          { "name": "maxPricePaise", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 0 } },
-          { "name": "maxEtaMinutes", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 5, "maximum": 120 } },
-          { "name": "maxDistanceMeters", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 500, "maximum": 25000 } },
-          { "name": "sort", "in": "query", "required": false, "schema": { "type": "string", "enum": ["relevance", "distance", "eta", "price_asc", "price_desc", "safety_score"] } },
-          { "name": "cursor", "in": "query", "required": false, "schema": { "type": "string" } },
-          { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 1, "maximum": 25 } }
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "zoneId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lng",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "lat",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "openNow",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "verifiedOnly",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "safetyStatus",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "minSafetyScore",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "dietary",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PURE_VEG",
+                "NON_VEG",
+                "EGG"
+              ]
+            }
+          },
+          {
+            "name": "excludeAllergens",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "maxPricePaise",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "maxEtaMinutes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 120
+            }
+          },
+          {
+            "name": "maxDistanceMeters",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 500,
+              "maximum": 25000
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "relevance",
+                "distance",
+                "eta",
+                "price_asc",
+                "price_desc",
+                "safety_score"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 25
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Matching outlets, dish matches, rankingDisclosure, and PaginationMeta" },
-          "400": { "description": "Invalid query bounds, coordinates, or pagination cursor" },
-          "429": { "description": "Public search rate limit exceeded (RATE_LIMITED)" }
+          "200": {
+            "description": "Matching outlets, dish matches, rankingDisclosure, and PaginationMeta"
+          },
+          "400": {
+            "description": "Invalid query bounds, coordinates, or pagination cursor"
+          },
+          "429": {
+            "description": "Public search rate limit exceeded (RATE_LIMITED)"
+          }
         }
       }
     },
@@ -357,13 +811,26 @@
       "get": {
         "summary": "List curated Kolkata cuisine, dietary & verified-trust discovery collections with live counts",
         "security": [],
-        "tags": ["Discovery"],
+        "tags": [
+          "Discovery"
+        ],
         "parameters": [
-          { "name": "zoneId", "in": "query", "required": false, "schema": { "type": "string" } }
+          {
+            "name": "zoneId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Curated discovery collections" },
-          "429": { "description": "Public discovery rate limit exceeded (RATE_LIMITED)" }
+          "200": {
+            "description": "Curated discovery collections"
+          },
+          "429": {
+            "description": "Public discovery rate limit exceeded (RATE_LIMITED)"
+          }
         }
       }
     },
@@ -371,907 +838,1972 @@
       "get": {
         "summary": "List Kolkata GeoJSON Polygon serviceability corridors and fee policies",
         "security": [],
-        "tags": ["Discovery"],
-        "responses": { "200": { "description": "Delivery zone list" } }
+        "tags": [
+          "Discovery"
+        ],
+        "responses": {
+          "200": {
+            "description": "Delivery zone list"
+          }
+        }
       }
     },
     "/serviceability": {
       "get": {
         "summary": "Server-computed point-in-polygon and Haversine radius check for [lng, lat]",
         "security": [],
-        "tags": ["Discovery"],
-        "parameters": [
-          { "name": "lng", "in": "query", "required": true, "schema": { "type": "number" } },
-          { "name": "lat", "in": "query", "required": true, "schema": { "type": "number" } },
-          { "name": "outletId", "in": "query", "required": false, "schema": { "type": "string" } }
+        "tags": [
+          "Discovery"
         ],
-        "responses": { "200": { "description": "Authoritative serviceability and IST open status" } }
+        "parameters": [
+          {
+            "name": "lng",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "outletId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authoritative serviceability and IST open status"
+          }
+        }
       }
     },
     "/serviceability/check": {
       "post": {
         "summary": "Server-computed serviceability evaluation from GeoJSON Point payload",
         "security": [],
-        "tags": ["Discovery"],
-        "responses": { "200": { "description": "Authoritative serviceability result" } }
+        "tags": [
+          "Discovery"
+        ],
+        "responses": {
+          "200": {
+            "description": "Authoritative serviceability result"
+          }
+        }
       }
     },
     "/outlets/{outletId}": {
       "get": {
         "summary": "Public-safe outlet detail with map pin, radius, Asia/Kolkata live status & FSSAI notice",
         "security": [],
-        "tags": ["Discovery"],
-        "parameters": [{ "name": "outletId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Public outlet operational detail" } }
+        "tags": [
+          "Discovery"
+        ],
+        "parameters": [
+          {
+            "name": "outletId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Public outlet operational detail"
+          }
+        }
       }
     },
     "/restaurant/outlets": {
       "get": {
         "summary": "List tenant-owned partner outlets with live Asia/Kolkata status",
-        "tags": ["Partner Operations"],
-        "responses": { "200": { "description": "Tenant outlet list" } }
+        "tags": [
+          "Partner Operations"
+        ],
+        "responses": {
+          "200": {
+            "description": "Tenant outlet list"
+          }
+        }
       },
       "post": {
         "summary": "Create additional branch outlet for an approved restaurant (initializes NOT_INSPECTED)",
-        "tags": ["Partner Operations"],
-        "responses": { "201": { "description": "Branch outlet created" } }
+        "tags": [
+          "Partner Operations"
+        ],
+        "responses": {
+          "201": {
+            "description": "Branch outlet created"
+          }
+        }
       }
     },
     "/restaurant/outlets/{outletId}": {
       "patch": {
         "summary": "Update tenant outlet GeoJSON [lng, lat] pin, radius, or pause status",
-        "tags": ["Partner Operations"],
-        "parameters": [{ "name": "outletId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Updated outlet operations" } }
+        "tags": [
+          "Partner Operations"
+        ],
+        "parameters": [
+          {
+            "name": "outletId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated outlet operations"
+          }
+        }
       }
     },
     "/restaurant/outlets/{outletId}/hours": {
       "put": {
         "summary": "Replace weekly Asia/Kolkata operating slots and special holiday closures",
-        "tags": ["Partner Operations"],
-        "parameters": [{ "name": "outletId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Updated operating schedule and IST status" } }
+        "tags": [
+          "Partner Operations"
+        ],
+        "parameters": [
+          {
+            "name": "outletId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated operating schedule and IST status"
+          }
+        }
       }
     },
     "/outlets/{id}/menu": {
       "get": {
         "summary": "Fetch outlet active catalog, items in paise, and declared allergens",
         "security": [],
-        "tags": ["Catalog"],
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Structured menu categories and items" } }
+        "tags": [
+          "Catalog"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured menu categories and items"
+          }
+        }
       }
     },
     "/restaurant/outlets/{outletId}/menu": {
       "get": {
         "summary": "Read partner outlet menu catalog and scoped catalog audit trail",
-        "tags": ["Catalog"],
-        "parameters": [{ "name": "outletId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Partner outlet catalog and audit log" } }
+        "tags": [
+          "Catalog"
+        ],
+        "parameters": [
+          {
+            "name": "outletId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Partner outlet catalog and audit log"
+          }
+        }
       }
     },
     "/restaurant/menu/categories": {
       "post": {
         "summary": "Create menu category on tenant-owned outlet (restaurant:menu:manage)",
-        "tags": ["Catalog"],
-        "responses": { "201": { "description": "Category created and audited" } }
+        "tags": [
+          "Catalog"
+        ],
+        "responses": {
+          "201": {
+            "description": "Category created and audited"
+          }
+        }
       }
     },
     "/restaurant/menu/categories/{categoryId}": {
       "patch": {
         "summary": "Update menu category name, order, or active status (audited)",
-        "tags": ["Catalog"],
-        "parameters": [{ "name": "categoryId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Category updated and audited" } }
+        "tags": [
+          "Catalog"
+        ],
+        "parameters": [
+          {
+            "name": "categoryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Category updated and audited"
+          }
+        }
       }
     },
     "/restaurant/menu/items": {
       "post": {
         "summary": "Create menu item with integer paise price, dietary badge, confirmed allergens, variants, and add-ons",
-        "tags": ["Catalog"],
-        "responses": { "201": { "description": "Menu item created and audited" } }
+        "tags": [
+          "Catalog"
+        ],
+        "responses": {
+          "201": {
+            "description": "Menu item created and audited"
+          }
+        }
       }
     },
     "/restaurant/menu/items/{itemId}": {
       "patch": {
         "summary": "Update menu item integer paise pricing, allergens, customizations, or availability (audited)",
-        "tags": ["Catalog"],
-        "parameters": [{ "name": "itemId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Menu item updated and audited" } }
+        "tags": [
+          "Catalog"
+        ],
+        "parameters": [
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Menu item updated and audited"
+          }
+        }
       }
     },
     "/restaurant/menu/items/{itemId}/availability": {
       "patch": {
         "summary": "Toggle menu item live kitchen stock and availability (audited)",
-        "tags": ["Catalog"],
-        "parameters": [{ "name": "itemId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Availability updated and audited" } }
-      }
-    },
-    "/safety/outlets/{id}": {
-      "get": {
-        "summary": "Fetch canonical public Bhojora Trust profile for an outlet",
-        "security": [],
-        "tags": ["Trust Profile"],
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Verified score, audit date, photo hashes, and FSSAI notice" } }
-      }
-    },
-    "/safety/outlets/{id}/history": {
-      "get": {
-        "summary": "Fetch immutable historical audit versions for an outlet",
-        "security": [],
-        "tags": ["Trust Profile"],
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Array of immutable historical inspection reports" } }
+        "tags": [
+          "Catalog"
+        ],
+        "parameters": [
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Availability updated and audited"
+          }
+        }
       }
     },
     "/cart": {
       "get": {
         "summary": "Get active single-outlet user cart (recomputed live against current catalog prices)",
-        "tags": ["Cart & Ordering"],
+        "tags": [
+          "Cart & Ordering"
+        ],
         "responses": {
-          "200": { "description": "Active customer cart with integer paise line totals and price-change flags" },
-          "401": { "description": "Authentication required" },
-          "403": { "description": "Permission order:own:read required" }
+          "200": {
+            "description": "Active customer cart with integer paise line totals and price-change flags"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission order:own:read required"
+          }
         }
       },
       "delete": {
         "summary": "Clear all items from the authenticated customer cart",
-        "tags": ["Cart & Ordering"],
+        "tags": [
+          "Cart & Ordering"
+        ],
         "responses": {
-          "200": { "description": "Empty cart returned" },
-          "401": { "description": "Authentication required" }
+          "200": {
+            "description": "Empty cart returned"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
         }
       }
     },
     "/cart/items": {
       "post": {
         "summary": "Add or increment menu item with authoritative variant/addon lookup and one-outlet enforcement",
-        "tags": ["Cart & Ordering"],
+        "tags": [
+          "Cart & Ordering"
+        ],
         "responses": {
-          "200": { "description": "Updated cart computed from authoritative server catalog prices" },
-          "400": { "description": "VALIDATION_ERROR (invalid options, quantity, or prohibited client monetary fields)" },
-          "409": { "description": "SINGLE_OUTLET_CONFLICT (unless replaceOutlet=true) or CRITICAL_VIOLATION_SUSPENDED" }
+          "200": {
+            "description": "Updated cart computed from authoritative server catalog prices"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR (invalid options, quantity, or prohibited client monetary fields)"
+          },
+          "409": {
+            "description": "SINGLE_OUTLET_CONFLICT (unless replaceOutlet=true) or CRITICAL_VIOLATION_SUSPENDED"
+          }
         }
       }
     },
     "/cart/items/{cartItemId}": {
       "patch": {
         "summary": "Update item quantity (0 deletes line) or customization choices",
-        "tags": ["Cart & Ordering"],
-        "parameters": [{ "name": "cartItemId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "tags": [
+          "Cart & Ordering"
+        ],
+        "parameters": [
+          {
+            "name": "cartItemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
-          "200": { "description": "Updated cart" },
-          "400": { "description": "VALIDATION_ERROR including prohibited client monetary fields" },
-          "404": { "description": "Cart line item not found" }
+          "200": {
+            "description": "Updated cart"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR including prohibited client monetary fields"
+          },
+          "404": {
+            "description": "Cart line item not found"
+          }
         }
       },
       "delete": {
         "summary": "Remove a single line item from customer cart",
-        "tags": ["Cart & Ordering"],
-        "parameters": [{ "name": "cartItemId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "tags": [
+          "Cart & Ordering"
+        ],
+        "parameters": [
+          {
+            "name": "cartItemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
-          "200": { "description": "Updated cart after deletion" },
-          "404": { "description": "Cart line item not found" }
+          "200": {
+            "description": "Updated cart after deletion"
+          },
+          "404": {
+            "description": "Cart line item not found"
+          }
         }
       }
     },
     "/coupons/available": {
       "get": {
         "summary": "List active promotional coupons with transparent platform vs. restaurant funding split percentages",
-        "tags": ["Cart & Ordering"],
+        "tags": [
+          "Cart & Ordering"
+        ],
         "responses": {
-          "200": { "description": "Array of active public coupon summaries" }
+          "200": {
+            "description": "Array of active public coupon summaries"
+          }
         }
       }
     },
     "/checkout/quote": {
       "post": {
         "summary": "Generate HMAC-SHA256 signed server-authoritative pricing quote in integer paise (600s TTL)",
-        "tags": ["Cart & Ordering"],
+        "tags": [
+          "Cart & Ordering"
+        ],
         "responses": {
-          "200": { "description": "Signed quoteId valid for 600 seconds with delivery fee, packaging, GST (CGST+SGST), coupon funding split, untaxed tip, and price-drift detection" },
-          "400": { "description": "Empty cart, coupon rule failure, or prohibited client monetary fields" },
-          "403": { "description": "Address ownership or permission check failed" },
-          "409": { "description": "Outlet suspended or closed" }
+          "200": {
+            "description": "Signed quoteId valid for 600 seconds with delivery fee, packaging, GST (CGST+SGST), coupon funding split, untaxed tip, and price-drift detection"
+          },
+          "400": {
+            "description": "Empty cart, coupon rule failure, or prohibited client monetary fields"
+          },
+          "403": {
+            "description": "Address ownership or permission check failed"
+          },
+          "409": {
+            "description": "Outlet suspended or closed"
+          }
         }
       }
     },
     "/checkout/quotes/{quoteId}": {
       "get": {
         "summary": "Fetch an owned checkout quote with live expiration status",
-        "tags": ["Cart & Ordering"],
-        "parameters": [{ "name": "quoteId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "tags": [
+          "Cart & Ordering"
+        ],
+        "parameters": [
+          {
+            "name": "quoteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
-          "200": { "description": "Owned quote details" },
-          "403": { "description": "Cross-customer access forbidden" },
-          "404": { "description": "Quote not found" }
+          "200": {
+            "description": "Owned quote details"
+          },
+          "403": {
+            "description": "Cross-customer access forbidden"
+          },
+          "404": {
+            "description": "Quote not found"
+          }
         }
       }
     },
     "/checkout/quotes/{quoteId}/verify": {
       "post": {
         "summary": "Verify quote ownership, 600s TTL expiry, and HMAC-SHA256 integrity before order creation",
-        "tags": ["Cart & Ordering"],
-        "parameters": [{ "name": "quoteId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "tags": [
+          "Cart & Ordering"
+        ],
+        "parameters": [
+          {
+            "name": "quoteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
-          "200": { "description": "Quote integrity and remaining validity confirmed" },
-          "403": { "description": "Cross-customer access forbidden or HMAC integrity check failed" },
-          "409": { "description": "Quote expired after 600s or total mismatch" }
+          "200": {
+            "description": "Quote integrity and remaining validity confirmed"
+          },
+          "403": {
+            "description": "Cross-customer access forbidden or HMAC integrity check failed"
+          },
+          "409": {
+            "description": "Quote expired after 600s or total mismatch"
+          }
         }
       }
     },
     "/orders": {
       "post": {
         "summary": "Create order idempotently from authoritative signed quoteId (and optional verified paymentId)",
-        "tags": ["Cart & Ordering"],
-        "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
+        "tags": [
+          "Cart & Ordering"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
         "responses": {
-          "200": { "description": "Idempotent replay returning existing order" },
-          "201": { "description": "Order created atomically with immutable item & event snapshots" },
-          "400": { "description": "Validation error or prohibited client override field" },
-          "409": { "description": "Quote already ordered, expired, or idempotency payload conflict" }
+          "200": {
+            "description": "Idempotent replay returning existing order"
+          },
+          "201": {
+            "description": "Order created atomically with immutable item & event snapshots"
+          },
+          "400": {
+            "description": "Validation error or prohibited client override field"
+          },
+          "409": {
+            "description": "Quote already ordered, expired, or idempotency payload conflict"
+          }
         }
       },
       "get": {
         "summary": "List authenticated customer orders with cursor pagination",
-        "tags": ["Cart & Ordering"],
-        "responses": { "200": { "description": "Paginated user order history" } }
+        "tags": [
+          "Cart & Ordering"
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated user order history"
+          }
+        }
       }
     },
     "/orders/{id}": {
       "get": {
         "summary": "Fetch order details and append-only lifecycle events",
-        "tags": ["Cart & Ordering"],
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "tags": [
+          "Cart & Ordering"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
-          "200": { "description": "Order details and append-only order events" },
-          "403": { "description": "Cross-customer or cross-tenant access forbidden" },
-          "404": { "description": "Order not found" }
+          "200": {
+            "description": "Order details and append-only order events"
+          },
+          "403": {
+            "description": "Cross-customer or cross-tenant access forbidden"
+          },
+          "404": {
+            "description": "Order not found"
+          }
         }
       }
     },
     "/orders/{id}/cancel": {
       "post": {
         "summary": "Cancel order under state/role eligibility rules with atomic concurrency guard",
-        "tags": ["Cart & Ordering"],
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "tags": [
+          "Cart & Ordering"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
-          "200": { "description": "Order cancelled and refund status queued if paid" },
-          "403": { "description": "Actor lacks cancellation authority" },
-          "409": { "description": "Cancellation window closed (PREPARING+) or concurrent state conflict" }
+          "200": {
+            "description": "Order cancelled and refund status queued if paid"
+          },
+          "403": {
+            "description": "Actor lacks cancellation authority"
+          },
+          "409": {
+            "description": "Cancellation window closed (PREPARING+) or concurrent state conflict"
+          }
         }
       }
     },
     "/orders/{id}/status": {
       "patch": {
         "summary": "Transition order lifecycle state along valid directed state machine edges",
-        "tags": ["Cart & Ordering"],
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "tags": [
+          "Cart & Ordering"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
-          "200": { "description": "Order transitioned and append-only + outbox events written" },
-          "403": { "description": "Actor lacks role/outlet permission for transition" },
-          "409": { "description": "Invalid/terminal state transition or concurrent modification conflict" }
+          "200": {
+            "description": "Order transitioned and append-only + outbox events written"
+          },
+          "403": {
+            "description": "Actor lacks role/outlet permission for transition"
+          },
+          "409": {
+            "description": "Invalid/terminal state transition or concurrent modification conflict"
+          }
         }
       }
     },
     "/orders/{id}/tracking": {
       "get": {
         "summary": "Get real-time order state stepper, cancellation eligibility, delivery OTP, and event timeline",
-        "tags": ["Cart & Ordering"],
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "tags": [
+          "Cart & Ordering"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
-          "200": { "description": "Order live timeline and delivery tracking metadata" },
-          "403": { "description": "Cross-customer or cross-tenant access forbidden" }
+          "200": {
+            "description": "Order live timeline and delivery tracking metadata"
+          },
+          "403": {
+            "description": "Cross-customer or cross-tenant access forbidden"
+          }
         }
       }
     },
     "/restaurant/orders": {
       "get": {
-        "summary": "List orders belonging to an outlet authorized for the partner user",
-        "tags": ["Cart & Ordering"],
-        "parameters": [
-          { "name": "outletId", "in": "query", "required": true, "schema": { "type": "string" } },
-          { "name": "status", "in": "query", "required": false, "schema": { "type": "string" } }
+        "summary": "Fetch live kitchen prep queue for authenticated outlet staff",
+        "tags": [
+          "Restaurant Operations"
         ],
         "responses": {
-          "200": { "description": "Outlet order queue" },
-          "403": { "description": "Cross-outlet access forbidden" }
+          "200": {
+            "description": "Active incoming, preparing, and ready orders"
+          }
         }
       }
     },
     "/restaurant/orders/{id}/status": {
       "patch": {
-        "summary": "Advance outlet order through kitchen states (PREPARING, READY_FOR_PICKUP)",
-        "tags": ["Cart & Ordering"],
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "summary": "Transition order prep status (ACCEPT / REJECT / READY)",
+        "tags": [
+          "Restaurant Operations"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
-          "200": { "description": "Kitchen order status updated" },
-          "403": { "description": "Cross-outlet transition forbidden" },
-          "409": { "description": "Invalid transition or version lock conflict" }
+          "200": {
+            "description": "Order state transitioned"
+          }
         }
       }
     },
     "/restaurant/orders/{id}/prep-time": {
       "patch": {
         "summary": "Update order kitchen prep buffer during preparation",
-        "tags": ["Cart & Ordering"],
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "tags": [
+          "Cart & Ordering"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
-          "200": { "description": "Prep time and delivery estimate updated" },
-          "403": { "description": "Cross-outlet prep update forbidden" },
-          "409": { "description": "Order not in PREPARING or CONFIRMED state" }
+          "200": {
+            "description": "Prep time and delivery estimate updated"
+          },
+          "403": {
+            "description": "Cross-outlet prep update forbidden"
+          },
+          "409": {
+            "description": "Order not in PREPARING or CONFIRMED state"
+          }
         }
       }
     },
     "/restaurant/orders/{id}/reject": {
       "post": {
         "summary": "Reject incoming order due to kitchen capacity or stock exhaustion (triggers customer refund)",
-        "tags": ["Cart & Ordering"],
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "tags": [
+          "Cart & Ordering"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
-          "200": { "description": "Order cancelled and full refund queued" },
-          "403": { "description": "Cross-outlet rejection forbidden" },
-          "409": { "description": "Order not in cancellable kitchen state" }
+          "200": {
+            "description": "Order cancelled and full refund queued"
+          },
+          "403": {
+            "description": "Cross-outlet rejection forbidden"
+          },
+          "409": {
+            "description": "Order not in cancellable kitchen state"
+          }
         }
       }
     },
     "/payments/create": {
       "post": {
         "summary": "Initialize sandbox payment attempt from server-verified signed quote (zero raw card data)",
-        "tags": ["Payments"],
-        "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
+        "tags": [
+          "Payments"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
         "responses": {
-          "200": { "description": "Idempotent replay returning existing payment attempt" },
-          "201": { "description": "Sandbox gateway session and payment attempt created" },
-          "400": { "description": "Validation error or prohibited raw card/override field" },
-          "409": { "description": "Idempotency key payload conflict or expired/captured quote" }
+          "200": {
+            "description": "Idempotent replay returning existing payment attempt"
+          },
+          "201": {
+            "description": "Sandbox gateway session and payment attempt created"
+          },
+          "400": {
+            "description": "Validation error or prohibited raw card/override field"
+          },
+          "409": {
+            "description": "Idempotency key payload conflict or expired/captured quote"
+          }
         }
       }
     },
     "/payments": {
       "get": {
         "summary": "List authenticated customer payment attempts (masked/tokenized references only)",
-        "tags": ["Payments"],
+        "tags": [
+          "Payments"
+        ],
         "responses": {
-          "200": { "description": "Customer payment attempt list" },
-          "401": { "description": "Authentication required" }
+          "200": {
+            "description": "Customer payment attempt list"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
         }
       }
     },
     "/payments/{paymentId}": {
       "get": {
         "summary": "Get payment attempt detail and append-only event timeline",
-        "tags": ["Payments"],
-        "parameters": [{ "name": "paymentId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "tags": [
+          "Payments"
+        ],
+        "parameters": [
+          {
+            "name": "paymentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
-          "200": { "description": "Payment attempt and append-only event log" },
-          "403": { "description": "Forbidden cross-customer IDOR attempt" },
-          "404": { "description": "Payment not found" }
+          "200": {
+            "description": "Payment attempt and append-only event log"
+          },
+          "403": {
+            "description": "Forbidden cross-customer IDOR attempt"
+          },
+          "404": {
+            "description": "Payment not found"
+          }
         }
       }
     },
     "/payments/verify": {
       "post": {
         "summary": "Verify pending payment against gateway sandbox adapter (never trusts browser redirect alone)",
-        "tags": ["Payments"],
+        "tags": [
+          "Payments"
+        ],
         "responses": {
-          "200": { "description": "Synchronized payment status from gateway adapter" },
-          "403": { "description": "Forbidden cross-customer verification attempt" }
+          "200": {
+            "description": "Synchronized payment status from gateway adapter"
+          },
+          "403": {
+            "description": "Forbidden cross-customer verification attempt"
+          }
         }
       }
     },
     "/payments/{paymentId}/reconcile": {
       "post": {
         "summary": "Reconcile UNKNOWN or PENDING payment attempt against gateway sandbox status API",
-        "tags": ["Payments"],
-        "parameters": [{ "name": "paymentId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "tags": [
+          "Payments"
+        ],
+        "parameters": [
+          {
+            "name": "paymentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
-          "200": { "description": "Reconciliation result and updated event trail" },
-          "403": { "description": "Forbidden or missing MFA for finance admin" }
+          "200": {
+            "description": "Reconciliation result and updated event trail"
+          },
+          "403": {
+            "description": "Forbidden or missing MFA for finance admin"
+          }
         }
       }
     },
     "/admin/payments/reconciliations": {
       "get": {
         "summary": "List open UNKNOWN payments and reconciliation audit records (FINANCE_ADMIN MFA)",
-        "tags": ["Payments"],
+        "tags": [
+          "Payments"
+        ],
         "responses": {
-          "200": { "description": "Pending payments and reconciliation records" },
-          "403": { "description": "Forbidden or missing finance MFA verification" }
+          "200": {
+            "description": "Pending payments and reconciliation records"
+          },
+          "403": {
+            "description": "Forbidden or missing finance MFA verification"
+          }
         }
       }
     },
     "/webhooks/payments/{provider}": {
       "post": {
         "summary": "Idempotent payment webhook receiver with HMAC-SHA256, replay cutoff, event dedupe, and late-event handling",
-        "security": [{ "WebhookSignature": [] }],
-        "tags": ["Payments"],
+        "security": [
+          {
+            "WebhookSignature": []
+          }
+        ],
+        "tags": [
+          "Payments"
+        ],
         "parameters": [
-          { "name": "provider", "in": "path", "required": true, "schema": { "type": "string" } },
-          { "name": "X-Webhook-Timestamp", "in": "header", "required": true, "schema": { "type": "string" } }
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Webhook-Timestamp",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Event processed, late-reconciled, or deduplicated" },
-          "401": { "description": "Invalid cryptographic HMAC signature or stale replay timestamp" },
-          "409": { "description": "Amount mismatch against authorized payment attempt" }
+          "200": {
+            "description": "Event processed, late-reconciled, or deduplicated"
+          },
+          "401": {
+            "description": "Invalid cryptographic HMAC signature or stale replay timestamp"
+          },
+          "409": {
+            "description": "Amount mismatch against authorized payment attempt"
+          }
         }
       }
     },
     "/refunds": {
       "post": {
         "summary": "Initiate partial or full order refund",
-        "tags": ["Payments"],
-        "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
-        "responses": { "201": { "description": "Refund request queued" } }
-      }
-    },
-    "/restaurant/orders": {
-      "get": {
-        "summary": "Fetch live kitchen prep queue for authenticated outlet staff",
-        "tags": ["Restaurant Operations"],
-        "responses": { "200": { "description": "Active incoming, preparing, and ready orders" } }
-      }
-    },
-    "/restaurant/orders/{id}/status": {
-      "patch": {
-        "summary": "Transition order prep status (ACCEPT / REJECT / READY)",
-        "tags": ["Restaurant Operations"],
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Order state transitioned" } }
+        "tags": [
+          "Payments"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Refund request queued"
+          }
+        }
       }
     },
     "/delivery/jobs/available": {
       "get": {
         "summary": "List available delivery offers in rider zone",
-        "tags": ["Delivery Logistics"],
-        "responses": { "200": { "description": "List of active delivery offers" } }
+        "tags": [
+          "Delivery Logistics"
+        ],
+        "responses": {
+          "200": {
+            "description": "List of active delivery offers"
+          }
+        }
       }
     },
     "/delivery/jobs/{id}/accept": {
       "post": {
         "summary": "Lock delivery assignment to partner",
-        "tags": ["Delivery Logistics"],
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Job assigned" } }
+        "tags": [
+          "Delivery Logistics"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Job assigned"
+          }
+        }
       }
     },
     "/delivery/jobs/{id}/complete": {
       "post": {
         "summary": "Verify 4-digit customer Delivery OTP and complete job",
-        "tags": ["Delivery Logistics"],
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Delivery confirmed and rider credited" } }
-      }
-    },
-    "/inspections/assigned": {
-      "get": {
-        "summary": "Fetch assigned kitchen audit schedule for authorized inspector",
-        "tags": ["Independent Inspection"],
-        "responses": { "200": { "description": "List of upcoming inspections" } }
-      }
-    },
-    "/inspections/{id}/submit": {
-      "patch": {
-        "summary": "Submit tamper-evident audit checklist and evidence hashes for review",
-        "tags": ["Independent Inspection"],
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Submitted to independent reviewer queue" } }
-      }
-    },
-    "/inspections/{id}/approve": {
-      "post": {
-        "summary": "Approve inspection report (prohibited if reviewer == inspector)",
-        "tags": ["Independent Inspection"],
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "tags": [
+          "Delivery Logistics"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
-          "200": { "description": "Immutable safety version published" },
-          "403": { "description": "Self-approval violation prevented" }
+          "200": {
+            "description": "Delivery confirmed and rider credited"
+          }
         }
       }
     },
     "/safety/complaints": {
       "post": {
         "summary": "Submit customer food-safety complaint with evidence",
-        "tags": ["Support & Complaints"],
-        "responses": { "201": { "description": "Safety investigation ticket opened" } }
-      }
-    },
-    "/admin/inspections": {
-      "get": {
-        "summary": "Admin inspection governance queue",
-        "tags": ["Admin Governance"],
-        "responses": { "200": { "description": "Pending and audited inspections" } }
+        "tags": [
+          "Support & Complaints"
+        ],
+        "responses": {
+          "201": {
+            "description": "Safety investigation ticket opened"
+          }
+        }
       }
     },
     "/admin/zones": {
       "post": {
         "summary": "Upsert Kolkata GeoJSON Polygon serviceability zone (MFA-verified admin)",
-        "tags": ["Admin Governance"],
-        "responses": { "201": { "description": "Delivery zone saved" } }
+        "tags": [
+          "Admin Governance"
+        ],
+        "responses": {
+          "201": {
+            "description": "Delivery zone saved"
+          }
+        }
       }
     },
     "/admin/zones/{zoneCode}": {
       "patch": {
         "summary": "Update or toggle active state of a Kolkata delivery zone (MFA-verified admin)",
-        "tags": ["Admin Governance"],
-        "parameters": [{ "name": "zoneCode", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Delivery zone updated" } }
+        "tags": [
+          "Admin Governance"
+        ],
+        "parameters": [
+          {
+            "name": "zoneCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Delivery zone updated"
+          }
+        }
       }
     },
     "/admin/audit-logs": {
       "get": {
         "summary": "Query immutable platform administrative audit logs",
-        "tags": ["Admin Governance"],
-        "responses": { "200": { "description": "Paginated audit logs" } }
+        "tags": [
+          "Admin Governance"
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated audit logs"
+          }
+        }
       }
     },
     "/auth/mfa/send": {
       "post": {
         "summary": "Dispatch step-up 6-digit MFA challenge for active authenticated session",
-        "tags": ["Authentication"],
-        "responses": { "200": { "description": "MFA challenge metadata returned without OTP leak" } }
+        "tags": [
+          "Authentication"
+        ],
+        "responses": {
+          "200": {
+            "description": "MFA challenge metadata returned without OTP leak"
+          }
+        }
       }
     },
     "/auth/mfa/verify": {
       "post": {
         "summary": "Verify step-up MFA challenge and upgrade active session assurance",
-        "tags": ["Authentication"],
-        "responses": { "200": { "description": "Active session marked MFA verified" } }
+        "tags": [
+          "Authentication"
+        ],
+        "responses": {
+          "200": {
+            "description": "Active session marked MFA verified"
+          }
+        }
       }
     },
     "/rbac/me": {
       "get": {
         "summary": "Inspect active role, permissions, MFA assurance, and tenant memberships",
-        "tags": ["RBAC & Tenant Isolation"],
-        "responses": { "200": { "description": "Resolved RBAC security context" } }
+        "tags": [
+          "RBAC & Tenant Isolation"
+        ],
+        "responses": {
+          "200": {
+            "description": "Resolved RBAC security context"
+          }
+        }
       }
     },
     "/rbac/permissions": {
       "get": {
         "summary": "Retrieve canonical permission matrix and privileged MFA role list",
-        "tags": ["RBAC & Tenant Isolation"],
-        "responses": { "200": { "description": "Role-permission catalog" } }
+        "tags": [
+          "RBAC & Tenant Isolation"
+        ],
+        "responses": {
+          "200": {
+            "description": "Role-permission catalog"
+          }
+        }
       }
     },
     "/rbac/memberships": {
       "post": {
         "summary": "Assign tenant-scoped restaurant/outlet staff membership",
-        "tags": ["RBAC & Tenant Isolation"],
-        "responses": { "200": { "description": "Scoped membership persisted" } }
+        "tags": [
+          "RBAC & Tenant Isolation"
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped membership persisted"
+          }
+        }
       }
     },
     "/rbac/users/{userId}/roles": {
       "post": {
         "summary": "Assign platform roles (MFA-verified SUPER_ADMIN + audit reason required)",
-        "tags": ["RBAC & Tenant Isolation"],
-        "parameters": [{ "name": "userId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Roles updated and audited" } }
+        "tags": [
+          "RBAC & Tenant Isolation"
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Roles updated and audited"
+          }
+        }
       }
     },
     "/rbac/outlets/{outletId}/workspace": {
       "get": {
         "summary": "Access outlet-scoped partner workspace guarded by tenant isolation",
-        "tags": ["RBAC & Tenant Isolation"],
-        "parameters": [{ "name": "outletId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Outlet workspace summary" }, "403": { "description": "Cross-outlet access denied" } }
-      }
-    },
-    "/rbac/inspections/{inspectionId}/approve": {
-      "post": {
-        "summary": "Approve inspection (MFA-verified reviewer only; self-approval prohibited)",
-        "tags": ["RBAC & Tenant Isolation"],
-        "parameters": [{ "name": "inspectionId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Inspection approved" }, "403": { "description": "SELF_APPROVAL_PROHIBITED or MFA_REQUIRED" } }
+        "tags": [
+          "RBAC & Tenant Isolation"
+        ],
+        "parameters": [
+          {
+            "name": "outletId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Outlet workspace summary"
+          },
+          "403": {
+            "description": "Cross-outlet access denied"
+          }
+        }
       }
     },
     "/rbac/admin/audit-logs": {
       "get": {
         "summary": "Read append-only authorization and governance audit trail",
-        "tags": ["RBAC & Tenant Isolation"],
-        "responses": { "200": { "description": "Audit log entries" } }
+        "tags": [
+          "RBAC & Tenant Isolation"
+        ],
+        "responses": {
+          "200": {
+            "description": "Audit log entries"
+          }
+        }
       }
     },
     "/customer/profile": {
       "get": {
         "summary": "Get authenticated customer account profile, preferences, deletion state, and recent consents",
-        "tags": ["Customer Profile & Privacy"],
-        "responses": { "200": { "description": "Customer profile bundle" } }
+        "tags": [
+          "Customer Profile & Privacy"
+        ],
+        "responses": {
+          "200": {
+            "description": "Customer profile bundle"
+          }
+        }
       },
       "patch": {
         "summary": "Update authenticated customer profile, dietary preference, Kolkata zone, location state, and notifications",
-        "tags": ["Customer Profile & Privacy"],
-        "responses": { "200": { "description": "Updated customer profile bundle" } }
+        "tags": [
+          "Customer Profile & Privacy"
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated customer profile bundle"
+          }
+        }
       }
     },
     "/addresses/{addressId}": {
       "get": {
         "summary": "Get single saved delivery address owned by authenticated customer",
-        "tags": ["Customer Profile & Privacy"],
-        "parameters": [{ "name": "addressId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Saved address" }, "403": { "description": "Cross-customer access forbidden" } }
+        "tags": [
+          "Customer Profile & Privacy"
+        ],
+        "parameters": [
+          {
+            "name": "addressId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Saved address"
+          },
+          "403": {
+            "description": "Cross-customer access forbidden"
+          }
+        }
       },
       "patch": {
         "summary": "Update owned delivery address",
-        "tags": ["Customer Profile & Privacy"],
-        "parameters": [{ "name": "addressId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Updated address" }, "403": { "description": "Cross-customer access forbidden" } }
+        "tags": [
+          "Customer Profile & Privacy"
+        ],
+        "parameters": [
+          {
+            "name": "addressId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated address"
+          },
+          "403": {
+            "description": "Cross-customer access forbidden"
+          }
+        }
       },
       "delete": {
         "summary": "Delete owned delivery address",
-        "tags": ["Customer Profile & Privacy"],
-        "parameters": [{ "name": "addressId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Address deleted" }, "403": { "description": "Cross-customer access forbidden" } }
+        "tags": [
+          "Customer Profile & Privacy"
+        ],
+        "parameters": [
+          {
+            "name": "addressId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Address deleted"
+          },
+          "403": {
+            "description": "Cross-customer access forbidden"
+          }
+        }
       }
     },
     "/addresses/{addressId}/default": {
       "post": {
         "summary": "Mark an owned Kolkata address as default delivery destination",
-        "tags": ["Customer Profile & Privacy"],
-        "parameters": [{ "name": "addressId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Default address switched" } }
+        "tags": [
+          "Customer Profile & Privacy"
+        ],
+        "parameters": [
+          {
+            "name": "addressId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default address switched"
+          }
+        }
       }
     },
     "/customer/consents": {
       "get": {
         "summary": "List append-only consent grant and withdrawal records for authenticated customer",
-        "tags": ["Customer Profile & Privacy"],
-        "responses": { "200": { "description": "Consent history" } }
+        "tags": [
+          "Customer Profile & Privacy"
+        ],
+        "responses": {
+          "200": {
+            "description": "Consent history"
+          }
+        }
       },
       "post": {
         "summary": "Record explicit consent opt-in or withdrawal",
-        "tags": ["Customer Profile & Privacy"],
-        "responses": { "201": { "description": "Consent event appended" } }
+        "tags": [
+          "Customer Profile & Privacy"
+        ],
+        "responses": {
+          "201": {
+            "description": "Consent event appended"
+          }
+        }
       }
     },
     "/customer/privacy/export": {
       "get": {
         "summary": "Export authenticated customer profile, addresses, consents, and retention summary",
-        "tags": ["Customer Profile & Privacy"],
-        "responses": { "200": { "description": "Self-service customer data export JSON" } }
+        "tags": [
+          "Customer Profile & Privacy"
+        ],
+        "responses": {
+          "200": {
+            "description": "Self-service customer data export JSON"
+          }
+        }
       }
     },
     "/customer/account/deletion-request": {
       "post": {
         "summary": "Initiate self-service account deletion, revoke sessions, and start 30-day statutory hold",
-        "tags": ["Customer Profile & Privacy"],
-        "responses": { "200": { "description": "Account marked DELETION_REQUESTED and sessions revoked" } }
+        "tags": [
+          "Customer Profile & Privacy"
+        ],
+        "responses": {
+          "200": {
+            "description": "Account marked DELETION_REQUESTED and sessions revoked"
+          }
+        }
       }
     },
     "/restaurant/applications": {
       "get": {
         "summary": "List onboarding applications owned by the authenticated partner applicant",
-        "tags": ["Restaurant Onboarding"],
-        "responses": { "200": { "description": "Owner-scoped onboarding applications" } }
+        "tags": [
+          "Restaurant Onboarding"
+        ],
+        "responses": {
+          "200": {
+            "description": "Owner-scoped onboarding applications"
+          }
+        }
       },
       "post": {
         "summary": "Create a draft restaurant onboarding application with legal KYC, Kolkata outlet setup, and masked payout metadata",
-        "tags": ["Restaurant Onboarding"],
-        "responses": { "201": { "description": "Draft onboarding application created" } }
+        "tags": [
+          "Restaurant Onboarding"
+        ],
+        "responses": {
+          "201": {
+            "description": "Draft onboarding application created"
+          }
+        }
       }
     },
     "/restaurant/applications/{applicationId}": {
       "get": {
         "summary": "Get single onboarding application owned by the authenticated applicant",
-        "tags": ["Restaurant Onboarding"],
-        "parameters": [{ "name": "applicationId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Owner application details" }, "403": { "description": "Cross-applicant access denied" } }
+        "tags": [
+          "Restaurant Onboarding"
+        ],
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Owner application details"
+          },
+          "403": {
+            "description": "Cross-applicant access denied"
+          }
+        }
       },
       "patch": {
         "summary": "Update editable DRAFT or CHANGES_REQUESTED onboarding application",
-        "tags": ["Restaurant Onboarding"],
-        "parameters": [{ "name": "applicationId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Updated onboarding draft" }, "409": { "description": "Non-editable status" } }
+        "tags": [
+          "Restaurant Onboarding"
+        ],
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated onboarding draft"
+          },
+          "409": {
+            "description": "Non-editable status"
+          }
+        }
       }
     },
     "/restaurant/applications/{applicationId}/documents/upload-url": {
       "post": {
         "summary": "Issue single-use signed upload intent for PRIVATE_COMPLIANCE document",
-        "tags": ["Restaurant Onboarding"],
-        "parameters": [{ "name": "applicationId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Single-use upload token and private storageKey" } }
+        "tags": [
+          "Restaurant Onboarding"
+        ],
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Single-use upload token and private storageKey"
+          }
+        }
       }
     },
     "/restaurant/applications/{applicationId}/documents": {
       "post": {
         "summary": "Verify signed upload token and persist private compliance document metadata (isPublic: false)",
-        "tags": ["Restaurant Onboarding"],
-        "parameters": [{ "name": "applicationId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "201": { "description": "Private document metadata persisted" }, "409": { "description": "Upload token already consumed" } }
+        "tags": [
+          "Restaurant Onboarding"
+        ],
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Private document metadata persisted"
+          },
+          "409": {
+            "description": "Upload token already consumed"
+          }
+        }
       }
     },
     "/restaurant/applications/{applicationId}/submit": {
       "post": {
         "summary": "Validate mandatory private KYC documents and submit onboarding application for admin review",
-        "tags": ["Restaurant Onboarding"],
-        "parameters": [{ "name": "applicationId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Application moved to SUBMITTED" } }
+        "tags": [
+          "Restaurant Onboarding"
+        ],
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Application moved to SUBMITTED"
+          }
+        }
       }
     },
     "/restaurant/documents/{documentId}/access": {
       "get": {
         "summary": "Issue audited 120-second signed read URL for private compliance document (owner or MFA-verified admin only)",
-        "tags": ["Restaurant Onboarding"],
-        "parameters": [{ "name": "documentId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "No-store short-lived signed access grant" }, "403": { "description": "Unauthorized or MFA required" } }
+        "tags": [
+          "Restaurant Onboarding"
+        ],
+        "parameters": [
+          {
+            "name": "documentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No-store short-lived signed access grant"
+          },
+          "403": {
+            "description": "Unauthorized or MFA required"
+          }
+        }
       }
     },
     "/admin/restaurant-applications": {
       "get": {
         "summary": "List restaurant onboarding review queue (ops:outlet:manage + MFA verified)",
-        "tags": ["Administration"],
-        "responses": { "200": { "description": "Filtered onboarding review queue" }, "403": { "description": "MFA_REQUIRED or permission denied" } }
+        "tags": [
+          "Administration"
+        ],
+        "responses": {
+          "200": {
+            "description": "Filtered onboarding review queue"
+          },
+          "403": {
+            "description": "MFA_REQUIRED or permission denied"
+          }
+        }
       }
     },
     "/admin/restaurant-applications/{applicationId}": {
       "get": {
         "summary": "Inspect onboarding application with masked KYC and private compliance document list (MFA-verified admin)",
-        "tags": ["Administration"],
-        "parameters": [{ "name": "applicationId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Application review detail" } }
+        "tags": [
+          "Administration"
+        ],
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Application review detail"
+          }
+        }
       }
     },
     "/admin/restaurant-applications/{applicationId}/review": {
       "post": {
         "summary": "Record audited APPROVE/REQUEST_CHANGES/REJECT decision and statutory FSSAI status independently from platform inspection",
-        "tags": ["Restaurant Onboarding"],
-        "parameters": [{ "name": "applicationId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Audited decision recorded; platformInspectionStatus remains NOT_INSPECTED" }, "403": { "description": "SELF_REVIEW_PROHIBITED or MFA_REQUIRED" } }
+        "tags": [
+          "Restaurant Onboarding"
+        ],
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audited decision recorded; platformInspectionStatus remains NOT_INSPECTED"
+          },
+          "403": {
+            "description": "SELF_REVIEW_PROHIBITED or MFA_REQUIRED"
+          }
+        }
       }
     },
     "/delivery/applications": {
       "post": {
         "summary": "Create delivery partner onboarding application in DRAFT state",
-        "tags": ["Delivery Onboarding"],
-        "responses": { "201": { "description": "Delivery application created" }, "409": { "description": "Application already exists" } }
+        "tags": [
+          "Delivery Onboarding"
+        ],
+        "responses": {
+          "201": {
+            "description": "Delivery application created"
+          },
+          "409": {
+            "description": "Application already exists"
+          }
+        }
       }
     },
     "/delivery/profile/me": {
       "get": {
         "summary": "Get authenticated delivery partner profile with masked KYC details",
-        "tags": ["Delivery Onboarding"],
-        "responses": { "200": { "description": "Partner profile returned" }, "404": { "description": "Partner profile not found" } }
+        "tags": [
+          "Delivery Onboarding"
+        ],
+        "responses": {
+          "200": {
+            "description": "Partner profile returned"
+          },
+          "404": {
+            "description": "Partner profile not found"
+          }
+        }
       },
       "put": {
         "summary": "Update editable delivery profile, vehicle, and payout fields prior to submission",
-        "tags": ["Delivery Onboarding"],
-        "responses": { "200": { "description": "Partner profile updated" }, "409": { "description": "Cannot edit profile while under review" } }
+        "tags": [
+          "Delivery Onboarding"
+        ],
+        "responses": {
+          "200": {
+            "description": "Partner profile updated"
+          },
+          "409": {
+            "description": "Cannot edit profile while under review"
+          }
+        }
       }
     },
     "/delivery/profile/me/documents": {
       "post": {
         "summary": "Upload private KYC compliance document with masked number and HMAC-SHA256 digest",
-        "tags": ["Delivery Onboarding"],
-        "responses": { "200": { "description": "Document attached to vault" }, "409": { "description": "Cannot upload while under review" } }
+        "tags": [
+          "Delivery Onboarding"
+        ],
+        "responses": {
+          "200": {
+            "description": "Document attached to vault"
+          },
+          "409": {
+            "description": "Cannot upload while under review"
+          }
+        }
       }
     },
     "/delivery/profile/me/submit": {
       "post": {
         "summary": "Submit delivery partner application for ops compliance review",
-        "tags": ["Delivery Onboarding"],
-        "responses": { "200": { "description": "Application transitioned to UNDER_REVIEW" }, "400": { "description": "Mandatory documents or payout missing" } }
+        "tags": [
+          "Delivery Onboarding"
+        ],
+        "responses": {
+          "200": {
+            "description": "Application transitioned to UNDER_REVIEW"
+          },
+          "400": {
+            "description": "Mandatory documents or payout missing"
+          }
+        }
       }
     },
     "/delivery/profile/me/availability": {
       "patch": {
         "summary": "Update rider shift status (ONLINE/OFFLINE) and report GPS coordinates within Kolkata bounds",
-        "tags": ["Delivery Availability"],
-        "responses": { "200": { "description": "Availability updated" }, "409": { "description": "Partner must be APPROVED to accept shifts" } }
+        "tags": [
+          "Delivery Availability"
+        ],
+        "responses": {
+          "200": {
+            "description": "Availability updated"
+          },
+          "409": {
+            "description": "Partner must be APPROVED to accept shifts"
+          }
+        }
       }
     },
     "/delivery/admin/applications": {
       "get": {
         "summary": "List delivery partner application review queue (ops reviewer + MFA verified)",
-        "tags": ["Delivery Administration"],
-        "responses": { "200": { "description": "Delivery review queue" }, "403": { "description": "Privileged role or MFA required" } }
+        "tags": [
+          "Delivery Administration"
+        ],
+        "responses": {
+          "200": {
+            "description": "Delivery review queue"
+          },
+          "403": {
+            "description": "Privileged role or MFA required"
+          }
+        }
       }
     },
     "/delivery/admin/applications/{partnerId}": {
       "get": {
         "summary": "Inspect delivery partner application with masked documents and vehicle details",
-        "tags": ["Delivery Administration"],
-        "parameters": [{ "name": "partnerId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Partner application detail" }, "404": { "description": "Application not found" } }
+        "tags": [
+          "Delivery Administration"
+        ],
+        "parameters": [
+          {
+            "name": "partnerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Partner application detail"
+          },
+          "404": {
+            "description": "Application not found"
+          }
+        }
       }
     },
     "/delivery/admin/applications/{partnerId}/review": {
       "post": {
         "summary": "Approve or reject delivery partner application with self-review prohibition and role promotion",
-        "tags": ["Delivery Administration"],
-        "parameters": [{ "name": "partnerId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Application review decision recorded" }, "403": { "description": "SELF_REVIEW_PROHIBITED or MFA required" } }
+        "tags": [
+          "Delivery Administration"
+        ],
+        "parameters": [
+          {
+            "name": "partnerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Application review decision recorded"
+          },
+          "403": {
+            "description": "SELF_REVIEW_PROHIBITED or MFA required"
+          }
+        }
       }
     },
     "/delivery/jobs/inbox": {
       "get": {
         "summary": "Get authenticated delivery partner active dispatch offers and current assignment",
-        "tags": ["Delivery Dispatch"],
-        "responses": { "200": { "description": "Active offers and current assignment returned" } }
+        "tags": [
+          "Delivery Dispatch"
+        ],
+        "responses": {
+          "200": {
+            "description": "Active offers and current assignment returned"
+          }
+        }
       }
     },
     "/delivery/jobs/{offerId}/accept": {
       "post": {
         "summary": "Concurrency-safe delivery job offer acceptance by offered partner",
-        "tags": ["Delivery Dispatch"],
-        "parameters": [{ "name": "offerId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Job offer accepted and partner shifted to ON_DELIVERY" }, "409": { "description": "Offer expired or concurrent acceptance conflict" } }
+        "tags": [
+          "Delivery Dispatch"
+        ],
+        "parameters": [
+          {
+            "name": "offerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Job offer accepted and partner shifted to ON_DELIVERY"
+          },
+          "409": {
+            "description": "Offer expired or concurrent acceptance conflict"
+          }
+        }
       }
     },
     "/delivery/jobs/{offerId}/decline": {
       "post": {
         "summary": "Decline delivery offer with reason and trigger immediate reassignment",
-        "tags": ["Delivery Dispatch"],
-        "parameters": [{ "name": "offerId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Offer marked DECLINED and reassigned" }, "409": { "description": "Offer cannot be declined" } }
+        "tags": [
+          "Delivery Dispatch"
+        ],
+        "parameters": [
+          {
+            "name": "offerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Offer marked DECLINED and reassigned"
+          },
+          "409": {
+            "description": "Offer cannot be declined"
+          }
+        }
       }
     },
     "/delivery/assignments/active": {
       "get": {
         "summary": "Get current active delivery assignment for authenticated partner",
-        "tags": ["Delivery Dispatch"],
-        "responses": { "200": { "description": "Current active assignment returned" } }
+        "tags": [
+          "Delivery Dispatch"
+        ],
+        "responses": {
+          "200": {
+            "description": "Current active assignment returned"
+          }
+        }
       }
     },
     "/delivery/dispatch/trigger": {
       "post": {
         "summary": "Trigger automated dispatch offer to eligible online partners for prepared order",
-        "tags": ["Delivery Dispatch"],
-        "responses": { "201": { "description": "Offer dispatched to candidate partner" }, "409": { "description": "Order already assigned" } }
+        "tags": [
+          "Delivery Dispatch"
+        ],
+        "responses": {
+          "201": {
+            "description": "Offer dispatched to candidate partner"
+          },
+          "409": {
+            "description": "Order already assigned"
+          }
+        }
       }
     },
     "/delivery/assignments/{assignmentId}/location": {
       "post": {
         "summary": "Stream live GPS breadcrumb during disclosed active delivery",
-        "tags": ["Delivery Tracking"],
-        "responses": { "201": { "description": "Location ping accepted" }, "403": { "description": "Location streaming only allowed during active delivery" } }
+        "tags": [
+          "Delivery Tracking"
+        ],
+        "responses": {
+          "201": {
+            "description": "Location ping accepted"
+          },
+          "403": {
+            "description": "Location streaming only allowed during active delivery"
+          }
+        }
       }
     },
     "/delivery/assignments/{assignmentId}/arrive-pickup": {
       "post": {
         "summary": "Mark rider arrival at restaurant pickup location",
-        "tags": ["Delivery Tracking"],
-        "responses": { "200": { "description": "Arrived at pickup recorded" }, "409": { "description": "Invalid step transition" } }
+        "tags": [
+          "Delivery Tracking"
+        ],
+        "responses": {
+          "200": {
+            "description": "Arrived at pickup recorded"
+          },
+          "409": {
+            "description": "Invalid step transition"
+          }
+        }
       }
     },
     "/delivery/assignments/{assignmentId}/confirm-pickup": {
       "post": {
         "summary": "Confirm order picked up and transition order to OUT_FOR_DELIVERY",
-        "tags": ["Delivery Tracking"],
-        "responses": { "200": { "description": "Pickup confirmed and order out for delivery" }, "409": { "description": "Invalid step transition" } }
+        "tags": [
+          "Delivery Tracking"
+        ],
+        "responses": {
+          "200": {
+            "description": "Pickup confirmed and order out for delivery"
+          },
+          "409": {
+            "description": "Invalid step transition"
+          }
+        }
       }
     },
     "/delivery/assignments/{assignmentId}/arrive-drop": {
       "post": {
         "summary": "Mark rider arrival at customer drop location",
-        "tags": ["Delivery Tracking"],
-        "responses": { "200": { "description": "Arrived at drop location recorded" }, "409": { "description": "Invalid step transition" } }
+        "tags": [
+          "Delivery Tracking"
+        ],
+        "responses": {
+          "200": {
+            "description": "Arrived at drop location recorded"
+          },
+          "409": {
+            "description": "Invalid step transition"
+          }
+        }
       }
     },
     "/delivery/assignments/{assignmentId}/complete": {
       "post": {
         "summary": "Verify 4-digit handover OTP and complete delivery with payout credit",
-        "tags": ["Delivery Tracking"],
-        "responses": { "200": { "description": "Delivery completed and order marked DELIVERED" }, "400": { "description": "Invalid delivery OTP" }, "429": { "description": "Max OTP attempts exceeded - lockout" } }
+        "tags": [
+          "Delivery Tracking"
+        ],
+        "responses": {
+          "200": {
+            "description": "Delivery completed and order marked DELIVERED"
+          },
+          "400": {
+            "description": "Invalid delivery OTP"
+          },
+          "429": {
+            "description": "Max OTP attempts exceeded - lockout"
+          }
+        }
       }
     },
     "/delivery/assignments/{assignmentId}/incidents": {
       "post": {
         "summary": "Report operational exception or delivery incident to dispatch",
-        "tags": ["Delivery Tracking"],
-        "responses": { "201": { "description": "Incident logged" } }
+        "tags": [
+          "Delivery Tracking"
+        ],
+        "responses": {
+          "201": {
+            "description": "Incident logged"
+          }
+        }
       },
       "get": {
         "summary": "List incidents logged for delivery assignment",
-        "tags": ["Delivery Tracking"],
-        "responses": { "200": { "description": "Incident records returned" } }
+        "tags": [
+          "Delivery Tracking"
+        ],
+        "responses": {
+          "200": {
+            "description": "Incident records returned"
+          }
+        }
       }
     },
     "/delivery/orders/{orderId}/live-tracking": {
       "get": {
         "summary": "Get customer live tracking, pickup/drop coordinates, delivery OTP, and active rider location",
-        "tags": ["Delivery Tracking"],
-        "responses": { "200": { "description": "Live order tracking returned" }, "403": { "description": "Unauthorized access to order" } }
+        "tags": [
+          "Delivery Tracking"
+        ],
+        "responses": {
+          "200": {
+            "description": "Live order tracking returned"
+          },
+          "403": {
+            "description": "Unauthorized access to order"
+          }
+        }
       }
     }
   }

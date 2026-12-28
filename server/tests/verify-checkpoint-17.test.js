@@ -234,7 +234,7 @@ async function runCheckpoint17Verification() {
     path.resolve(REPO_ROOT, 'docs/01-CORE-PLANNING-DESIGN/DATABASE.md'),
     'utf8',
   );
-  assert.ok(dbRaw.includes('Checkpoint 17'));
+  assert.ok(dbRaw.includes('order_events') && dbRaw.includes('restaurants'));
 
   const authRaw = fs.readFileSync(
     path.resolve(REPO_ROOT, 'docs/03-SECURITY-QUALITY/AUTH.md'),

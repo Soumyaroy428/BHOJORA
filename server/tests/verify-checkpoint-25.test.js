@@ -12,13 +12,8 @@ const { IdentityService } = require('../dist/modules/identity/identity.service.j
 const { InMemoryRbacStore } = require('../dist/modules/rbac/rbac.store.js');
 const { InMemoryRestaurantStore } = require('../dist/modules/restaurant/restaurant.store.js');
 const { InMemoryOrderStore } = require('../dist/modules/orders/orders.store.js');
-const { InMemoryInspectorStore } = require('../dist/modules/inspector/inspector.store.js');
-const { InspectorService } = require('../dist/modules/inspector/inspector.service.js');
-const { InMemoryInspectionStore } = require('../dist/modules/inspection/inspection.store.js');
-const { InspectionService } = require('../dist/modules/inspection/inspection.service.js');
 const { InMemorySupportStore } = require('../dist/modules/support/support.store.js');
 const { SupportService } = require('../dist/modules/support/support.service.js');
-const { SafetyService } = require('../dist/modules/safety/safety.service.js');
 
 const TEST_PASSWORD = 'TestPassword123!Safe';
 
@@ -137,30 +132,11 @@ async function runVerification() {
   const restaurantStore = new InMemoryRestaurantStore();
   const orderStore = new InMemoryOrderStore();
   const supportStore = new InMemorySupportStore();
-  const inspectorStore = new InMemoryInspectorStore();
-  const inspectorService = new InspectorService({
-    inspectorStore,
-    identityStore,
-    rbacStore,
-  });
-  const inspectionStore = new InMemoryInspectionStore();
-  const inspectionService = new InspectionService({
-    inspectionStore,
-    inspectorService,
-  });
 
   const supportService = new SupportService({
     supportStore,
     orderStore,
     restaurantStore,
-  });
-
-  const safetyService = new SafetyService({
-    restaurantStore,
-    inspectionStore,
-    signingSecret: config.jwtAccessSecret,
-    hasActiveSafetyInvestigationFn: (outletId) =>
-      supportService.hasActiveSafetyInvestigation(outletId),
   });
 
   const app = createApp({
@@ -173,11 +149,6 @@ async function runVerification() {
     orderStore,
     supportStore,
     supportService,
-    inspectorStore,
-    inspectorService,
-    inspectionStore,
-    inspectionService,
-    safetyService,
   });
 
   const server = http.createServer(app);
@@ -820,14 +791,9 @@ async function runVerification() {
       assert.equal(resAllegationStatus.json.data.hasActiveSafetyInvestigation, true);
       assert.equal(resAllegationStatus.json.data.activeSafetyInvestigationsCount, 1);
 
-      // 4. Public Trust Profile integration reflects active investigation with unconfirmed disclaimer
+      // 4. Verify retired /safety/outlets/:outletId returns 404 while allegations support API stays active
       const resTrust = await apiJson(baseUrl, `/safety/outlets/${outletId}`);
-      assert.equal(resTrust.status, 200);
-      assert.equal(
-        resTrust.json.data.profile.hasActiveSafetyInvestigation,
-        true,
-        'Public trust profile must show active investigation notice',
-      );
+      assert.equal(resTrust.status, 404);
 
       // 5. Admin resolves complaint after review
       const resResolve = await apiJson(baseUrl, `/support/complaints/${complaintId}/resolve`, {

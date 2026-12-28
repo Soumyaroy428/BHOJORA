@@ -6,8 +6,6 @@ import type { KolkataZoneId } from '../customer/customer.types';
 import type { DeliveryStore } from '../delivery/delivery.store';
 import type { RbacStore } from '../rbac/rbac.store';
 import type { SupportStore } from '../support/support.store';
-import type { InspectionStore } from '../inspection/inspection.store';
-import type { InspectionStatus } from '../inspection/inspection.types';
 import type { GovernanceStore } from './governance.store';
 import type { PlatformConfigRecord, ConfigChangeProposalRecord } from './governance.types';
 import type {
@@ -29,7 +27,6 @@ export interface GovernanceServiceDependencies {
   deliveryStore: DeliveryStore;
   rbacStore: RbacStore;
   supportStore?: SupportStore;
-  inspectionStore?: InspectionStore;
   clock?: Clock;
 }
 
@@ -40,7 +37,6 @@ export class GovernanceService {
   private readonly deliveryStore: DeliveryStore;
   private readonly rbacStore: RbacStore;
   private readonly supportStore?: SupportStore;
-  private readonly inspectionStore?: InspectionStore;
   private readonly clock: Clock;
 
   constructor(deps: GovernanceServiceDependencies) {
@@ -50,7 +46,6 @@ export class GovernanceService {
     this.deliveryStore = deps.deliveryStore;
     this.rbacStore = deps.rbacStore;
     this.supportStore = deps.supportStore;
-    this.inspectionStore = deps.inspectionStore;
     this.clock = deps.clock ?? { now: () => new Date() };
   }
 
@@ -80,13 +75,8 @@ export class GovernanceService {
       openTickets = tickets.filter((t) => t.status !== 'RESOLVED' && t.status !== 'CLOSED').length;
     }
 
-    let pendingInspections = 0;
-    if (this.inspectionStore) {
-      const inspections = await this.inspectionStore.listInspectionsByStatus(
-        'SUBMITTED' as InspectionStatus,
-      );
-      pendingInspections = inspections.length;
-    }
+    // Inspection workflows retired under Gangasagar marketplace model (CP-02.05)
+    const pendingInspections = 0;
 
     const uniqueRestaurantIds = new Set(outlets.map((o) => o.restaurantId));
 

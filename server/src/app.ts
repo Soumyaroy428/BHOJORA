@@ -57,22 +57,6 @@ import { createDeliveryRouter } from './modules/delivery/delivery.routes';
 import { DeliveryService } from './modules/delivery/delivery.service';
 import { InMemoryDeliveryStore, MongooseDeliveryStore } from './modules/delivery/delivery.store';
 import type { DeliveryStore } from './modules/delivery/delivery.store';
-import { createInspectorRouter } from './modules/inspector/inspector.routes';
-import { InspectorService } from './modules/inspector/inspector.service';
-import {
-  InMemoryInspectorStore,
-  MongooseInspectorStore,
-} from './modules/inspector/inspector.store';
-import type { InspectorStore } from './modules/inspector/inspector.store';
-import { createInspectionRouter } from './modules/inspection/inspection.routes';
-import { InspectionService } from './modules/inspection/inspection.service';
-import {
-  InMemoryInspectionStore,
-  MongooseInspectionStore,
-} from './modules/inspection/inspection.store';
-import type { InspectionStore } from './modules/inspection/inspection.store';
-import { createSafetyRouter } from './modules/safety/safety.routes';
-import { SafetyService } from './modules/safety/safety.service';
 import { createSupportRouter } from './modules/support/support.routes';
 import { SupportService } from './modules/support/support.service';
 import { InMemorySupportStore, MongooseSupportStore } from './modules/support/support.store';
@@ -184,11 +168,6 @@ export interface CreateAppOptions {
   orderService?: OrderService;
   deliveryStore?: DeliveryStore;
   deliveryService?: DeliveryService;
-  inspectorStore?: InspectorStore;
-  inspectorService?: InspectorService;
-  inspectionStore?: InspectionStore;
-  inspectionService?: InspectionService;
-  safetyService?: SafetyService;
   supportStore?: SupportStore;
   supportService?: SupportService;
   financeStore?: FinanceStore;
@@ -384,29 +363,6 @@ export function createApp(options: CreateAppOptions): Express {
       signingSecret: config.jwtAccessSecret,
       ...(options.clock ? { clock: options.clock } : {}),
     });
-  const inspectorStore =
-    options.inspectorStore ??
-    (isInMemoryMode
-      ? new InMemoryInspectorStore()
-      : new MongooseInspectorStore(mongoose.connection));
-  const inspectorService =
-    options.inspectorService ??
-    new InspectorService({
-      inspectorStore,
-      identityStore,
-      rbacStore,
-    });
-  const inspectionStore =
-    options.inspectionStore ??
-    (isInMemoryMode
-      ? new InMemoryInspectionStore()
-      : new MongooseInspectionStore(mongoose.connection));
-  const inspectionService =
-    options.inspectionService ??
-    new InspectionService({
-      inspectionStore,
-      inspectorService,
-    });
   paymentService.setOnPaymentCapturedListener(async (payment) => {
     await orderService.confirmOrderFromPayment(payment);
   });
@@ -484,17 +440,6 @@ export function createApp(options: CreateAppOptions): Express {
     deliveryService,
     config,
   });
-  const inspectorRouter = createInspectorRouter({
-    identityService,
-    inspectorService,
-    config,
-  });
-  const inspectionRouter = createInspectionRouter({
-    identityService,
-    inspectorService,
-    inspectionService,
-    config,
-  });
   const supportStore =
     options.supportStore ??
     (isInMemoryMode ? new InMemorySupportStore() : new MongooseSupportStore(mongoose.connection));
@@ -511,17 +456,6 @@ export function createApp(options: CreateAppOptions): Express {
     supportService,
     config,
   });
-  const safetyService =
-    options.safetyService ??
-    new SafetyService({
-      restaurantStore,
-      inspectionStore,
-      signingSecret: config.jwtAccessSecret,
-      hasActiveSafetyInvestigationFn: (outletId: string) =>
-        supportService.hasActiveSafetyInvestigation(outletId),
-      ...(options.clock ? { clock: options.clock } : {}),
-    });
-  const safetyRouter = createSafetyRouter({ safetyService });
   const financeStore =
     options.financeStore ??
     (isInMemoryMode ? new InMemoryFinanceStore() : new MongooseFinanceStore(mongoose.connection));
@@ -546,7 +480,6 @@ export function createApp(options: CreateAppOptions): Express {
       deliveryStore,
       rbacStore,
       supportStore,
-      inspectionStore,
       ...(options.clock ? { clock: options.clock } : {}),
     });
   const governanceRouter = createGovernanceRouter({
@@ -694,9 +627,6 @@ export function createApp(options: CreateAppOptions): Express {
   app.use('/api/v1', paymentsRouter);
   app.use('/api/v1', ordersRouter);
   app.use('/api/v1', deliveryRouter);
-  app.use('/api/v1', inspectorRouter);
-  app.use('/api/v1', inspectionRouter);
-  app.use('/api/v1', safetyRouter);
   app.use('/api/v1', supportRouter);
   app.use('/api/v1', financeRouter);
   app.use('/api/v1', governanceRouter);

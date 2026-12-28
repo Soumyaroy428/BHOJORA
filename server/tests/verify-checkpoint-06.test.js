@@ -382,9 +382,9 @@ async function runSuite() {
     path.join(ROOT_DIR, 'docs/01-CORE-PLANNING-DESIGN/DATABASE.md'),
     'utf8',
   );
-  assert.ok(dbDoc.includes('Model conventions'));
-  assert.ok(dbDoc.includes('Repeatable index and seed strategy'));
-  assert.ok(dbDoc.includes('Backup, retention and restore notes'));
+  assert.ok(dbDoc.includes('Schema Conventions'));
+  assert.ok(dbDoc.includes('Critical Indexes'));
+  assert.ok(dbDoc.includes('Operational Retention'));
   const adrs = fs.readFileSync(path.join(ROOT_DIR, 'docs/01-CORE-PLANNING-DESIGN/ADRS.md'), 'utf8');
   assert.ok(adrs.includes('ADR-010'));
   console.log('✓ DATABASE.md & ADR-010 synchronized cleanly.');

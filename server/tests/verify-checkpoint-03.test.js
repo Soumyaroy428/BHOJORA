@@ -101,13 +101,10 @@ const requiredPaths = [
   '/auth/otp/verify',
   '/restaurants',
   '/outlets/{id}/menu',
-  '/safety/outlets/{id}',
   '/checkout/quote',
   '/orders',
   '/webhooks/payments/{provider}',
   '/delivery/jobs/{id}/complete',
-  '/inspections/{id}/submit',
-  '/inspections/{id}/approve',
 ];
 
 for (const p of requiredPaths) {

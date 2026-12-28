@@ -191,30 +191,7 @@ export function createAnalyticsRouter(params: CreateAnalyticsRouterParams): Rout
     }),
   );
 
-  // 5. GET /analytics/trust (Trust & Safety KPIs)
-  router.get(
-    '/analytics/trust',
-    requireAuth,
-    wrapAsync(async (req, res) => {
-      requireAdminScope(req, res);
-      const parseResult = analyticsQuerySchema.safeParse({
-        timeframe: req.query['timeframe'],
-        startDate: req.query['startDate'],
-        endDate: req.query['endDate'],
-      });
-      if (!parseResult.success) {
-        sendError(
-          res,
-          400,
-          'VALIDATION_ERROR',
-          parseResult.error.issues[0]?.message || 'Invalid query',
-        );
-        return;
-      }
-      const kpis = await analyticsService.getTrustSafetyKpis(parseResult.data);
-      sendSuccess(res, 200, kpis);
-    }),
-  );
+  // GET /analytics/trust retired under Gangasagar marketplace model (CP-02.05)
 
   // 6. POST /analytics/export (PII-Sanitized Report Export)
   router.post(
