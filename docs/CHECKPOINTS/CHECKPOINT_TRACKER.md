@@ -70,6 +70,9 @@
 | `CP-02.13` | Test migration in a development database | `APPROVED` | 2026-12-28 | Live local MongoDB (`bhojora_cp0213_dev_test`) dry-run, apply, idempotency & 82-index check passed | Self-reviewed | Approved | Committed | `docs/01-CORE-PLANNING-DESIGN/DATABASE_MIGRATION_PLAN.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Scratch DB dropped cleanly after test; Atlas untouched |
 | `CP-02.14` | Test for regression in reusable functionality | `APPROVED` | 2026-12-28 | Format, typecheck, build, secrets & 40/40 test suites + negative scan passed | Self-reviewed | Approved | Committed | `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Residual `TRUST_ADMIN` RBAC role refs deferred to Phase 05; 1 CSS comment in `app.css` |
 | `CP-02.15` | Document all removed and retained features | `APPROVED` | 2026-12-28 | Prettier & commit-hash audit passed | Self-reviewed | Approved | Committed | `docs/01-CORE-PLANNING-DESIGN/OLD_TO_NEW_BUSINESS_MODEL_MAPPING.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Phase 02 closed & approved |
+| `CP-03.01` | Inspect existing design system | `APPROVED` | 2026-12-28 | Read-only audit complete | Self-reviewed | Approved | Committed | `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Audited 4 app CSS files & `client/shared/tokens/` |
+| `CP-03.02` | Establish Bhojora visual identity | `APPROVED` | 2026-12-28 | Prettier + repo structure & CP-02/03 checks passed | Self-reviewed | Approved | Committed | `DESIGN.md`, `docs/01-CORE-PLANNING-DESIGN/DESIGN.md`, `client/customer-web/src/styles/app.css`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
+| `CP-03.03` | Define typography and colours | `IN_PROGRESS` | 2026-12-28 | Pending | Pending | Approved | Modified | — | Implementing shared `theme.css` & aligning tokens |
 
 ## Future Phases Summary (`02–17`)
 

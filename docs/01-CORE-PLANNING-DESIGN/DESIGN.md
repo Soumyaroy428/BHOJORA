@@ -1,181 +1,108 @@
-# BHOJORA — Comprehensive Design System & UI Specification
+# BHOJORA — Design System & UI Specification (Gangasagar Marketplace)
 
-> **Visual Source of Truth**: This document serves as the immutable design contract for all frontend code across customer, restaurant, delivery, inspector, and admin interfaces, adhering to the VoltAgent/awesome-design-md and Impeccable frontend craft standards.
+> **Visual Source of Truth:** Canonical summary lives in root [DESIGN.md](../../DESIGN.md). This document specifies detailed semantic tokens, typography, component anatomy, accessibility rules, and breakpoints for all 4 active modules: **Customer (`customer-web`)**, **Restaurant (`restaurant-web`)**, **Delivery Partner (`delivery-mobile`)**, and **Admin (`admin-web`)**.
 
 ---
 
 ## 1. Design Concept & Philosophy
 
-- **Brand Archetype:** *Indian warmth + premium technology.*
-- **Mood & Personality:** Welcoming, trustworthy, appetising, disciplined, transparent.
-- **Core Visual Contrast:**
-  - *Food Delivery surfaces:* Warm, mouth-watering, sensory, engaging.
-  - *Trust & Safety surfaces:* Restrained, factual, evidence-backed, calm, non-sensationalist.
-- **Strict Anti-Slop Rules:**
-  - No generic default Inter everywhere: `Manrope` for display/headings/buttons, `Inter` for body copy/data tables.
-  - No washed-out gray-on-gray text: All body text meets or exceeds **WCAG AA (≥ 4.5:1 contrast)**.
-  - No generic purple/indigo gradients: Rooted in authentic Terracotta (`#8D352A`), Warm Cream (`#F7F1E6`), Trust Green (`#344B3E`), and Saffron Gold (`#E4A746`).
-  - No uncalibrated glassmorphism or floating rounded-box clichés.
-  - **Non-Negotiable Safety Rule:** Safety statuses must **never rely on color alone**. Every status requires an explicit icon + clear text label + numerical context.
+- **Brand Archetype:** *Coastal Bengal warmth + disciplined dispatch utility.*
+- **Mood & Personality:** Welcoming, appetizing, clear, reliable, fast on mobile networks.
+- **Original Identity:** Rooted in Terracotta (`#8D352A`), Warm Cream (`#F7F1E6`), Forest Green (`#344B3E`), and Saffron Gold (`#E4A746`) — original Bhojora branding distinct from Zomato/Swiggy.
+- **Theme Policy:**
+  - **Light theme (default)** across Customer, Restaurant, and Admin for coastal daylight legibility and food photography warmth.
+  - **Optional dark theme (night-shift rider mode only)** in `delivery-mobile`, anchored to warm obsidian neutrals (`oklch(14% 0.015 40)`) instead of unrelated blue-slate hues.
+- **Anti-Slop Rules:**
+  - No default system Inter; use `'Plus Jakarta Sans'` paired with `'Noto Sans Bengali'`.
+  - No pure `#000000` or `#FFFFFF` surfaces/text; neutrals stay warmed toward terracotta hue (~`25–55°`).
+  - No generic purple/indigo gradients, uncalibrated glassmorphism, or Russian-doll nested cards.
+  - **Non-Negotiable Accessibility Rule:** Order, payment, dietary, and compliance statuses must **never rely on color alone** — every status requires an icon + explicit text label.
 
 ---
 
-## 2. Color Palette & Design Tokens
+## 2. Color Palette & Semantic Tokens
 
 ### 2.1 Brand Core Palette
 
-```css
-:root {
-  /* Brand Core */
-  --bhojora-terracotta: #8D352A;       /* Primary Brand: Indian warmth, spice, appetite anchor */
-  --bhojora-terracotta-dark: #6D271E;  /* Active/Pressed state for buttons */
-  --bhojora-terracotta-light: #FBEFEF; /* Subtle badge & pill background */
-
-  --bhojora-cream: #F7F1E6;            /* Background canvas: Warm, soft unbleached parchment */
-  --bhojora-cream-card: #FFFFFF;       /* Elevated card surface */
-  --bhojora-cream-alt: #EFE8DC;        /* Secondary surface / border tint */
-
-  --bhojora-trust-green: #344B3E;      /* Trust & Verification: Forest deep, authoritative */
-  --bhojora-trust-green-light: #EDF3EF;/* Background for verified kitchen cards */
-  --bhojora-trust-green-text: #1E3025; /* High contrast text for trust badges */
-
-  --bhojora-saffron: #E4A746;          /* Accent Gold: Celebrations, primary offers, star ratings */
-  --bhojora-saffron-dark: #C68B2C;     /* Hover state for gold accents */
-  --bhojora-saffron-light: #FCF5E8;    /* Background for promo banners */
-}
-```
-
-### 2.2 Tinted Neutrals Spectrum (OKLCH-Anchored)
-Neutrals are subtly warmed toward the terracotta brand hue (hue ~25°) rather than sterile pure blacks or cold grays:
-
-| Token Name | Hex Code | Semantic Role | Contrast on Cream (`#F7F1E6`) |
+| Token | OKLCH | Hex Reference | Semantic Role |
 | :--- | :--- | :--- | :--- |
-| `--neutral-950` | `#171412` | Headings, hero titles, primary numbers | **15.8:1 (AAA)** |
-| `--neutral-800` | `#3A3430` | Primary body text, table data, active icons | **10.2:1 (AAA)** |
-| `--neutral-600` | `#635B55` | Secondary labels, timestamps, dietary notes | **5.4:1 (AA)** |
-| `--neutral-400` | `#9E938B` | Muted captions, inactive icons, disabled text | *Non-text UI only* |
-| `--neutral-200` | `#DDD5CD` | Borders, card dividers, input outlines | *UI stroke* |
-| `--neutral-100` | `#F2ECE4` | Input fill, subtle zebra striping | *Surface fill* |
+| `--bhojora-primary` | `oklch(43% 0.125 28)` | `#8D352A` | Primary CTA, active nav, brand anchor |
+| `--bhojora-primary-dark` | `oklch(35% 0.110 28)` | `#6D271E` | Hover / active primary state |
+| `--bhojora-primary-soft` | `oklch(96% 0.018 25)` | `#FBEFEF` | Active pill / subtle highlight fill |
+| `--bhojora-canvas` | `oklch(96% 0.015 80)` | `#F7F1E6` | Warm parchment background canvas |
+| `--bhojora-surface` | `oklch(99% 0.008 80)` | `#FFFCF8` | Elevated card, dialog & sheet surface |
+| `--bhojora-surface-alt` | `oklch(93% 0.018 78)` | `#EFE8DC` | Secondary panels, input strips |
+| `--bhojora-success` | `oklch(40% 0.045 155)` | `#344B3E` | Open, delivered, COD collected, FSSAI valid |
+| `--bhojora-success-soft` | `oklch(95% 0.015 150)` | `#EDF3EF` | Success badge fill |
+| `--bhojora-success-ink` | `oklch(28% 0.038 155)` | `#1E3025` | High-contrast success badge text |
+| `--bhojora-accent` | `oklch(75% 0.135 78)` | `#E4A746` | Star ratings, COD badge accents |
+| `--bhojora-accent-soft` | `oklch(96% 0.025 82)` | `#FCF5E8` | Promo / informational callout fill |
 
-### 2.3 Semantic Safety & Operational Status Tokens
-*Strict Rule: Status colors are always paired with distinctive SVG icons and explicit text.*
+### 2.2 Tinted Neutrals (Warm Anchor)
 
-| Status Name | Background | Border / Accent | Text | Mandatory Icon | Visual Meaning |
+| Token | Hex Reference | Semantic Role | Contrast on `#F7F1E6` |
+| :--- | :--- | :--- | :--- |
+| `--neutral-950` | `#171412` | Headings, totals, hero titles | **15.8:1 (AAA)** |
+| `--neutral-800` | `#3A3430` | Body text, menu rows, table cells | **10.2:1 (AAA)** |
+| `--neutral-600` | `#635B55` | Secondary labels, timestamps, meta | **5.4:1 (AA)** |
+| `--neutral-400` | `#9E938B` | Disabled controls, inactive icons | *Non-text UI only* |
+| `--neutral-200` | `#DDD5CD` | 1px borders, card dividers, outlines | *UI stroke* |
+| `--neutral-100` | `#F2ECE4` | Input fill, subtle row striping | *Surface fill* |
+
+### 2.3 Marketplace Order, COD & Compliance Status Tokens
+
+| Status Group | Key States | Background | Border | Text | Icon Required |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **`VERIFIED_CLEAN`** | `#EDF3EF` | `#344B3E` | `#1E3025` | `ShieldCheck` (🛡️) | Passed independent audit (Score ≥ 80, 0 criticals) |
-| **`ACTION_REQUIRED`**| `#FFF4E5` | `#ED6C02` | `#663C00` | `AlertTriangle` (⚠️) | Minor/major violations; 14-day rectification active |
-| **`SUSPENDED`** | `#FDEAEA` | `#D32F2F` | `#5F2120` | `ShieldAlert` (⛔) | Critical violation found; outlet blocked from orders |
-| **`EXPIRED`** | `#F5F5F4` | `#78716C` | `#44403C` | `ClockHistory` (⏱️) | > 6 months since last audit; renewal required |
-| **`NOT_INSPECTED`** | `#F8F8F8` | `#A8A29E` | `#57534E` | `HelpCircle` (ℹ️) | New outlet; independent audit pending schedule |
+| **Positive / Done** | `OPEN`, `DELIVERED`, `COLLECTED`, `FSSAI_VALID` | `#EDF3EF` | `#344B3E` | `#1E3025` | Check / Bag-Check |
+| **In Progress / Action** | `PENDING`, `PREPARING`, `OUT_FOR_DELIVERY`, `COD_PENDING` | `#FCF5E8` | `#C68B2C` | `#663C00` | Clock / Bike / Cash |
+| **Danger / Blocked** | `REJECTED`, `CANCELLED`, `FAILED`, `DISPUTED`, `SUSPENDED` | `#FBEFEF` | `#C8322B` | `#5F2120` | Alert / Ban |
+| **Neutral / Inactive** | `CLOSED`, `OFFLINE`, `INACTIVE_REGION` | `#F2ECE4` | `#78716C` | `#44403C` | Pause / Map-Off |
 
 ---
 
 ## 3. Typography Scale & Font Hierarchy
 
-### 3.1 Type Pairing
-- **Headings & Display:** `Manrope` (Weights: 600 SemiBold, 700 Bold, 800 ExtraBold).
-- **Body & Data Tables:** `Inter` (Weights: 400 Regular, 500 Medium, 600 SemiBold).
-- **Buttons & Interactive CTAs:** `Manrope SemiBold` (600, letter-spacing: +0.01em).
+- **Headings, Display & Buttons:** `'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif` (weights `600–800`).
+- **Body & Tables:** `'Plus Jakarta Sans', 'Noto Sans Bengali', system-ui, sans-serif` (weights `400–600`).
+- **Bengali (`bn-IN`):** `'Noto Sans Bengali', 'Plus Jakarta Sans', sans-serif`.
+- **Numbers / Currency / OTP:** `font-variant-numeric: tabular-nums`.
+- *(Note: `client/shared/tokens/typography.json` migration to align with this stack is scheduled in `CP-03.03`.)*
 
-### 3.2 Modular Scale (1.250 — Major Third)
-
-| Scale Step | Font Size | Line Height | Weight | Tracking | Primary Usage |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `display-2xl`| `48px` (3.0rem) | `56px` (1.16) | `800` | `-0.02em` | Marketing landing hero headlines |
-| `display-xl` | `36px` (2.25rem)| `44px` (1.22) | `700` | `-0.02em` | Desktop section titles, modal headers |
-| `heading-lg` | `28px` (1.75rem)| `36px` (1.28) | `700` | `-0.01em` | Restaurant names, Trust Score big stat |
-| `heading-md` | `22px` (1.375rem)|`28px` (1.27) | `600` | `-0.01em` | Menu category headers, card titles |
-| `heading-sm` | `18px` (1.125rem)|`24px` (1.33) | `600` | `0` | Dish titles, sub-card section titles |
-| `body-lg` | `16px` (1.0rem) | `24px` (1.50) | `400 / 500`| `0` | Main body paragraphs, quote summary |
-| `body-md` | `14px` (0.875rem)|`20px` (1.43) | `400 / 500`| `0` | Dish descriptions, table body rows |
-| `body-sm` | `12px` (0.75rem) | `16px` (1.33) | `500` | `+0.01em` | Allergen tags, delivery fees, timestamps |
-| `caption` | `11px` (0.687rem)|`14px` (1.27) | `600` | `+0.02em` | Micro-badges, legal disclaimers, FSSAI |
-
----
-
-## 4. Spacing, Elevation & Component Anatomy
-
-### 4.1 Spacing Scale (4px Base Grid)
-`4px` (`sp-1`), `8px` (`sp-2`), `12px` (`sp-3`), `16px` (`sp-4`), `20px` (`sp-5`), `24px` (`sp-6`), `32px` (`sp-8`), `40px` (`sp-10`), `48px` (`sp-12`), `64px` (`sp-16`).
-
-### 4.2 Radii Scale
-- `rounded-sm`: `4px` (Micro tags, dietary squares)
-- `rounded-md`: `8px` (Buttons, inputs, dropdown menus)
-- `rounded-lg`: `12px` (Dish cards, modal dialogs, trust callouts)
-- `rounded-xl`: `16px` (Restaurant cards, prep board containers)
-- `rounded-full`: `9999px` (Pills, badges, circular avatars)
-
-### 4.3 Elevation & Shadows (Crisp & Directional, No Blurry Slop)
-- `shadow-subtle`: `0 1px 2px 0 rgba(23, 20, 18, 0.05)` (Cards resting on cream canvas)
-- `shadow-elevated`: `0 4px 6px -1px rgba(23, 20, 18, 0.08), 0 2px 4px -2px rgba(23, 20, 18, 0.04)` (Hovered cards, popovers)
-- `shadow-modal`: `0 20px 25px -5px rgba(23, 20, 18, 0.12), 0 8px 10px -6px rgba(23, 20, 18, 0.04)` (Dialogs, drawers)
+| Scale Step | Font Size | Line Height | Weight | Usage |
+| :--- | :--- | :--- | :--- | :--- |
+| `display-2xl` | `48px` | `56px` | `800` | Desktop hero headline (≤ 2 lines) |
+| `display-xl` | `36px` | `44px` | `700` | Section titles, major page headings |
+| `heading-lg` | `28px` | `36px` | `700` | Restaurant name, key dashboard stat |
+| `heading-md` | `22px` | `28px` | `600` | Menu categories, panel headers |
+| `heading-sm` | `18px` | `24px` | `600` | Dish titles, card titles |
+| `body-lg` | `16px` | `24px` | `400 / 500` | Lead copy, checkout summary |
+| `body-md` | `14px` | `20px` | `400 / 500` | Descriptions, form inputs, table rows |
+| `body-sm` | `12px` | `16px` | `500` | Fees, ETAs, timestamps, tags |
+| `caption` | `11px` | `14px` | `600` | Legal disclaimers, FSSAI number |
 
 ---
 
-## 5. Reusable Component Specifications
+## 4. Spacing, Radii & Elevation
 
-### 5.1 Primary Button (`BhojoraButton`)
-- **Visuals:** Background `--bhojora-terracotta` (`#8D352A`), Text `#FFFFFF`, Font `Manrope SemiBold` (`font-weight: 600`), Border Radius `8px`.
-- **States:**
-  - *Default:* `#8D352A`
-  - *Hover:* `#6D271E` (Darkens by 10%)
-  - *Active:* `#541E17` + subtle scale `0.98`
-  - *Focus-Visible:* `outline: 2px solid #8D352A; outline-offset: 2px;`
-  - *Disabled:* Background `--neutral-200` (`#DDD5CD`), Text `--neutral-400` (`#9E938B`), `cursor: not-allowed`.
-  - *Loading:* Spinner icon replaces leading icon; text changes to active verb (e.g., "Placing Order...").
-- **Touch Target:** **Minimum 48px height** for mobile/tablet screens to guarantee finger accessibility.
-
-### 5.2 Trust Safety Score Badge (`TrustBadge`)
-- **Structure:**
-  ```text
-  +-----------------------------------------------------+
-  | [🛡️ ShieldCheck]  VERIFIED CLEAN  •  Score 92/100    |
-  +-----------------------------------------------------+
-  ```
-- **Specs:**
-  - Container: Background `#EDF3EF`, Border `1px solid #344B3E`, Radius `9999px` (pill), Padding `6px 12px`.
-  - Content: 16px SVG `ShieldCheck` icon (color `#344B3E`) + 12px `Manrope Bold` text "VERIFIED CLEAN" + bullet separator + 12px `Inter Medium` "Score 92/100".
-  - Interactive: Hover lifts pill by 1px with `cursor: pointer`; clicking opens `Bhojora Trust Modal`.
-
-### 5.3 Dietary Classification Badges (`DietaryBadge`)
-- Standard Indian statutory food categorization:
-  - **`PURE_VEG`:** Square border `#0E8345` (16x16px) containing solid filled green circle (8px diameter).
-  - **`NON_VEG`:** Square border `#9E3B2E` (16x16px) containing solid filled brown triangle.
-  - **`EGG`:** Square border `#D97706` (16x16px) containing solid filled yellow circle.
-
-### 5.4 Restaurant Card (`RestaurantCard`)
-- **Aspect Ratio:** Card container on cream background, 16px radius, `1px solid #DDD5CD`.
-- **Top Image:** 16:9 ratio, lazy-loaded with blur-hash placeholder.
-- **Floating Badge:** Trust Badge rendered top-right of image with semi-transparent frosted backdrop (`rgba(255,255,255,0.92)`).
-- **Body:** Restaurant Name (Manrope SemiBold 18px), Cuisine tags, Distance/ETA in minutes, Pricing tier (`₹₹` in paise), and Customer Star Rating.
+- **4px Base Grid:** `4, 8, 12, 16, 20, 24, 32, 40, 48, 64px`.
+- **Radii:** `sm: 4px`, `md: 8px`, `lg: 12px`, `xl: 16px`, `full: 9999px`.
+- **Elevation:** Prefer `1px solid var(--neutral-200)` borders + subtle directional shadows (`0 1px 2px rgba(23,20,18,0.05)` resting, `0 4px 12px rgba(23,20,18,0.08)` elevated, `0 20px 25px rgba(23,20,18,0.12)` modal).
 
 ---
 
-## 6. Accessibility & Ergonomics Checklist (WCAG 2.2 AA)
+## 5. Core Marketplace Component Standards
 
-1. **Contrast Ratios:**
-   - Body text against canvas `#F7F1E6`: Minimum **4.5:1** (Actual `--neutral-800` is **10.2:1**).
-   - Button text `#FFFFFF` against Terracotta `#8D352A`: **5.1:1** (Exceeds AA standard).
-   - Trust badge text `#1E3025` against `#EDF3EF`: **8.7:1** (Exceeds AAA standard).
-2. **Focus Visibility:**
-   - Universal keyboard focus ring: `ring-2 ring-terracotta ring-offset-2`. No invisible focus outlines.
-3. **Touch Targets:**
-   - All interactive elements (buttons, quantity toggles, chips, checkboxes) are $\ge 44 \times 44\text{px}$ on mobile viewports.
-4. **Color Independence:**
-   - Red/Yellow/Green indicators are never used without corresponding text labels and unique icons.
-5. **Localization Ergonomics:**
-   - Container padding and flexboxes account for Bengali text expansion (~15–20% wider than English words).
+- **Primary Button:** Background `#8D352A`, text `#FFFCF8`, min height `48px` on mobile, `8px` radius, `2px` focus-visible outline (`offset: 2px`).
+- **Dietary Badges (Indian Statutory):** `PURE_VEG` (`#0E8345` square + dot), `NON_VEG` (`#9E3B2E` square + triangle), `EGG` (`#D97706` square + dot).
+- **Restaurant Card:** `16px` radius, `16:9` photo with lazy loading, name, cuisine tags, open/closed pill, distance/ETA, starting price (`₹`), FSSAI caption inside profile view. *(No Trust Score / QR overlay.)*
+- **Order & COD Pill:** Always displays icon + status label + payable amount (e.g., `💵 COD • ₹285 to collect`).
 
 ---
 
-## 7. Responsive Breakpoint Standards
+## 6. Accessibility & Responsive Standards (WCAG 2.2 AA)
 
-```css
-/* Mobile-first breakpoint definitions */
---breakpoint-xs: 375px;   /* Compact mobile devices */
---breakpoint-sm: 640px;   /* Large mobile / phablets */
---breakpoint-md: 768px;   /* Tablets / iPad portrait */
---breakpoint-lg: 1024px;  /* Desktop / iPad landscape / Kitchen Prep displays */
---breakpoint-xl: 1280px;  /* Wide desktop screens */
---breakpoint-2xl: 1536px; /* High-res admin analytics monitors */
-```
+- Body contrast ≥ `4.5:1`; primary button contrast ≥ `5.1:1`; success badge ≥ `8.7:1`.
+- Mobile touch targets ≥ `44×44px` (`48px` primary CTAs).
+- Zero horizontal scroll down to `320px`.
+- Reserve 15–20% padding headroom for Bengali (`bn-IN`) labels.
+- Breakpoints: `xs: 375px`, `sm: 640px`, `md: 768px`, `lg: 1024px`, `xl: 1280px`, `2xl: 1536px`.
