@@ -46,3 +46,11 @@
   2. Sets `paymentMethodDefault: 'COD'` and `phase02MigratedAt` on `restaurant_outlets` **only** where `paymentMethodDefault` is missing.
   3. Upserts one idempotent marker document (`phase02_business_model_cutover_v1`) into `policy_versions` via `$setOnInsert`.
 - **Rollback note:** Purely additive; rolling back application code leaves existing fields and legacy archival records completely intact without requiring destructive reversal.
+
+## 6. `CP-02.13` Development Database Verification Result (`2026-12-28`)
+
+- Verified against local `MongoDB` (`127.0.0.1:27017`) using isolated scratch database `bhojora_cp0213_dev_test` (dropped cleanly after verification; zero existing or production databases touched).
+- **Dry-run (`migrate-phase02.js`):** Verified zero writes (`policy_versions` count `0`, `outletsUpdated: 0`, `totalLegacyDocuments: 3`, `outletsNeedingCodDefault: 1`).
+- **Apply run 1 (`migrate-phase02.js --apply`):** Verified `outletsUpdated: 1`, `policyMarkerUpserted: 1`, `destructiveOperationsExecuted: 0`, and full retention of `inspections`, `safety_scores`, `publishedSafetyScore`, and `fssaiNumber`.
+- **Apply run 2 (`migrate-phase02.js --apply`):** Verified 100% idempotency (`outletsNeedingCodDefault: 0`, `outletsUpdated: 0`, `policyMarkerUpserted: 0`).
+- **Indexes (`applyInitialIndexes`):** Verified `82` active indexes ensured across `34` collections with `0` retired Trust/inspection indexes created (`inspections` retained only default `_id_`).
