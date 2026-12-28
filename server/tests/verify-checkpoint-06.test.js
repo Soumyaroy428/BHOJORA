@@ -39,12 +39,9 @@ const { BaseRepository, withTransaction } = require(path.join(DIST_DIR, 'databas
 const { INITIAL_DATABASE_INDEXES, applyInitialIndexes } = require(
   path.join(DIST_DIR, 'database/indexes.js'),
 );
-const {
-  INITIAL_INSPECTION_TEMPLATE_SEED,
-  INITIAL_KOLKATA_CITY_SEED,
-  INITIAL_KOLKATA_ZONES_SEED,
-  runSeed,
-} = require(path.join(DIST_DIR, 'database/seed.js'));
+const { INITIAL_KOLKATA_CITY_SEED, INITIAL_KOLKATA_ZONES_SEED, runSeed } = require(
+  path.join(DIST_DIR, 'database/seed.js'),
+);
 
 async function getClosedLoopbackPort() {
   const srv = net.createServer();
@@ -365,7 +362,7 @@ async function runSuite() {
   );
 
   const seedRun1 = await runSeed({ db: fakeSeedDb, logger: silentLogger, nodeEnv: 'development' });
-  const expectedRecords = 1 + INITIAL_KOLKATA_ZONES_SEED.length + 1;
+  const expectedRecords = 1 + INITIAL_KOLKATA_ZONES_SEED.length;
   assert.strictEqual(seedRun1.upsertedCount, expectedRecords);
   assert.strictEqual(seedRun1.matchedCount, 0);
 
@@ -373,7 +370,7 @@ async function runSuite() {
   assert.strictEqual(seedRun2.upsertedCount, 0, 'Repeat seed must be 100% idempotent');
   assert.strictEqual(seedRun2.matchedCount, expectedRecords);
   assert.strictEqual(INITIAL_KOLKATA_CITY_SEED.currency, 'INR');
-  assert.strictEqual(INITIAL_INSPECTION_TEMPLATE_SEED.prohibitSelfApproval, true);
+  assert.ok(!seedRun1.collectionsSeeded.includes('checklist_templates'));
   console.log('✓ Non-PII starter seed idempotency & production refusal verified.');
 
   // Test 7: DATABASE.md & ADR-010 Documentation Sync

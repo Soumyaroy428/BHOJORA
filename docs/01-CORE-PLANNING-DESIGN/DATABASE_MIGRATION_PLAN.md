@@ -24,3 +24,14 @@
    - Create additive `cash_ledgers` (`CashLedger`) and `cash_settlements` (`CashSettlement`) collections + indexes.
 3. **Stage C (Controlled Gangasagar Seeding):** Replace Kolkata default bootstrap seed triggers with controlled Gangasagar Phase 1 region seeding (`region_2_krishnanagar`, `region_5_rudranagar_bazar`, `region_4_kalibazar` active; `Kachuberia`, `Chemaguri–Dhablat` inactive).
 4. **Stage D (Owner-Approved Archival of Legacy Collections):** Keep the `12` legacy Trust/Inspection collections (`inspectors`..`appeals`) untouched in read-only archival state until the owner explicitly authorizes retention/export/drop after verified cutover.
+
+## 4. `CP-02.11` Database Dependency Validation Matrix
+
+| Category | Collections / Artifacts | Action Taken (`CP-02.11`) | Notes |
+| --- | --- | --- | --- |
+| **Active Marketplace** | `users`, `user_sessions`, `user_logins`, `auth_challenges`, `auth_rate_limits`, `customer_profiles`, `addresses`, `restaurants`, `restaurant_outlets`, `restaurant_documents`, `outlet_hours`, `menu_categories`, `menu_items`, `item_customizations`, `inventory_records`, `carts`, `orders`, `order_items`, `order_events`, `pricing_quotes`, `coupons`, `payments`, `payment_events`, `refunds`, `settlements`, `reconciliation_records`, `delivery_partners`, `delivery_assignments`, `reviews`, `complaints`, `support_tickets`, `notifications`, `audit_logs`, `idempotency_keys`, `outbox_events` | Retained | Core single-backend MongoDB collections; zero drops. |
+| **Retired Index Specs & Seeds** | `idx_inspections_outlet_date_desc`, `idx_inspections_inspector_status`, `idx_safety_scores_outlet_published_desc`, `idx_checklist_templates_version_unique`, `INITIAL_INSPECTION_TEMPLATE_SEED` | Removed from active `indexes.ts` / `seed.ts` | Prevents creating new indexes/seeds for retired modules; existing Atlas collections/indexes left untouched. |
+| **Retired Stores (Removed in `CP-02.05` / `CP-02.09`)** | `inspector.store.ts`, `inspection.store.ts`, `safety.store.ts`, `pilot.store.ts`, `expansion.store.ts` | Already removed | Corresponding historical MongoDB documents remain read-only archival data. |
+| **Legacy Compatibility Fields** | `restaurant_outlets.{publishedSafetyScore, platformInspectionStatus}`, `COLLECTION_NAMES.{inspectors..appeals}` | Retained non-destructively | Keeps existing Atlas documents and checkpoint 10–28 tests read-compatible until approved archival cleanup. |
+| **Deferred Geo Seed (Phase 04)** | `cities`, `delivery_zones` (`INITIAL_KOLKATA_CITY_SEED`, `INITIAL_KOLKATA_ZONES_SEED`) | Deferred to `CP-04.01`+ | Replaced only after owner supplies verified Gangasagar GeoJSON. |
+| **Open Connection Defect** | `finance.store.ts`, `promotions.store.ts`, `compliance.store.ts` global `mongoose.model()` | Tracked for remediation | Must bind to injected `dbManager` connection in migration/hardening pass (`CP-02.12` / Phase 06+). |

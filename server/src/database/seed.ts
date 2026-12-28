@@ -93,24 +93,6 @@ export const INITIAL_KOLKATA_ZONES_SEED: readonly SyntheticZoneSeed[] = [
   },
 ];
 
-export const INITIAL_INSPECTION_TEMPLATE_SEED = {
-  policyVersion: 'v1.0.0',
-  assessmentType: 'INDEPENDENT',
-  statutoryDisclaimer:
-    'Independent private startup kitchen assessment; not a statutory FSSAI government inspection.',
-  requiresIndependentReviewer: true,
-  prohibitSelfApproval: true,
-  categoryWeights: {
-    cleanliness: 25,
-    storage: 20,
-    employeeHygiene: 20,
-    pestControl: 15,
-    foodHandling: 20,
-  },
-  isActive: true,
-  isSyntheticSeed: true,
-};
-
 /**
  * Idempotent starter seed strictly limited to configurable market/policy definitions.
  * Never inserts real PII, customer accounts, or production payment records.
@@ -170,17 +152,7 @@ export async function runSeed(options: RunSeedOptions): Promise<RunSeedResult> {
     );
   }
 
-  await upsertOne(
-    COLLECTION_NAMES.checklistTemplates,
-    { policyVersion: INITIAL_INSPECTION_TEMPLATE_SEED.policyVersion },
-    INITIAL_INSPECTION_TEMPLATE_SEED,
-  );
-
-  const collectionsSeeded = [
-    COLLECTION_NAMES.cities,
-    COLLECTION_NAMES.deliveryZones,
-    COLLECTION_NAMES.checklistTemplates,
-  ];
+  const collectionsSeeded = [COLLECTION_NAMES.cities, COLLECTION_NAMES.deliveryZones];
 
   options.logger.info('database.seed.completed', {
     upsertedCount,

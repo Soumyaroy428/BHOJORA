@@ -422,21 +422,6 @@ export const INITIAL_DATABASE_INDEXES: readonly DatabaseIndexSpec[] = [
     options: { name: 'idx_delivery_assignments_partner_status' },
   },
   {
-    collection: COLLECTION_NAMES.inspections,
-    key: { outletId: 1, inspectionDate: -1 },
-    options: { name: 'idx_inspections_outlet_date_desc' },
-  },
-  {
-    collection: COLLECTION_NAMES.inspections,
-    key: { inspectorId: 1, status: 1 },
-    options: { name: 'idx_inspections_inspector_status' },
-  },
-  {
-    collection: COLLECTION_NAMES.safetyScores,
-    key: { outletId: 1, publishedAt: -1 },
-    options: { name: 'idx_safety_scores_outlet_published_desc' },
-  },
-  {
     collection: COLLECTION_NAMES.auditLogs,
     key: { actorId: 1, createdAt: -1 },
     options: { name: 'idx_audit_logs_actor_created_desc' },
@@ -455,11 +440,6 @@ export const INITIAL_DATABASE_INDEXES: readonly DatabaseIndexSpec[] = [
     collection: COLLECTION_NAMES.idempotencyKeys,
     key: { expiresAt: 1 },
     options: { name: 'idx_idempotency_expires_ttl', expireAfterSeconds: 0 },
-  },
-  {
-    collection: COLLECTION_NAMES.checklistTemplates,
-    key: { policyVersion: 1 },
-    options: { name: 'idx_checklist_templates_version_unique', unique: true },
   },
 ];
 
