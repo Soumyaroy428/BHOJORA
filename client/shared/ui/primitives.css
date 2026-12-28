@@ -1,0 +1,108 @@
+/* BHOJORA — Shared UI Primitives Styles (Gangasagar Marketplace)
+ * Uses canonical tokens from ../tokens/theme.css.
+ */
+
+.bh-nav {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  width: 100%;
+  background: var(--bhojora-surface);
+  border-bottom: 1px solid var(--bhojora-border);
+}
+
+.bh-nav-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bhojora-space-3);
+  min-height: 60px;
+}
+
+.bh-nav-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bhojora-space-2);
+  color: var(--bhojora-ink-950);
+  text-decoration: none;
+  font-family: var(--bhojora-font-sans);
+  font-weight: 800;
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+}
+
+.bh-nav-brand-sub {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--bhojora-ink-600);
+}
+
+.bh-nav-links {
+  display: none;
+  align-items: center;
+  gap: var(--bhojora-space-2);
+}
+
+.bh-nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--bhojora-touch-min);
+  padding: 0 var(--bhojora-space-3);
+  border-radius: var(--bhojora-radius-md);
+  color: var(--bhojora-ink-800);
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.bh-nav-link:hover {
+  background: var(--bhojora-surface-alt);
+}
+
+.bh-nav-link[aria-current='page'] {
+  background: var(--bhojora-primary-soft);
+  color: var(--bhojora-primary-dark);
+  border-color: var(--bhojora-primary);
+}
+
+.bh-nav-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bhojora-space-2);
+}
+
+.bh-nav-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--bhojora-touch-min);
+  min-height: var(--bhojora-touch-min);
+  border-radius: var(--bhojora-radius-md);
+  border: 1px solid var(--bhojora-border);
+  background: var(--bhojora-surface);
+  color: var(--bhojora-ink-950);
+  font-size: 1.15rem;
+  cursor: pointer;
+}
+
+.bh-nav-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bhojora-space-1);
+  padding: var(--bhojora-space-3) var(--bhojora-space-4) var(--bhojora-space-4);
+  border-top: 1px solid var(--bhojora-border);
+  background: var(--bhojora-surface);
+}
+
+@media (min-width: 768px) {
+  .bh-nav-links {
+    display: inline-flex;
+  }
+
+  .bh-nav-toggle,
+  .bh-nav-drawer {
+    display: none;
+  }
+}
