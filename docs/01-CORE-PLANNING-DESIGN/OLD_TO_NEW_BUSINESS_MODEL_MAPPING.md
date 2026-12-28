@@ -61,3 +61,40 @@ Audited across `server/src/`, `client/`, and `client/shared/contracts/` prior to
 ### 2.5 Test & Contract Synchronization Dependency (`CP-02.11`–`CP-02.14`)
 
 - Updating/removing the modules above affects existing legacy checkpoint assertions (`verify-repo-structure.test.js`, `verify-checkpoint-01..38.test.js`, `openapi.json`) and Mongoose collections (`database/indexes.ts`, `database/conventions.ts`); every change executes sequentially per checkpoint with full verification and **zero destructive DB drops without explicit owner approval**.
+
+---
+
+## 3. Phase 02 Transformation Ledger (`CP-02.01`–`CP-02.15`)
+
+All 14 execution checkpoints (`CP-02.01`–`CP-02.14`) are completed, verified, approved by the project owner, and committed locally on `main` (NOT pushed to `origin`).
+
+| Checkpoint | Local Commit | Summary |
+| :--- | :--- | :--- |
+| `CP-02.01` | `d1d905c` | Added Gangasagar marketplace business config (`COD` primary, `onlinePaymentsEnabled: false` default, Phase 1 regions & tie-break priority). |
+| `CP-02.02` | `d1bf6f9` | Completed verified obsolete module removal & FSSAI preservation register (§2 above). |
+| `CP-02.03` | `c600993` | Removed `TrustProfileDialog.tsx` & `qrCode.ts`; added `RestaurantProfileDialog.tsx`. |
+| `CP-02.04` | `2e8d69d` | Removed Trust Score publishing/scoring logic across discovery, RBAC (`410`), analytics, performance & AI adapter. |
+| `CP-02.05` | `32236f6` | Removed `server/src/modules/{inspection,inspector,safety}/`, unmounted APIs, stripped 7 retired paths from `openapi.json`, removed `verify-checkpoint-21..24`. |
+| `CP-02.06` | `eca2f5b` | Removed `verifiedOnly`, `minSafetyScore`, `safetyStatus`, `sort: 'safety_score'`, and `verified-90-plus` filters across shared contracts, server & `customer-web`. |
+| `CP-02.07` | `daecda9` | Removed `INSPECTION_COMPLETED` template & `TRUST_ADMIN` notification role checks; updated `OUTLET_SUSPENDED` & `ORDER_CANCELLED` to COD-first `en-IN`/`bn-IN` copy. |
+| `CP-02.08` | `5e7b9ba` | Removed `PillarsSection.tsx`, `PilotInfoDialog.tsx`, `InspectionReviewerQueue.tsx`, `client/inspector-mobile/` workspace, and Trust/audit UI copy across web apps; routed location triggers to `LocationPermissionSheet`. |
+| `CP-02.09` | `3cbd7eb` | Defaulted `DEFAULT_CITY_CODE` to `GANGASAGAR`; removed `modules/{pilot,expansion}` & `verify-checkpoint-37..38`; updated `delivery-mobile` copy to Gangasagar regions & COD handover. |
+| `CP-02.10` | `a6779da` | Preserved FSSAI 14-digit & GSTIN 15-char validation, statutory officers & seller disclosures; removed `CHK_INSPECT_007` (`INSPECTOR_ACCREDITATION`) and synced `FSSAI_SEPARATION_NOTICE`. |
+| `CP-02.11` | `1d33dc0` | Removed 4 obsolete index specs (`inspections`, `safety_scores`, `checklist_templates`) from `indexes.ts` and `INITIAL_INSPECTION_TEMPLATE_SEED` from `seed.ts`; documented dependency matrix in `DATABASE_MIGRATION_PLAN.md` §4. |
+| `CP-02.12` | `c90d278` | Added safe, additive, dry-run-by-default `phase02-business-model.ts` migration, `migrate-phase02.ts` CLI (`db:migrate:phase02`), and `verify-phase02-migration.test.js`. |
+| `CP-02.13` | `2e22c3b` | Verified `migrate-phase02.js` dry-run, `--apply`, idempotency, and `applyInitialIndexes` (`82` active indexes, `0` retired) against local MongoDB scratch DB `bhojora_cp0213_dev_test`. |
+| `CP-02.14` | `a87eba7` | Full regression verification passed: Prettier, typecheck (6 workspaces), build (5 targets), secret scan (`498` files), `40/40` test suites, and negative retired-reference scan. |
+| `CP-02.15` | Committed | Finalized this removed/retained/deferred transformation ledger and closed Phase 02 Gate. |
+
+### 3.1 Removed vs Retained vs Deferred Summary
+
+- **Removed:** Trust Card / QR badge modal (`TrustProfileDialog.tsx`, `qrCode.ts`), `PillarsSection.tsx`, `PilotInfoDialog.tsx`, `InspectionReviewerQueue.tsx`, `client/inspector-mobile/` workspace, `modules/{inspection,inspector,safety,pilot,expansion}/`, `INSPECTION_COMPLETED` notification template, `CHK_INSPECT_007` (`INSPECTOR_ACCREDITATION`), `INITIAL_INSPECTION_TEMPLATE_SEED`, 4 obsolete index specs, Trust/safety discovery filters & scoring logic, Salt Lake hub copy in `delivery-mobile`, and tests `verify-checkpoint-21..24, 37, 38`.
+- **Retained (Active):** Auth/OTP/email recovery & RBAC, customer profiles/saved addresses/orders/complaints/restaurant profile & kitchen gallery, cart/pricing/integer-paise quotes, COD-first business config (`GANGASAGAR`), statutory FSSAI/GSTIN/officer compliance, delivery graph, notifications (`en-IN`/`bn-IN`), finance/analytics/AI advisory/governance/privacy/security, and non-destructive MongoDB migration tooling.
+- **Deferred (Explicitly Tracked):**
+  - `outlet.geo.ts`, `KolkataZoneId`, `seed.ts` geo fixtures & `deliveryGraph.ts` → **Phase 04** (pending owner-supplied Gangasagar GeoJSON).
+  - Residual `TRUST_ADMIN` role allow-lists in RBAC/routes → **Phase 05** (Auth & Authorization refactoring).
+  - Global `mongoose.model()` binding defect in `finance.store.ts`, `promotions.store.ts`, `compliance.store.ts` → **Phase 06+** hardening.
+  - Formal legal verification of Bhojora's e-commerce FBO & FSSAI obligations → **Phase 17 (`CP-17.13`)**.
+  - Minor CSS comment mentioning `PilotInfoDialog` in `client/customer-web/src/styles/app.css:3210` → **Phase 03** styling cleanup.
+  - Pre-existing `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs` ESLint/Prettier issue (out of scope).
+  - `14` legacy MongoDB collections (`inspectors`..`appeals`, `pilotcohorts`, `foundersignoffs`) remain read-only archival data; **zero collections dropped**.

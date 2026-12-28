@@ -31,7 +31,7 @@
 
 ---
 
-## Phase 01 — Product & System Architecture (`IN PROGRESS`)
+## Phase 01 — Product & System Architecture (`COMPLETE & APPROVED`) & Phase 02 — Business Model Transformation (`COMPLETE & APPROVED`)
 
 | Checkpoint ID | Checkpoint Name | Status | Implementation Date | Test Status | Review Status | Owner Approval | Git Status | Related Files | Outstanding Issues |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -69,14 +69,14 @@
 | `CP-02.12` | Prepare safe migration scripts | `APPROVED` | 2026-12-28 | Format, lint, typecheck, build & full `npm test` (40 suites) passed | Self-reviewed | Approved | Committed | `server/src/database/{migrations/phase02-business-model,scripts/migrate-phase02}.ts`, `server/tests/verify-phase02-migration.test.js`, `server/package.json`, `docs/01-CORE-PLANNING-DESIGN/DATABASE_MIGRATION_PLAN.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Non-destructive, dry-run default (`--apply` opt-in); zero drops |
 | `CP-02.13` | Test migration in a development database | `APPROVED` | 2026-12-28 | Live local MongoDB (`bhojora_cp0213_dev_test`) dry-run, apply, idempotency & 82-index check passed | Self-reviewed | Approved | Committed | `docs/01-CORE-PLANNING-DESIGN/DATABASE_MIGRATION_PLAN.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Scratch DB dropped cleanly after test; Atlas untouched |
 | `CP-02.14` | Test for regression in reusable functionality | `APPROVED` | 2026-12-28 | Format, typecheck, build, secrets & 40/40 test suites + negative scan passed | Self-reviewed | Approved | Committed | `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Residual `TRUST_ADMIN` RBAC role refs deferred to Phase 05; 1 CSS comment in `app.css` |
-| `CP-02.15` | Document all removed and retained features | `READY_FOR_REVIEW` | — | — | Plan presented | Pending | Unmodified | — | Awaiting owner plan approval |
+| `CP-02.15` | Document all removed and retained features | `APPROVED` | 2026-12-28 | Prettier & commit-hash audit passed | Self-reviewed | Approved | Committed | `docs/01-CORE-PLANNING-DESIGN/OLD_TO_NEW_BUSINESS_MODEL_MAPPING.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Phase 02 closed & approved |
 
 ## Future Phases Summary (`02–17`)
 
 | Phase Range | Phase Name | Status | Dependency Gate |
 | :--- | :--- | :--- | :--- |
-| `Phase 02` (`CP-02.01–02.15`) | Business Model Transformation | `IN_PROGRESS` | Phase 01 approved (`CP-01.01–01.20`) |
-| `Phase 03` (`CP-03.01–03.15`) | Design System & Frontend Foundation | `NOT_STARTED` | Requires Phase 02 approval |
+| `Phase 02` (`CP-02.01–02.15`) | Business Model Transformation | `APPROVED` | Completed & approved (`d1d905c`–`CP-02.15`) |
+| `Phase 03` (`CP-03.01–03.15`) | Design System & Frontend Foundation | `IN_PROGRESS` | `CP-03.01` inspection started |
 | `Phase 04` (`CP-04.01–04.20`) | Gangasagar Geolocation Engine | `NOT_STARTED` | Requires Phase 03 approval + Gangasagar JSON |
 | `Phase 05` (`CP-05.01–05.15`) | Authentication & Authorization | `NOT_STARTED` | Requires Phase 04 approval |
 | `Phase 06–08` | Customer, Restaurant & Delivery Apps | `NOT_STARTED` | Sequential phase approvals |
