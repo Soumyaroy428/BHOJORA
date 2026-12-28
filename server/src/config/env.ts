@@ -94,7 +94,7 @@ const rawEnvSchema = z.object({
     .min(2)
     .max(32)
     .regex(/^[A-Z0-9_-]+$/, 'Must be uppercase alphanumeric code')
-    .default('KOLKATA'),
+    .default('GANGASAGAR'),
   DEFAULT_CURRENCY: z.literal('INR').default('INR'),
   BUSINESS_MODEL_MODE: z.enum(['GANGASAGAR_MARKETPLACE']).default('GANGASAGAR_MARKETPLACE'),
   COD_ENABLED: z

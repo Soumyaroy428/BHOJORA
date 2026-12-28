@@ -3,7 +3,7 @@
   "info": {
     "title": "BHOJORA Platform API",
     "version": "1.0.0",
-    "description": "Official API contract for the BHOJORA Food Delivery and Independent Kitchen Trust Transparency Platform (Kolkata Pilot & Multi-City Engine). All financial values use integer paise (INR). Timestamps use ISO 8601 UTC.",
+    "description": "Official API contract for the BHOJORA Gangasagar Food Delivery Platform. All financial values use integer paise (INR). Timestamps use ISO 8601 UTC.",
     "contact": {
       "name": "Bhojora Engineering",
       "url": "https://bhojora.vercel.app"

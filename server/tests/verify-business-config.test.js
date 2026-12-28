@@ -21,6 +21,7 @@ console.log('--- Starting Business Config Verification Suite (CP-02.01) ---');
 
 // 1. Validate Gangasagar defaults in validateEnv
 const defaultConfig = validateEnv(buildEnv());
+assert.strictEqual(defaultConfig.defaultCityCode, 'GANGASAGAR');
 assert.strictEqual(defaultConfig.businessModelMode, 'GANGASAGAR_MARKETPLACE');
 assert.strictEqual(defaultConfig.codEnabled, true);
 assert.strictEqual(defaultConfig.onlinePaymentsEnabled, false);

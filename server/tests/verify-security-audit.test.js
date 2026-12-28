@@ -16,8 +16,6 @@ const { InMemoryFinanceStore } = require('../dist/modules/finance/finance.store.
 const { FinanceService } = require('../dist/modules/finance/finance.service.js');
 const { InMemoryPrivacyStore } = require('../dist/modules/privacy/privacy.store.js');
 const { PrivacyService } = require('../dist/modules/privacy/privacy.service.js');
-const { InMemoryPilotStore } = require('../dist/modules/pilot/pilot.store.js');
-const { PilotService } = require('../dist/modules/pilot/pilot.service.js');
 const { StorageScannerService } = require('../dist/modules/integrations/storage-scanner.js');
 
 const TEST_PASSWORD = 'TestPassword123!Safe';
@@ -113,8 +111,6 @@ async function runTests() {
   const financeService = new FinanceService({ financeStore });
   const privacyStore = new InMemoryPrivacyStore();
   const privacyService = new PrivacyService(privacyStore, identityStore);
-  const pilotStore = new InMemoryPilotStore();
-  const pilotService = new PilotService(pilotStore);
 
   const app = createApp({
     config,
@@ -126,8 +122,6 @@ async function runTests() {
     financeService,
     privacyStore,
     privacyService,
-    pilotStore,
-    pilotService,
   });
 
   const server = http.createServer(app);
@@ -268,13 +262,12 @@ async function runTests() {
     });
     assert.equal(emptyPurge.status, 200);
 
-    const badPilotResume = await apiJson(baseUrl, '/api/v1/pilot/admin/resume', {
+    const retiredPilotResume = await apiJson(baseUrl, '/api/v1/pilot/admin/resume', {
       method: 'POST',
       token: admin.token,
       body: { zoneCode: { $ne: '' } },
     });
-    assert.equal(badPilotResume.status, 400);
-    assert.equal(badPilotResume.data.error.code, 'VALIDATION_ERROR');
+    assert.equal(retiredPilotResume.status, 404);
 
     // 5. Storage scanner MIME spoof, deep-offset script, path traversal, dangerous extension
     const scanner = new StorageScannerService();

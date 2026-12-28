@@ -526,26 +526,24 @@ export function App() {
               <div className="benefit-icon">🛡️</div>
               <h3>Cashless Insurance</h3>
               <p>
-                Up to ₹5,00,000 cashless accident and medical coverage across Apollo, AMRI, and
-                Woodlands hospitals in Kolkata.
+                Cashless accident and medical coverage information available during active delivery
+                shifts (see local partner hub for participating hospitals).
               </p>
             </article>
           </div>
 
-          {/* Operating Kolkata Corridors */}
+          {/* Operating Delivery Regions */}
           <section className="section-card">
             <div className="section-title">
-              <span>Active Kolkata Corridors</span>
+              <span>Phase 1 Gangasagar Regions</span>
               <span style={{ fontSize: '0.75rem', color: 'var(--status-online)' }}>
-                ● 5 Corridors Active
+                ● 3 Regions Planned
               </span>
             </div>
             <div className="corridor-pills-row">
-              <span className="corridor-pill">📍 Salt Lake Sector V</span>
-              <span className="corridor-pill">📍 Park Street &amp; Esplanade</span>
-              <span className="corridor-pill">📍 Ballygunge &amp; Jadavpur</span>
-              <span className="corridor-pill">📍 New Town Action Area I-III</span>
-              <span className="corridor-pill">📍 Shyambazar &amp; Dum Dum</span>
+              <span className="corridor-pill">📍 Krishnanagar</span>
+              <span className="corridor-pill">📍 Rudranagar Bazar (Hub)</span>
+              <span className="corridor-pill">📍 Kalibazar</span>
             </div>
           </section>
 
@@ -646,7 +644,7 @@ export function App() {
                       '₹5,00,000 Cashless Hospital & Accidental Insurance'}
                     {activeFleetPolicyDrawer === 'WEATHER' && 'Monsoon & Weather Protection Policy'}
                     {activeFleetPolicyDrawer === 'SAFETY' &&
-                      'Food Hygiene, Thermal Bag & Handover OTP Protocol'}
+                      'Safe Delivery, COD Collection & Handover OTP Protocol'}
                     {activeFleetPolicyDrawer === 'PRIVACY' &&
                       'DPDP Act 2023 & Courier Data Protection Vault'}
                     {activeFleetPolicyDrawer === 'HUBS' &&
@@ -721,13 +719,9 @@ export function App() {
                       selected Kolkata cluster to preserve food heat and reduce rider fatigue.
                     </p>
                     <div className="corridor-pills-row" style={{ marginTop: '8px' }}>
-                      <span className="corridor-pill">📍 Salt Lake (Sector I - V)</span>
-                      <span className="corridor-pill">📍 Park Street &amp; Esplanade</span>
-                      <span className="corridor-pill">
-                        📍 South Kolkata (Ballygunge / Jadavpur)
-                      </span>
-                      <span className="corridor-pill">📍 New Town (Action Area I - III)</span>
-                      <span className="corridor-pill">📍 North Kolkata (Shyambazar / Dum Dum)</span>
+                      <span className="corridor-pill">📍 Krishnanagar</span>
+                      <span className="corridor-pill">📍 Rudranagar Bazar (Central Hub)</span>
+                      <span className="corridor-pill">📍 Kalibazar</span>
                     </div>
                   </div>
                 )}
@@ -740,12 +734,10 @@ export function App() {
                       emergency medical policy with zero out-of-pocket hospital deposits.
                     </p>
                     <div className="hospital-pills-row">
-                      <span className="hospital-pill">🏥 Apollo Gleneagles (EM Bypass)</span>
                       <span className="hospital-pill">
-                        🏥 AMRI Hospitals (Dhakuria &amp; Salt Lake)
+                        🏥 Sagar Rural Hospital Area (Local Emergency)
                       </span>
-                      <span className="hospital-pill">🏥 Woodlands Multispeciality (Alipore)</span>
-                      <span className="hospital-pill">🏥 Fortis Hospital (Anandapur)</span>
+                      <span className="hospital-pill">📞 Emergency Helpline: 112</span>
                     </div>
                   </div>
                 )}
@@ -769,10 +761,9 @@ export function App() {
                 {activeFleetPolicyDrawer === 'SAFETY' && (
                   <div>
                     <p className="fleet-policy-desc">
-                      <strong>Food Hygiene &amp; OTP:</strong> Meals are transported in sanitized
-                      thermal hot-chain bags with unbroken restaurant tamper-evident seals. The
-                      customer provides a unique 4-digit OTP at delivery to confirm successful
-                      handover.
+                      <strong>Safe Packaging &amp; Handover OTP:</strong> Confirm restaurant seals
+                      at pickup, collect the exact COD payable amount when applicable, and verify
+                      the customer&apos;s 4-digit delivery OTP to complete handover.
                     </p>
                     <p className="fleet-policy-desc" style={{ marginTop: '8px' }}>
                       <strong>Emergency SOS:</strong> A 1-tap SOS trigger is embedded in your live
@@ -797,15 +788,11 @@ export function App() {
                   <div>
                     <div className="hub-list">
                       <div className="hub-item">
-                        <strong>Salt Lake Hub:</strong> Ground Floor, Webel IT Park, Sector V,
-                        Bidhannagar
+                        <strong>Central Hub:</strong> Rudranagar Bazar, Gangasagar, South 24
+                        Parganas
                       </div>
                       <div className="hub-item">
-                        <strong>Central Kolkata Hub:</strong> 14B Park Street (Near Mullick Bazar
-                        Crossing)
-                      </div>
-                      <div className="hub-item">
-                        <strong>South Kolkata Hub:</strong> 88 Prince Anwar Shah Road, Jadavpur
+                        <strong>Phase 1 Sub-Zones:</strong> Krishnanagar &amp; Kalibazar
                       </div>
                     </div>
                   </div>
@@ -1061,7 +1048,7 @@ export function App() {
             </div>
 
             <div className="fleet-footer-bottom">
-              <div>Bhojora Fleet Technologies Pvt. Ltd. · Salt Lake Sector V, Kolkata 700091</div>
+              <div>Bhojora Delivery Fleet · Gangasagar, South 24 Parganas, West Bengal</div>
               <div>DPDP Act 2023 Compliant · Grievance Redressal: grievance-fleet@bhojora.in</div>
             </div>
           </div>
@@ -2324,7 +2311,7 @@ export function App() {
           </>
         )}
 
-        {/* TAB 3: PERFORMANCE & HYGIENE COMPLIANCE */}
+        {/* TAB 3: PERFORMANCE & DELIVERY READINESS */}
         {activeTab === 'PERFORMANCE' && (
           <>
             <div className="stats-grid">
@@ -2366,19 +2353,17 @@ export function App() {
 
             <div className="section-card">
               <div className="section-title">
-                <span>Food Safety &amp; Hot-Bag Compliance</span>
-                <span style={{ fontSize: '0.78rem', color: 'var(--status-online)' }}>
-                  ✓ Verified
-                </span>
+                <span>Delivery Bag &amp; COD Readiness</span>
+                <span style={{ fontSize: '0.78rem', color: 'var(--status-online)' }}>✓ Active</span>
               </div>
               <div className="doc-upload-box">
-                <div className="doc-name">Thermal Bag Hygiene Protocol</div>
+                <div className="doc-name">COD Handover &amp; Bag Readiness</div>
                 <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                  Bag inspected and sanitized at Salt Lake Sector V hub. Thermal retention verified
-                  above 65°C hot-chain standards.
+                  Keep your delivery bag clean, verify sealed packages at pickup, and record cash
+                  collected only after customer OTP confirmation.
                 </p>
                 <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                  Next Scheduled Hygiene Check: <strong>Nov 29, 2026</strong>
+                  Primary Hub: <strong>Rudranagar Bazar, Gangasagar</strong>
                 </div>
               </div>
             </div>
@@ -2527,16 +2512,18 @@ export function App() {
             </div>
 
             <div className="section-card">
-              <div className="section-title">Kolkata Physical Fleet Hubs</div>
+              <div className="section-title">Gangasagar Operating Hubs</div>
               <div className="hub-list">
                 <div className="hub-item">
-                  <strong>Salt Lake Sector V Hub:</strong> Webel Bhavan Complex, Block EP&amp;GP
+                  <strong>Rudranagar Bazar Hub:</strong> Proposed central operations &amp; cash
+                  reconciliation desk
                 </div>
                 <div className="hub-item">
-                  <strong>Central Kolkata Hub:</strong> 191 Park Street, 7-Point Crossing
+                  <strong>Krishnanagar Region:</strong> Mandirtala, Phuldubi &amp; Krishnanagar
                 </div>
                 <div className="hub-item">
-                  <strong>New Town Hub:</strong> Action Area II, Near City Centre 2
+                  <strong>Kalibazar Region:</strong> Light House More, Gangasagar &amp; Kapil Muni
+                  Temple area
                 </div>
               </div>
             </div>
