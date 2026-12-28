@@ -53,6 +53,23 @@
   /* Shared touch targets */
   --bhojora-touch-min: 44px;
   --bhojora-touch-cta: 48px;
+
+  /* 4px base spacing grid (aligned with spacing.json) */
+  --bhojora-space-1: 4px;
+  --bhojora-space-2: 8px;
+  --bhojora-space-3: 12px;
+  --bhojora-space-4: 16px;
+  --bhojora-space-5: 20px;
+  --bhojora-space-6: 24px;
+  --bhojora-space-8: 32px;
+  --bhojora-space-10: 40px;
+  --bhojora-space-12: 48px;
+  --bhojora-space-16: 64px;
+
+  /* Responsive container widths */
+  --bhojora-container-sm: 480px;
+  --bhojora-container-md: 960px;
+  --bhojora-container-lg: 1200px;
 }
 
 /* Optional warm-obsidian night-shift theme for delivery-mobile */
@@ -70,6 +87,58 @@
   --bhojora-primary-soft: oklch(68% 0.14 40 / 0.16);
 }
 
+/* Shared layout & accessibility primitives */
 .bhojora-tabular {
   font-variant-numeric: tabular-nums;
+}
+
+.bhojora-container {
+  width: 100%;
+  max-width: var(--bhojora-container-lg);
+  margin-inline: auto;
+  padding-inline: var(--bhojora-space-4);
+  overflow-x: clip;
+}
+
+.bhojora-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bhojora-space-4);
+}
+
+.bhojora-cluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bhojora-space-2);
+}
+
+.bhojora-grid-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: var(--bhojora-space-4);
+}
+
+.bhojora-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Focus-visible ring shared across reusable UI controls */
+.bhojora-focusable:focus-visible {
+  outline: 2px solid var(--bhojora-primary);
+  outline-offset: 2px;
+}
+
+@media (min-width: 768px) {
+  .bhojora-container {
+    padding-inline: var(--bhojora-space-6);
+  }
 }
