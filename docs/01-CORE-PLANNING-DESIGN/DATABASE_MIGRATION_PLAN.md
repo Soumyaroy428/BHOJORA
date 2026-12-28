@@ -35,3 +35,14 @@
 | **Legacy Compatibility Fields** | `restaurant_outlets.{publishedSafetyScore, platformInspectionStatus}`, `COLLECTION_NAMES.{inspectors..appeals}` | Retained non-destructively | Keeps existing Atlas documents and checkpoint 10–28 tests read-compatible until approved archival cleanup. |
 | **Deferred Geo Seed (Phase 04)** | `cities`, `delivery_zones` (`INITIAL_KOLKATA_CITY_SEED`, `INITIAL_KOLKATA_ZONES_SEED`) | Deferred to `CP-04.01`+ | Replaced only after owner supplies verified Gangasagar GeoJSON. |
 | **Open Connection Defect** | `finance.store.ts`, `promotions.store.ts`, `compliance.store.ts` global `mongoose.model()` | Tracked for remediation | Must bind to injected `dbManager` connection in migration/hardening pass (`CP-02.12` / Phase 06+). |
+
+## 5. `CP-02.12` Safe Non-Destructive Migration Script Usage
+
+- Script: `server/src/database/scripts/migrate-phase02.ts` (core: `server/src/database/migrations/phase02-business-model.ts`).
+- **Dry-run (default, read-only):** `npm run db:migrate:phase02 --workspace=@bhojora/server`
+- **Apply additive changes (opt-in):** `npm run db:migrate:phase02 --workspace=@bhojora/server -- --apply`
+- **What it changes when `--apply` is passed:**
+  1. Counts legacy documents in `LEGACY_ARCHIVAL_COLLECTIONS` (`14` collections, read-only).
+  2. Sets `paymentMethodDefault: 'COD'` and `phase02MigratedAt` on `restaurant_outlets` **only** where `paymentMethodDefault` is missing.
+  3. Upserts one idempotent marker document (`phase02_business_model_cutover_v1`) into `policy_versions` via `$setOnInsert`.
+- **Rollback note:** Purely additive; rolling back application code leaves existing fields and legacy archival records completely intact without requiring destructive reversal.
