@@ -40,7 +40,7 @@ export class DeterministicAiAdapter implements AiProviderAdapter {
         const cuisine = String(inputPayload.preferredCuisine ?? 'Bengali');
         const budget = Number(inputPayload.maxBudgetPaise ?? 50000);
         explainabilityNotes.push(
-          `Scored restaurants by proximity, verified hygiene rating >= 90, and cuisine match for '${cuisine}'.`,
+          `Scored restaurants by proximity, customer rating, and cuisine match for '${cuisine}'.`,
           `Filtered items within maximum budget constraint of ₹${(budget / 100).toFixed(0)}.`,
         );
         const recOutput: RecommendationSuggestion = {
@@ -49,21 +49,21 @@ export class DeterministicAiAdapter implements AiProviderAdapter {
               dishId: 'dish-kosha-mangsho-1',
               dishName: 'Kosha Mangsho & Luchi',
               relevanceScore: 0.94,
-              reason: 'Top-rated heritage dish in Central Kolkata with 96% hygiene certification',
+              reason: 'Top-rated customer favorite within your delivery range',
             },
             {
               dishId: 'dish-daab-chingri-2',
               dishName: 'Daab Chingri',
               relevanceScore: 0.88,
-              reason: 'Seasonal specialty, prepared using temperature-monitored clay ovens',
+              reason: 'Popular local Bengali specialty matching your preferences',
             },
           ],
           restaurants: [
             {
               restaurantId: String(inputPayload.targetRestaurantId ?? 'rest-heritage-01'),
               name: '6 Ballygunge Place',
-              trustScore: 95,
-              matchReason: 'Heritage Bengali kitchen with A+ audit certification',
+              trustScore: 0,
+              matchReason: 'High diner rating & active Gangasagar/partner availability',
             },
           ],
         };

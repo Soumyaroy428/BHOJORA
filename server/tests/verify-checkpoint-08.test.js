@@ -505,8 +505,9 @@ async function main() {
         body: { safetyScore: 95, reason: 'Approved after independent kitchen audit review' },
       },
     );
-    assert.equal(trustMutateSafety.status, 200);
-    assert.equal(trustMutateSafety.json.data.safetyScore, 95);
+    assert.equal(trustMutateSafety.status, 410);
+    assert.equal(trustMutateSafety.json.error.code, 'NOT_FOUND');
+    assert.ok(trustMutateSafety.json.error.message.includes('retired'));
 
     const trustPayment = await apiJson(baseUrl, '/rbac/payments/pay_evt_01/override', {
       method: 'POST',

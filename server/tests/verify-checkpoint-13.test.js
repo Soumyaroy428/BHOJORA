@@ -200,7 +200,7 @@ async function main() {
   assert.ok(openapi.paths['/categories'], 'OpenAPI must document GET /categories');
   assert.ok(openapi.paths['/restaurants'].get.parameters.some((p) => p.name === 'cursor'));
 
-  // 2. Unit test: Truthful trust badge builder guarantees zero misleading verified claims
+  // 2. Unit test: Trust Score calculation is retired under Gangasagar Marketplace (CP-02.04)
   const now = new Date('2026-11-12T06:30:00Z'); // 12:00 IST (all 11:00-23:00 outlets open)
   const verifiedBadge = buildDiscoveryTrustBadge(
     buildOutletRecord({
@@ -218,9 +218,9 @@ async function main() {
       now,
     }),
   );
-  assert.equal(verifiedBadge.isVerified, true);
-  assert.equal(verifiedBadge.label, 'Verified Clean');
-  assert.equal(verifiedBadge.score, 94);
+  assert.equal(verifiedBadge.isVerified, false);
+  assert.equal(verifiedBadge.status, 'NOT_INSPECTED');
+  assert.equal(verifiedBadge.score, null);
 
   // Corrupted VERIFIED_CLEAN record with null score must NOT claim verified!
   const missingScoreBadge = buildDiscoveryTrustBadge(
@@ -452,27 +452,20 @@ async function main() {
       biryaniSearch.json.data.rankingDisclosure.includes('never sells higher discovery placement'),
     );
 
-    // 3b. No misleading verified claims under verifiedOnly=true and minSafetyScore=85
+    // 3b. Trust Score business logic retired (CP-02.04): minSafetyScore=85 yields zero outlets and no scores are published
     const verifiedSearch = await apiJson(baseUrl, '/search?verifiedOnly=true&minSafetyScore=85');
     assert.equal(verifiedSearch.status, 200);
-    const verifiedIds = verifiedSearch.json.data.outlets.map((o) => o.outletId);
-    assert.ok(verifiedIds.includes('out_arsalan'));
-    assert.ok(verifiedIds.includes('out_balaram'));
-    assert.ok(
-      !verifiedIds.includes('out_saltlake_uninspected'),
-      'FSSAI verified + NOT_INSPECTED must NEVER pass verifiedOnly filter',
-    );
-    assert.ok(!verifiedIds.includes('out_cap_late'));
-    assert.ok(!verifiedIds.includes('out_suspended'));
+    assert.equal(verifiedSearch.json.data.outlets.length, 0);
 
-    // Explicitly fetching NOT_INSPECTED shows honest Uninspected badge with null score
+    // Marketplace outlets present standard non-Trust partner badge with null score and exclude suspended outlets
     const uninspectedSearch = await apiJson(baseUrl, '/search?safetyStatus=NOT_INSPECTED');
     assert.equal(uninspectedSearch.status, 200);
-    assert.equal(uninspectedSearch.json.data.outlets.length, 1);
+    const activeIds = uninspectedSearch.json.data.outlets.map((o) => o.outletId);
+    assert.ok(activeIds.includes('out_saltlake_uninspected'));
+    assert.ok(!activeIds.includes('out_suspended'));
     const uninspectedOutlet = uninspectedSearch.json.data.outlets[0];
-    assert.equal(uninspectedOutlet.outletId, 'out_saltlake_uninspected');
     assert.equal(uninspectedOutlet.trustBadge.isVerified, false);
-    assert.equal(uninspectedOutlet.trustBadge.label, 'Not Yet Inspected');
+    assert.equal(uninspectedOutlet.trustBadge.label, 'Marketplace Partner');
     assert.equal(uninspectedOutlet.trustBadge.score, null);
 
     // 3c. Dietary + allergen exclusion + integer maxPricePaise + IST openNow filter
@@ -494,7 +487,7 @@ async function main() {
 
     const sortSafety = await apiJson(baseUrl, '/search?sort=safety_score');
     assert.equal(sortSafety.status, 200);
-    assert.equal(sortSafety.json.data.outlets[0].outletId, 'out_balaram'); // score 96 > 94
+    assert.ok(sortSafety.json.data.outlets.every((o) => o.publishedSafetyScore === null));
 
     // Salt Lake customer coordinates place Salt Lake kitchen closest
     const geoSearch = await apiJson(baseUrl, '/search?lng=88.4317&lat=22.5806&openNow=true');
@@ -643,12 +636,13 @@ async function main() {
     await new Promise((resolve) => scaleServer.server.close(resolve));
   }
 
-  // 5. Verify React customer-web source compliance (truthful badge, IME enter check, zero #ffffff bloat)
+  // 5. Verify React customer-web source compliance (marketplace status pill, IME enter check, zero #ffffff bloat)
   const discoverySrc = fs.readFileSync(
     path.join(REPO_ROOT, 'client', 'customer-web', 'src', 'components', 'KitchenDiscovery.tsx'),
     'utf8',
   );
-  assert.ok(discoverySrc.includes('NOT INSPECTED'));
+  assert.ok(discoverySrc.includes('OPEN NOW'));
+  assert.ok(discoverySrc.includes('FSSAI Lic.'));
   assert.ok(discoverySrc.includes('Kolkata Map View'));
   assert.ok(discoverySrc.includes('aria-pressed'));
 

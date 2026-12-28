@@ -129,17 +129,9 @@ export class AnalyticsService {
     const averagePreparationTimeMinutes =
       completed.length > 0 ? Number((totalPrepMinutes / completed.length).toFixed(1)) : 0;
 
-    const inspections = await this.store.queryInspections({ outletId, startDate, endDate });
-    const latestInspection = inspections.sort(
-      (a, b) => b.conductedAt.getTime() - a.conductedAt.getTime(),
-    )[0];
-    const hygieneAuditScore = latestInspection ? latestInspection.score : null;
-    const hygieneStatus =
-      hygieneAuditScore !== null && hygieneAuditScore >= 80
-        ? 'VERIFIED_CLEAN'
-        : hygieneAuditScore !== null
-          ? 'SUSPENDED_NEEDS_IMPROVEMENT'
-          : 'NOT_INSPECTED';
+    // Trust scores retired under Gangasagar marketplace model (CP-02.04)
+    const hygieneAuditScore: number | null = null;
+    const hygieneStatus = 'RETIRED';
 
     const itemMap = new Map<string, TopSellingItemDto>();
     for (const order of completed) {
@@ -289,25 +281,15 @@ export class AnalyticsService {
       this.clock.now(),
     );
 
-    const inspections = await this.store.queryInspections({ startDate, endDate });
     const complaints = await this.store.queryComplaints({ startDate, endDate });
 
-    const totalActiveKitchens = new Set(inspections.map((i) => i.outletId)).size || 4;
-    const verifiedCleanCount = inspections.filter((i) => i.score >= 80).length;
-    const verifiedCleanPercentage =
-      inspections.length > 0
-        ? Number(((verifiedCleanCount / inspections.length) * 100).toFixed(1))
-        : 100;
-
-    const totalScore = inspections.reduce((acc, i) => acc + i.score, 0);
-    const averageHygieneScore =
-      inspections.length > 0 ? Number((totalScore / inspections.length).toFixed(1)) : 93.5;
-
-    const criticalViolationsReported = inspections.reduce(
-      (acc, i) => acc + i.criticalViolationsCount,
-      0,
-    );
-    const criticalViolationsSuspended = inspections.filter((i) => i.status === 'SUSPENDED').length;
+    // Trust Score calculation retired under Gangasagar marketplace model (CP-02.04); retain complaint metrics.
+    const totalActiveKitchens = 0;
+    const verifiedCleanCount = 0;
+    const verifiedCleanPercentage = 0;
+    const averageHygieneScore = 0;
+    const criticalViolationsReported = 0;
+    const criticalViolationsSuspended = 0;
 
     const totalResolutionHours = complaints.reduce((acc, c) => acc + c.resolutionHours, 0);
     const averageComplaintResolutionHours =

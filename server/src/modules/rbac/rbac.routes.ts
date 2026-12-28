@@ -348,23 +348,22 @@ export function createRbacRouter(params: {
       const outletId = paramString(req.params['outletId']);
       const input = safetyScoreUpdateSchema.parse(req.body);
 
-      const updated = await rbacStore.updateOutletSafetyScore(outletId, input.safetyScore);
-      if (!updated) {
-        throw new AppError(404, 'NOT_FOUND', 'Outlet not found');
-      }
-
       await rbacStore.appendAuditLog({
         actorId: ctx.userId,
         actorRole: ctx.activeRole,
         action: 'safety.score.update',
         resourceType: 'restaurant_outlet',
         resourceId: outletId,
-        outcome: 'ALLOWED',
-        reason: input.reason,
+        outcome: 'DENIED',
+        reason: `Trust Score retired (CP-02.04): ${input.reason}`,
         requestId: getRequestIdFromResponse(res),
       });
 
-      sendSuccess(res, 200, updated);
+      throw new AppError(
+        410,
+        'NOT_FOUND',
+        'Trust Score publishing is retired under the Gangasagar marketplace model',
+      );
     }),
   );
 

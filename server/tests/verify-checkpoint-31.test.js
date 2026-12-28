@@ -450,8 +450,8 @@ async function runCheckpoint31Verification() {
     assert.equal(restKpi.commissionDeductedPaise, 12000);
     assert.equal(restKpi.netPayoutPaise, 68000);
     assert.equal(restKpi.averagePreparationTimeMinutes, 16.5); // (18 + 15) / 2
-    assert.equal(restKpi.hygieneAuditScore, 94);
-    assert.equal(restKpi.hygieneStatus, 'VERIFIED_CLEAN');
+    assert.equal(restKpi.hygieneAuditScore, null);
+    assert.equal(restKpi.hygieneStatus, 'RETIRED');
     assert.ok(restKpi.topSellingItems.some((i) => i.itemId === 'item_biryani'));
     console.log('   ✓ Restaurant scoped operations, net payout & turnaround KPIs verified.');
 
@@ -497,9 +497,9 @@ async function runCheckpoint31Verification() {
     });
     assert.equal(trustRes.status, 200);
     const trust = trustRes.json.data;
-    assert.equal(trust.verifiedCleanCount, 2);
-    assert.equal(trust.verifiedCleanPercentage, 100);
-    assert.equal(trust.averageHygieneScore, 93.0); // (94 + 92) / 2
+    assert.equal(trust.verifiedCleanCount, 0);
+    assert.equal(trust.verifiedCleanPercentage, 0);
+    assert.equal(trust.averageHygieneScore, 0);
     assert.equal(trust.criticalViolationsReported, 0);
     assert.equal(trust.criticalViolationsSuspended, 0);
     assert.equal(trust.hygieneComplaintsCount, 1);

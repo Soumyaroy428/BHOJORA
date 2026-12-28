@@ -28,7 +28,7 @@ export class PerformanceService {
 
     // Default: Point-in-time database snapshot & restore
     const sampleDbState = {
-      restaurants: [{ id: 'rest_01', name: 'Arsalan', trustScore: 94 }],
+      restaurants: [{ id: 'rest_01', name: 'Arsalan', status: 'ACTIVE' }],
       outlets: [{ id: 'out_01', zone: 'Park Circus' }],
       orders: [{ id: 'ord_01', totalPaise: 42000 }],
     };

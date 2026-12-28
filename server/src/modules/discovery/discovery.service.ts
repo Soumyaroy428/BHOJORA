@@ -131,28 +131,18 @@ function normalizeSearchTokens(rawQuery: string | undefined): string[] {
 }
 
 export function buildDiscoveryTrustBadge(outlet: RestaurantOutletRecord): DiscoveryTrustBadgeDto {
-  const hasValidPublishedScore =
-    outlet.status === 'ACTIVE' &&
-    outlet.platformInspectionStatus === 'VERIFIED_CLEAN' &&
-    typeof outlet.publishedSafetyScore === 'number' &&
-    Number.isFinite(outlet.publishedSafetyScore) &&
-    outlet.publishedSafetyScore > 0;
-
-  // Never surface VERIFIED_CLEAN unless status and published numeric score are both valid.
+  // Trust scores and hygiene audit ratings are retired under the Gangasagar marketplace model (CP-02.04).
   const effectiveStatus: PlatformInspectionStatus =
-    outlet.platformInspectionStatus === 'VERIFIED_CLEAN' && !hasValidPublishedScore
-      ? 'NOT_INSPECTED'
-      : outlet.platformInspectionStatus;
-
+    outlet.status === 'SUSPENDED' ? 'SUSPENDED' : 'NOT_INSPECTED';
   const meta = PLATFORM_SAFETY_BADGE_META[effectiveStatus];
 
   return {
     status: effectiveStatus,
-    isVerified: effectiveStatus === 'VERIFIED_CLEAN' && hasValidPublishedScore,
-    label: meta.label,
+    isVerified: false,
+    label: outlet.status === 'SUSPENDED' ? meta.label : 'Marketplace Partner',
     shortCode: meta.shortCode,
-    score: effectiveStatus === 'VERIFIED_CLEAN' ? outlet.publishedSafetyScore : null,
-    auditDate: effectiveStatus === 'VERIFIED_CLEAN' ? outlet.updatedAt.toISOString() : null,
+    score: null,
+    auditDate: null,
     validUntil: null,
     explanation: meta.explanation,
     fssaiNotice: FSSAI_SEPARATION_NOTICE,
@@ -195,10 +185,8 @@ function computePrimarySortTuple(
         item.estimatedDeliveryMinutes,
       ];
     case 'safety_score':
-      return [
-        item.trustBadge.isVerified && item.trustBadge.score !== null ? -item.trustBadge.score : 1,
-        item.estimatedDeliveryMinutes,
-      ];
+      // Trust score sorting retired (CP-02.04); fall back to marketplace relevance + ETA.
+      return [-item.relevanceScore, item.estimatedDeliveryMinutes];
     case 'relevance':
     default:
       return [-item.relevanceScore, item.distanceMeters ?? item.estimatedDeliveryMinutes];
@@ -498,8 +486,7 @@ export class DiscoveryService {
         (outletTextMatch.matched ? outletTextMatch.score + 15 : 0) +
         dishScoreBonus +
         (liveStatus.isOpenNow ? 20 : 0) +
-        (serviceable ? 15 : 0) +
-        (trustBadge.isVerified ? 5 : 0);
+        (serviceable ? 15 : 0);
 
       const outletDto: DiscoveryOutletResultDto = {
         restaurantId: outlet.restaurantId,

@@ -185,7 +185,7 @@ export class InMemoryRbacStore implements RbacStore {
         restaurantId: 'rest_arsalan',
         name: 'Arsalan — Park Circus',
         zone: 'Park Circus',
-        safetyScore: 94,
+        safetyScore: 0,
       },
     ],
     [
@@ -195,7 +195,7 @@ export class InMemoryRbacStore implements RbacStore {
         restaurantId: 'rest_petercat',
         name: 'Peter Cat — Park Street',
         zone: 'Park Street',
-        safetyScore: 92,
+        safetyScore: 0,
       },
     ],
   ]);
