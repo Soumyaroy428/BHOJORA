@@ -77,7 +77,8 @@
 | `CP-03.05` | Create responsive navigation | `APPROVED` | 2026-12-28 | Prettier, ESLint & strict `tsc --noEmit` passed | Self-reviewed | Approved | Committed | `client/shared/ui/{primitives.css,ResponsiveNav.tsx,index.ts}`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Not yet wired into existing app headers (scheduled Phases 06–08, 12) |
 | `CP-03.06` | Create reusable buttons and form controls | `APPROVED` | 2026-12-28 | Prettier, ESLint & strict `tsc --noEmit` passed | Self-reviewed | Approved | Committed | `client/shared/ui/{FormControls.tsx,primitives.css,index.ts}`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Not yet wired into existing app forms (scheduled Phases 06–08, 12) |
 | `CP-03.07` | Create modal and dialog components | `APPROVED` | 2026-12-28 | Prettier, ESLint & strict `tsc --noEmit` passed | Self-reviewed | Approved | Committed | `client/shared/ui/{Dialog.tsx,primitives.css,index.ts}`, `render.yaml`, `package-lock.json`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
-| `CP-03.08` | Create notification and toast components | `IN_PROGRESS` | 2026-12-28 | Pending | Pending | Approved | Modified | — | Building `AlertBanner` & `ToastRegion` |
+| `CP-03.08` | Create notification and toast components | `APPROVED` | 2026-12-28 | Prettier, ESLint & strict `tsc --noEmit` passed | Self-reviewed | Approved | Committed | `client/shared/ui/{FeedbackBanner.tsx,primitives.css,index.ts}`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
+| `CP-03.09` | Create loading and skeleton components | `IN_PROGRESS` | 2026-12-28 | Pending | Pending | Approved | Modified | — | Building `SkeletonBlock`, `SkeletonCard`, `LoadingIndicator` |
 
 ## Future Phases Summary (`02–17`)
 

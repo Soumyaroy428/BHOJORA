@@ -10,3 +10,11 @@ export {
   type TextFieldProps,
 } from './FormControls';
 export { ConfirmDialog, Dialog, type ConfirmDialogProps, type DialogProps } from './Dialog';
+export {
+  AlertBanner,
+  ToastRegion,
+  type AlertBannerProps,
+  type FeedbackTone,
+  type ToastMessage,
+  type ToastRegionProps,
+} from './FeedbackBanner';
