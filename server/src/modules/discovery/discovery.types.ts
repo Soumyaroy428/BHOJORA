@@ -20,7 +20,6 @@ export const DISCOVERY_SORT_OPTIONS = [
   'eta',
   'price_asc',
   'price_desc',
-  'safety_score',
 ] as const satisfies readonly DiscoverySortOption[];
 
 export const DISCOVERY_SORT_LABELS = {
@@ -29,7 +28,6 @@ export const DISCOVERY_SORT_LABELS = {
   eta: 'Fastest Delivery ETA',
   price_asc: 'Price: Low to High',
   price_desc: 'Price: High to Low',
-  safety_score: 'Highest Verified Score',
 } as const satisfies Readonly<Record<DiscoverySortOption, string>>;
 
 export const DISCOVERY_RANKING_DISCLOSURE =
@@ -103,12 +101,6 @@ export const CURATED_DISCOVERY_CATEGORIES = [
     slug: 'pure-veg',
     label: 'Pure Veg Kitchens',
     dietary: 'PURE_VEG',
-  },
-  {
-    slug: 'verified-90-plus',
-    label: 'Verified Clean 90+',
-    verifiedOnly: true,
-    minSafetyScore: 90,
   },
   {
     slug: 'under-30-mins',

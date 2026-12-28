@@ -26,7 +26,6 @@ import type { OutletService } from '../outlet/outlet.service';
 import type { OutletHoursRecord, OutletStore } from '../outlet/outlet.types';
 import {
   FSSAI_SEPARATION_NOTICE,
-  PLATFORM_INSPECTION_STATUSES,
   type PlatformInspectionStatus,
   type RestaurantOutletRecord,
   type RestaurantStore,
@@ -73,9 +72,6 @@ const discoveryQuerySchema = z
     dietary: z.enum(DIETARY_TYPES).optional(),
     excludeAllergens: z.array(z.enum(ALLERGEN_CODES)).max(ALLERGEN_CODES.length).optional(),
     openNow: z.boolean().optional(),
-    verifiedOnly: z.boolean().optional(),
-    safetyStatus: z.enum(PLATFORM_INSPECTION_STATUSES).optional(),
-    minSafetyScore: z.number().int().min(0).max(100).optional(),
     maxPricePaise: z.number().int().min(0).max(5_000_000).optional(),
     maxEtaMinutes: z.number().int().min(5).max(120).optional(),
     maxDistanceMeters: z.number().int().min(500).max(25_000).optional(),
@@ -157,9 +153,6 @@ function buildQueryFilterHash(params: {
   dietary: DietaryType | null;
   excludeAllergens: readonly AllergenCode[];
   openNow: boolean;
-  verifiedOnly: boolean;
-  safetyStatus: PlatformInspectionStatus | null;
-  minSafetyScore: number | null;
   maxPricePaise: number | null;
   maxEtaMinutes: number | null;
   maxDistanceMeters: number | null;
@@ -184,9 +177,6 @@ function computePrimarySortTuple(
         item.minPricePaise === null ? Number.MAX_SAFE_INTEGER : -item.minPricePaise,
         item.estimatedDeliveryMinutes,
       ];
-    case 'safety_score':
-      // Trust score sorting retired (CP-02.04); fall back to marketplace relevance + ETA.
-      return [-item.relevanceScore, item.estimatedDeliveryMinutes];
     case 'relevance':
     default:
       return [-item.relevanceScore, item.distanceMeters ?? item.estimatedDeliveryMinutes];
@@ -389,21 +379,6 @@ export class DiscoveryService {
     for (const outlet of activeOutlets) {
       const trustBadge = buildDiscoveryTrustBadge(outlet);
 
-      if (parsed.verifiedOnly && !trustBadge.isVerified) {
-        continue;
-      }
-      if (
-        parsed.minSafetyScore !== undefined &&
-        (!trustBadge.isVerified ||
-          trustBadge.score === null ||
-          trustBadge.score < parsed.minSafetyScore)
-      ) {
-        continue;
-      }
-      if (parsed.safetyStatus && trustBadge.status !== parsed.safetyStatus) {
-        continue;
-      }
-
       const hours = hoursMap.get(outlet.outletId);
       const effectiveSlots = hours?.slots ?? normalizeOperatingSlots(outlet.operatingSlots);
       const liveStatus = evaluateOutletOpenStatus({
@@ -568,9 +543,6 @@ export class DiscoveryService {
       dietary: parsed.dietary ?? null,
       excludeAllergens,
       openNow: Boolean(parsed.openNow),
-      verifiedOnly: Boolean(parsed.verifiedOnly),
-      safetyStatus: parsed.safetyStatus ?? null,
-      minSafetyScore: parsed.minSafetyScore ?? null,
       maxPricePaise: parsed.maxPricePaise ?? null,
       maxEtaMinutes: parsed.maxEtaMinutes ?? null,
       maxDistanceMeters: parsed.maxDistanceMeters ?? null,
@@ -662,9 +634,6 @@ export class DiscoveryService {
           dietary: parsed.dietary ?? null,
           excludeAllergens: evaluated.excludeAllergens,
           openNow: Boolean(parsed.openNow),
-          verifiedOnly: Boolean(parsed.verifiedOnly),
-          safetyStatus: parsed.safetyStatus ?? null,
-          minSafetyScore: parsed.minSafetyScore ?? null,
           maxPricePaise: parsed.maxPricePaise ?? null,
           maxEtaMinutes: parsed.maxEtaMinutes ?? null,
           maxDistanceMeters: parsed.maxDistanceMeters ?? null,
@@ -705,20 +674,9 @@ export class DiscoveryService {
         label: string;
         query?: string;
         dietary?: DietaryType;
-        verifiedOnly?: boolean;
-        minSafetyScore?: number;
         maxEtaMinutes?: number;
       };
       const matchingOutletCount = evaluated.outlets.filter((outlet) => {
-        if (cat.verifiedOnly && !outlet.trustBadge.isVerified) {
-          return false;
-        }
-        if (
-          cat.minSafetyScore !== undefined &&
-          (outlet.trustBadge.score === null || outlet.trustBadge.score < cat.minSafetyScore)
-        ) {
-          return false;
-        }
         if (
           cat.maxEtaMinutes !== undefined &&
           outlet.estimatedDeliveryMinutes > cat.maxEtaMinutes

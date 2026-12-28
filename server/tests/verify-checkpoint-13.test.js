@@ -452,21 +452,25 @@ async function main() {
       biryaniSearch.json.data.rankingDisclosure.includes('never sells higher discovery placement'),
     );
 
-    // 3b. Trust Score business logic retired (CP-02.04): minSafetyScore=85 yields zero outlets and no scores are published
-    const verifiedSearch = await apiJson(baseUrl, '/search?verifiedOnly=true&minSafetyScore=85');
-    assert.equal(verifiedSearch.status, 200);
-    assert.equal(verifiedSearch.json.data.outlets.length, 0);
+    // 3b. Obsolete trust filters are ignored cleanly while active outlets surface without suspended records
+    const ignoredTrustFilter = await apiJson(
+      baseUrl,
+      '/search?verifiedOnly=true&minSafetyScore=85',
+    );
+    assert.equal(ignoredTrustFilter.status, 200);
+    assert.ok(
+      ignoredTrustFilter.json.data.outlets.some((o) => o.outletId === 'out_saltlake_uninspected'),
+    );
 
-    // Marketplace outlets present standard non-Trust partner badge with null score and exclude suspended outlets
-    const uninspectedSearch = await apiJson(baseUrl, '/search?safetyStatus=NOT_INSPECTED');
-    assert.equal(uninspectedSearch.status, 200);
-    const activeIds = uninspectedSearch.json.data.outlets.map((o) => o.outletId);
+    const activeSearch = await apiJson(baseUrl, '/search');
+    assert.equal(activeSearch.status, 200);
+    const activeIds = activeSearch.json.data.outlets.map((o) => o.outletId);
     assert.ok(activeIds.includes('out_saltlake_uninspected'));
     assert.ok(!activeIds.includes('out_suspended'));
-    const uninspectedOutlet = uninspectedSearch.json.data.outlets[0];
-    assert.equal(uninspectedOutlet.trustBadge.isVerified, false);
-    assert.equal(uninspectedOutlet.trustBadge.label, 'Marketplace Partner');
-    assert.equal(uninspectedOutlet.trustBadge.score, null);
+    const sampleOutlet = activeSearch.json.data.outlets[0];
+    assert.equal(sampleOutlet.trustBadge.isVerified, false);
+    assert.equal(sampleOutlet.trustBadge.label, 'Marketplace Partner');
+    assert.equal(sampleOutlet.trustBadge.score, null);
 
     // 3c. Dietary + allergen exclusion + integer maxPricePaise + IST openNow filter
     const allergySafeSearch = await apiJson(
@@ -477,7 +481,7 @@ async function main() {
     assert.equal(allergySafeSearch.json.data.outlets.length, 1);
     assert.equal(allergySafeSearch.json.data.outlets[0].outletId, 'out_balaram');
 
-    // 3d. Sorting by price_asc, price_desc, safety_score, and geospatial distance
+    // 3d. Sorting by price_asc, eta, and geospatial distance (retired sort=safety_score rejected)
     const sortPriceAsc = await apiJson(baseUrl, '/search?sort=price_asc&maxPricePaise=40000');
     assert.equal(sortPriceAsc.status, 200);
     assert.deepEqual(
@@ -485,9 +489,8 @@ async function main() {
       ['out_balaram', 'out_saltlake_uninspected', 'out_arsalan'],
     );
 
-    const sortSafety = await apiJson(baseUrl, '/search?sort=safety_score');
-    assert.equal(sortSafety.status, 200);
-    assert.ok(sortSafety.json.data.outlets.every((o) => o.publishedSafetyScore === null));
+    const retiredSort = await apiJson(baseUrl, '/search?sort=safety_score');
+    assert.equal(retiredSort.status, 400);
 
     // Salt Lake customer coordinates place Salt Lake kitchen closest
     const geoSearch = await apiJson(baseUrl, '/search?lng=88.4317&lat=22.5806&openNow=true');

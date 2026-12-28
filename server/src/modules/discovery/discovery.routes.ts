@@ -106,18 +106,6 @@ export function parseDiscoveryHttpQuery(query: Request['query']): Record<string,
   if (openNow !== undefined) {
     payload['openNow'] = openNow;
   }
-  const verifiedOnly = parseOptionalBooleanQuery(query['verifiedOnly'], 'verifiedOnly');
-  if (verifiedOnly !== undefined) {
-    payload['verifiedOnly'] = verifiedOnly;
-  }
-  const safetyStatus = getQueryString(query['safetyStatus']);
-  if (safetyStatus !== undefined) {
-    payload['safetyStatus'] = safetyStatus.toUpperCase();
-  }
-  const minSafetyScore = parseOptionalNumberQuery(query['minSafetyScore'], 'minSafetyScore');
-  if (minSafetyScore !== undefined) {
-    payload['minSafetyScore'] = minSafetyScore;
-  }
   const maxPricePaise = parseOptionalNumberQuery(query['maxPricePaise'], 'maxPricePaise');
   if (maxPricePaise !== undefined) {
     payload['maxPricePaise'] = maxPricePaise;

@@ -263,7 +263,6 @@ export function App() {
   const [detectingGps, setDetectingGps] = useState(false);
   const [gpsLocationError, setGpsLocationError] = useState<string | null>(null);
   const [activeCategorySlug, setActiveCategorySlug] = useState<string | null>(null);
-  const [verifiedOnly, setVerifiedOnly] = useState(true);
   const [vegOnly, setVegOnly] = useState(false);
   const [openNowOnly, setOpenNowOnly] = useState(false);
   const [savedOnly, setSavedOnly] = useState(false);
@@ -341,9 +340,6 @@ export function App() {
       if (selectedZone !== 'all') {
         params.set('zoneId', selectedZone);
       }
-      if (verifiedOnly) {
-        params.set('verifiedOnly', 'true');
-      }
       if (vegOnly) {
         params.set('dietary', 'PURE_VEG');
       }
@@ -363,16 +359,7 @@ export function App() {
       }
       return params.toString();
     },
-    [
-      searchQuery,
-      selectedZone,
-      verifiedOnly,
-      vegOnly,
-      openNowOnly,
-      maxEtaMinutes,
-      maxPricePaise,
-      sortBy,
-    ],
+    [searchQuery, selectedZone, vegOnly, openNowOnly, maxEtaMinutes, maxPricePaise, sortBy],
   );
 
   useEffect(() => {
@@ -490,14 +477,12 @@ export function App() {
       setActiveCategorySlug(null);
       setSearchQuery('');
       setVegOnly(false);
-      setVerifiedOnly(true);
       setMaxEtaMinutes(null);
       return;
     }
     setActiveCategorySlug(category.slug);
     setSearchQuery(category.query ?? '');
     setVegOnly(category.dietary === 'PURE_VEG');
-    setVerifiedOnly(category.verifiedOnly ?? false);
     setMaxEtaMinutes(category.maxEtaMinutes ?? null);
   }, []);
 
@@ -806,9 +791,6 @@ export function App() {
       if (selectedZone !== 'all' && !kitchen.zones.includes(selectedZone)) {
         return false;
       }
-      if (verifiedOnly && (!kitchen.isVerified || kitchen.score === null)) {
-        return false;
-      }
       if (vegOnly && !kitchen.isPureVeg) {
         return false;
       }
@@ -843,12 +825,10 @@ export function App() {
           return a.minPricePaise - b.minPricePaise;
         case 'price_desc':
           return b.minPricePaise - a.minPricePaise;
-        case 'safety_score':
-          return (b.score ?? -1) - (a.score ?? -1);
         case 'distance':
         case 'relevance':
         default:
-          return Number(b.isVerified) - Number(a.isVerified) || a.etaMinValue - b.etaMinValue;
+          return Number(b.isOpenNow) - Number(a.isOpenNow) || a.etaMinValue - b.etaMinValue;
       }
     });
 
@@ -887,7 +867,6 @@ export function App() {
     liveDishes,
     searchQuery,
     selectedZone,
-    verifiedOnly,
     vegOnly,
     openNowOnly,
     savedOnly,
@@ -1974,7 +1953,6 @@ export function App() {
           dishMatches={matchedDishes}
           selectedZoneLabel={selectedZoneLabel}
           activeCategorySlug={activeCategorySlug}
-          verifiedOnly={verifiedOnly}
           vegOnly={vegOnly}
           openNowOnly={openNowOnly}
           savedOnly={savedOnly}
@@ -1987,7 +1965,6 @@ export function App() {
           loadingLive={loadingLive}
           liveSourceNotice={liveSourceNotice}
           onSelectCategory={handleSelectCategory}
-          onToggleVerifiedOnly={() => setVerifiedOnly((prev) => !prev)}
           onToggleVegOnly={() => setVegOnly((prev) => !prev)}
           onToggleOpenNowOnly={() => setOpenNowOnly((prev) => !prev)}
           onToggleSavedOnly={() => setSavedOnly((prev) => !prev)}

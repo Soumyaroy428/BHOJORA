@@ -20,7 +20,6 @@ interface KitchenDiscoveryProps {
   dishMatches: readonly DiscoveryDishMatchDto[];
   selectedZoneLabel: string;
   activeCategorySlug: string | null;
-  verifiedOnly: boolean;
   vegOnly: boolean;
   openNowOnly: boolean;
   savedOnly: boolean;
@@ -33,7 +32,6 @@ interface KitchenDiscoveryProps {
   loadingLive: boolean;
   liveSourceNotice: string | null;
   onSelectCategory: (category: CuratedDiscoveryCategoryDef | null) => void;
-  onToggleVerifiedOnly: () => void;
   onToggleVegOnly: () => void;
   onToggleOpenNowOnly: () => void;
   onToggleSavedOnly: () => void;
@@ -59,7 +57,6 @@ export function KitchenDiscovery({
   dishMatches,
   selectedZoneLabel,
   activeCategorySlug,
-  verifiedOnly,
   vegOnly,
   openNowOnly,
   savedOnly,
@@ -72,7 +69,6 @@ export function KitchenDiscovery({
   loadingLive,
   liveSourceNotice,
   onSelectCategory,
-  onToggleVerifiedOnly,
   onToggleVegOnly,
   onToggleOpenNowOnly,
   onToggleSavedOnly,
@@ -143,12 +139,11 @@ export function KitchenDiscovery({
     }
   };
 
-  const scopeLabel = verifiedOnly ? 'verified' : 'listed';
   const statusText = loadingLive
     ? `Searching kitchens in ${selectedZoneLabel}...`
     : kitchens.length === 0
-      ? 'No kitchens match your current filters. Try choosing All Kolkata, relaxing ETA/price caps, or turning Verified Only off to inspect newly onboarded kitchens.'
-      : `Showing ${kitchens.length} of ${totalMatchedCount} ${scopeLabel} kitchen${totalMatchedCount === 1 ? '' : 's'} in ${selectedZoneLabel}`;
+      ? 'No restaurants match your current filters. Try relaxing cuisine, ETA, or price filters.'
+      : `Showing ${kitchens.length} of ${totalMatchedCount} restaurant${totalMatchedCount === 1 ? '' : 's'} in ${selectedZoneLabel}`;
 
   const selectedMapKitchen =
     kitchens.find((item) => item.key === focusedMapKey) ?? kitchens[0] ?? null;
@@ -157,10 +152,10 @@ export function KitchenDiscovery({
     <section id="discover" className="container">
       <div className="section-header">
         <div>
-          <h2 className="section-title">Discover Kitchens &amp; Dishes in Kolkata</h2>
+          <h2 className="section-title">Discover Restaurants &amp; Dishes</h2>
           <p className="section-desc">
-            Transparent audit status per kitchen: Verified Clean badges show inspection scores &amp;
-            dates, while newly onboarded kitchens clearly state Not Yet Inspected.
+            Browse open partner kitchens, live menus, delivery times, and statutory FSSAI
+            registration details.
           </p>
         </div>
 
@@ -189,7 +184,7 @@ export function KitchenDiscovery({
       <div
         className="curated-categories-row"
         role="group"
-        aria-label="Curated cuisine and trust discovery collections"
+        aria-label="Curated cuisine and dietary discovery collections"
       >
         <button
           type="button"
@@ -219,17 +214,8 @@ export function KitchenDiscovery({
         <div
           className="filter-actions-group"
           role="group"
-          aria-label="Kitchen safety and dietary filters"
+          aria-label="Restaurant dietary and availability filters"
         >
-          <button
-            type="button"
-            id="scoreFilterBtn"
-            className={verifiedOnly ? 'chip active' : 'chip'}
-            aria-pressed={verifiedOnly}
-            onClick={onToggleVerifiedOnly}
-          >
-            🛡️ Verified Clean Only
-          </button>
           <button
             type="button"
             id="vegFilterBtn"
@@ -309,9 +295,7 @@ export function KitchenDiscovery({
       </div>
 
       <p className="ranking-disclosure-banner">
-        <strong>Transparency Policy:</strong> {DISCOVERY_RANKING_DISCLOSURE} Verified filter
-        includes only kitchens with an active physical hygiene inspection score; uninspected and
-        expired outlets are explicitly labeled when shown.
+        <strong>Ranking Policy:</strong> {DISCOVERY_RANKING_DISCLOSURE}
       </p>
 
       <form
