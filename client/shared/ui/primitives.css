@@ -106,3 +106,128 @@
     display: none;
   }
 }
+
+/* Reusable buttons & form controls (CP-03.06) */
+.bh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--bhojora-space-2);
+  min-height: var(--bhojora-touch-min);
+  padding: 0 var(--bhojora-space-4);
+  border-radius: var(--bhojora-radius-md);
+  border: 1px solid transparent;
+  font-family: var(--bhojora-font-sans);
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    transform 80ms ease;
+}
+
+.bh-btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.bh-btn:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+
+.bh-btn--primary {
+  min-height: var(--bhojora-touch-cta);
+  background: var(--bhojora-primary);
+  color: var(--bhojora-surface);
+}
+
+.bh-btn--primary:hover:not(:disabled) {
+  background: var(--bhojora-primary-dark);
+}
+
+.bh-btn--secondary {
+  background: var(--bhojora-surface);
+  border-color: var(--bhojora-border);
+  color: var(--bhojora-ink-950);
+}
+
+.bh-btn--secondary:hover:not(:disabled) {
+  background: var(--bhojora-surface-alt);
+}
+
+.bh-btn--ghost {
+  background: transparent;
+  color: var(--bhojora-ink-800);
+}
+
+.bh-btn--ghost:hover:not(:disabled) {
+  background: var(--bhojora-surface-alt);
+}
+
+.bh-btn--danger {
+  background: var(--bhojora-danger);
+  color: var(--bhojora-surface);
+}
+
+.bh-btn--danger:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+.bh-btn--full {
+  width: 100%;
+}
+
+.bh-btn-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: bh-spin 650ms linear infinite;
+}
+
+@keyframes bh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.bh-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bhojora-space-1);
+}
+
+.bh-field-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--bhojora-ink-950);
+}
+
+.bh-input {
+  width: 100%;
+  min-height: var(--bhojora-touch-min);
+  padding: 0 var(--bhojora-space-3);
+  border-radius: var(--bhojora-radius-md);
+  border: 1px solid var(--bhojora-border);
+  background: var(--bhojora-surface);
+  color: var(--bhojora-ink-950);
+  font-family: var(--bhojora-font-sans);
+  font-size: 0.94rem;
+}
+
+.bh-input--error {
+  border-color: var(--bhojora-danger);
+}
+
+.bh-field-hint {
+  font-size: 0.78rem;
+  color: var(--bhojora-ink-600);
+}
+
+.bh-field-error {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--bhojora-danger-ink);
+}

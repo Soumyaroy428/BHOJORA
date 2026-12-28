@@ -75,7 +75,7 @@
 | `CP-03.03` | Define typography and colours | `APPROVED` | 2026-12-28 | Prettier, ESLint, typecheck, 5 builds & CP-00/02/03 tests passed | Self-reviewed | Approved | Committed | `client/shared/tokens/{theme.css,colors.json,typography.json,tailwind.preset.js,index.ts}`, `client/{customer-web,restaurant-web,admin-web,delivery-mobile}/src/main.tsx`, `client/delivery-mobile/src/styles.css`, `server/tests/verify-checkpoint-02.test.js`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
 | `CP-03.04` | Define spacing and layout system | `APPROVED` | 2026-12-28 | Prettier + 4 frontend builds passed | Self-reviewed | Approved | Committed | `client/shared/tokens/theme.css`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
 | `CP-03.05` | Create responsive navigation | `APPROVED` | 2026-12-28 | Prettier, ESLint & strict `tsc --noEmit` passed | Self-reviewed | Approved | Committed | `client/shared/ui/{primitives.css,ResponsiveNav.tsx,index.ts}`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Not yet wired into existing app headers (scheduled Phases 06–08, 12) |
-| `CP-03.06` | Create reusable buttons and form controls | `IN_PROGRESS` | 2026-12-28 | Pending | Pending | Approved | Modified | — | Building `Button`, `TextField`, `SelectField` |
+| `CP-03.06` | Create reusable buttons and form controls | `APPROVED` | 2026-12-28 | Prettier, ESLint & strict `tsc --noEmit` passed | Self-reviewed | Approved | Committed | `client/shared/ui/{FormControls.tsx,primitives.css,index.ts}`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Not yet wired into existing app forms (scheduled Phases 06–08, 12) |
 
 ## Future Phases Summary (`02–17`)
 
