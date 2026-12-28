@@ -217,7 +217,7 @@ async function run() {
       'Test 4: Initial statutory checklist items verify FSSAI, Consumer Protection, DPDP, RBI escrow, GST Sec 9(5), and gig worker rights',
     );
     const checkItems = await complianceStore.listCheckItems();
-    assert.ok(checkItems.length >= 7);
+    assert.ok(checkItems.length >= 6);
     const domainList = checkItems.map((c) => c.domain);
     assert.ok(domainList.includes('FSSAI_FOOD_SAFETY'));
     assert.ok(domainList.includes('E_COMMERCE_CONSUMER_PROTECTION'));
@@ -225,7 +225,7 @@ async function run() {
     assert.ok(domainList.includes('PAYMENT_ESCROW_RBI'));
     assert.ok(domainList.includes('GST_TAXATION'));
     assert.ok(domainList.includes('GIG_WORKFORCE_LABOR'));
-    assert.ok(domainList.includes('INSPECTOR_ACCREDITATION'));
+    assert.ok(!domainList.includes('INSPECTOR_ACCREDITATION'));
 
     // Test 5: Launch readiness dossier without complete adviser sign-offs reports BLOCKED_WITH_GAPS
     console.log(

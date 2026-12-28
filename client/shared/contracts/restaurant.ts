@@ -74,7 +74,7 @@ export const OPERATING_DAY_CODES = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'S
 export type OperatingDayCode = (typeof OPERATING_DAY_CODES)[number];
 
 export const FSSAI_SEPARATION_NOTICE =
-  'Statutory FSSAI license verification only confirms legal registration; independent Bhojora kitchen hygiene inspection remains separate (NOT_INSPECTED until physical audit approval).' as const;
+  'Statutory FSSAI license verification confirms legal seller registration and required compliance disclosures under the Food Safety and Standards Act, 2006.' as const;
 
 export interface OperatingSlotDto {
   dayOfWeek: OperatingDayCode;

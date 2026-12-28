@@ -196,10 +196,10 @@ export class ComplianceService {
         domain: 'FSSAI_FOOD_SAFETY',
         adviserName: 'Dr. Debabrata Banerjee, M.Sc., Ph.D.',
         professionalRegistrationNo: 'FSSAI-AUD-2023-WB-1094',
-        firmOrAgency: 'Eastern India Food Safety & Hygiene Certification Bureau',
+        firmOrAgency: 'Eastern India Food Safety Compliance Advisory',
         status: 'CERTIFIED',
         remarks:
-          'Confirmed FSSAI license compliance, food hygiene protocol, and mandatory hygiene rating displays.',
+          'Confirmed statutory FSSAI seller registration, license validity tracking, and mandatory display requirements.',
         validityDays: 180,
       },
       {

@@ -22,7 +22,7 @@ export const INITIAL_CHECK_ITEMS: ComplianceCheckItem[] = [
   {
     id: 'CHK_FSSAI_001',
     domain: 'FSSAI_FOOD_SAFETY',
-    title: 'Central / State Food Hygiene License & Restaurant Display Verification',
+    title: 'Central / State FSSAI License & Seller Display Verification',
     statutoryReference: 'FSS Act 2006, Section 31 & Licensing Regulations',
     status: 'COMPLIANT',
     verifiedAt: '2026-11-14T09:00:00.000Z',
@@ -78,16 +78,6 @@ export const INITIAL_CHECK_ITEMS: ComplianceCheckItem[] = [
     verifiedAt: '2026-11-14T09:00:00.000Z',
     notes:
       'Group accidental disability cover active per delivery shift; zero fee commission deducted from customer tips.',
-  },
-  {
-    id: 'CHK_INSPECT_007',
-    domain: 'INSPECTOR_ACCREDITATION',
-    title: 'Auditor Hygiene Certification & Digital Tamper-Proof Audit Trails',
-    statutoryReference: 'FSSAI Food Safety Audit Regulations 2018 & NABL ISO/IEC 17020 Guidelines',
-    status: 'COMPLIANT',
-    verifiedAt: '2026-11-14T09:00:00.000Z',
-    notes:
-      'Field food safety inspectors trained on calibrated 100-point hygiene rubric with immutable audit trails.',
   },
 ];
 

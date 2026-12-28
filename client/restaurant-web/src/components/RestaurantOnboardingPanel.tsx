@@ -718,7 +718,7 @@ export function RestaurantOnboardingPanel({
             <div className="field">
               <label htmlFor="onb-fssaiLicenseNumber">14-Digit FSSAI License Number</label>
               <p id="hint-fssai" className="field-hint">
-                Statutory registration only; independent Bhojora hygiene audit remains separate
+                Mandatory statutory registration/license number displayed to customers
               </p>
               <input
                 id="onb-fssaiLicenseNumber"
