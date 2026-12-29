@@ -19,6 +19,7 @@ const {
   isPointInPolygon,
   isPointInRegionRadius,
   isValidBoundingBox,
+  resolveRegionOverlap,
   sortRegionsByDistance,
 } = require('../dist/modules/geolocation/gangasagar-geo.service.js');
 
@@ -285,6 +286,68 @@ assert.deepEqual(
   [],
 );
 
+// 8. Overlap resolution: NEAREST_HAVERSINE_CENTER + overlapPriority tie-break (CP-04.12)
+for (const region of config.activePhase1Regions) {
+  const res = resolveRegionOverlap(region.centerLat, region.centerLng, config.activePhase1Regions);
+  assert.equal(res.strategy, 'NEAREST_HAVERSINE_CENTER');
+  assert.equal(res.matched, true);
+  assert.equal(res.primaryRegion.regionId, region.regionId);
+  assert.equal(res.distanceKm, 0);
+}
+
+// Point closer to Krishnanagar inside Rudranagar hub overlap picks Krishnanagar
+const krToRuMid = {
+  lat: (krishnanagar.centerLat + rudranagar.centerLat) / 2,
+  lng: (krishnanagar.centerLng + rudranagar.centerLng) / 2,
+};
+const nearKrLat = krToRuMid.lat + (krishnanagar.centerLat - krToRuMid.lat) * 0.4;
+const nearKrLng = krToRuMid.lng + (krishnanagar.centerLng - krToRuMid.lng) * 0.4;
+const overlapRes = resolveRegionOverlap(nearKrLat, nearKrLng, config.activePhase1Regions);
+assert.equal(overlapRes.matched, true);
+assert.equal(overlapRes.isOverlap, true);
+assert.equal(overlapRes.resolutionReason, 'NEAREST_CENTER');
+assert.equal(overlapRes.primaryRegion.regionId, 'region_2_krishnanagar');
+assert.ok(overlapRes.candidates[0].distanceKm < overlapRes.candidates[1].distanceKm);
+
+// Polygon mode agrees on overlap resolution
+const polyOverlapRes = resolveRegionOverlap(nearKrLat, nearKrLng, config.activePhase1Regions, {
+  matchMode: 'POLYGON',
+});
+assert.equal(polyOverlapRes.matchMode, 'POLYGON');
+assert.equal(polyOverlapRes.matched, true);
+assert.equal(polyOverlapRes.primaryRegion.regionId, 'region_2_krishnanagar');
+
+// Exact equidistant tie resolves via overlapPriority (Krishnanagar -> Kalibazar -> Rudranagar)
+const tiedRegions = [
+  { ...rudranagar, centerLat: 21.7, centerLng: 88.1, overlapPriority: 3 },
+  { ...kalibazar, centerLat: 21.7, centerLng: 88.1, overlapPriority: 2 },
+  { ...krishnanagar, centerLat: 21.7, centerLng: 88.1, overlapPriority: 1 },
+];
+const tieAll = resolveRegionOverlap(21.7, 88.1, tiedRegions);
+assert.equal(tieAll.isOverlap, true);
+assert.equal(tieAll.resolutionReason, 'TIE_BREAK_PRIORITY');
+assert.equal(tieAll.primaryRegion.regionId, 'region_2_krishnanagar');
+
+const tieKaliVsRudra = resolveRegionOverlap(21.7, 88.1, tiedRegions.slice(0, 2));
+assert.equal(tieKaliVsRudra.resolutionReason, 'TIE_BREAK_PRIORITY');
+assert.equal(tieKaliVsRudra.primaryRegion.regionId, 'region_4_kalibazar');
+
+// Inactive regions excluded by default during overlap resolution
+const inactiveRes = resolveRegionOverlap(rudranagar.centerLat, rudranagar.centerLng, withInactive);
+assert.equal(
+  inactiveRes.candidates.some((c) => c.regionId === 'kachuberia'),
+  false,
+);
+
+// Out-of-service-area point (Kolkata)
+const noMatchRes = resolveRegionOverlap(kolkataLat, kolkataLng, config.activePhase1Regions);
+assert.equal(noMatchRes.matched, false);
+assert.equal(noMatchRes.isOverlap, false);
+assert.equal(noMatchRes.primaryRegion, null);
+assert.equal(noMatchRes.distanceKm, null);
+assert.equal(noMatchRes.resolutionReason, 'NO_MATCH');
+assert.deepEqual(noMatchRes.candidates, []);
+
 console.log(
-  '✓ GeoJSON boundary generation, Haversine distance, radius & polygon checking verified (CP-04.07–04.11).',
+  '✓ GeoJSON boundary, Haversine, radius, polygon & overlap resolution verified (CP-04.07–04.12).',
 );

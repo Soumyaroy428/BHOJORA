@@ -418,3 +418,81 @@ export function getRegionGeoJsonFeatureCollection(
     })),
   };
 }
+
+export type RegionMatchMode = 'RADIUS' | 'POLYGON';
+
+export interface OverlapCandidate<T> {
+  region: T;
+  regionId: string;
+  distanceKm: number;
+  overlapPriority: number;
+}
+
+export interface OverlapResolutionResult<T> {
+  strategy: GangasagarGeoConfig['overlapStrategy'];
+  matchMode: RegionMatchMode;
+  matched: boolean;
+  isOverlap: boolean;
+  primaryRegion: T | null;
+  distanceKm: number | null;
+  resolutionReason: 'NO_MATCH' | 'SINGLE_MATCH' | 'NEAREST_CENTER' | 'TIE_BREAK_PRIORITY';
+  candidates: Array<OverlapCandidate<T>>;
+}
+
+export function resolveRegionOverlap<
+  T extends Pick<
+    GangasagarRegionConfig,
+    | 'regionId'
+    | 'centerLat'
+    | 'centerLng'
+    | 'radiusKm'
+    | 'boundingBox'
+    | 'boundary'
+    | 'overlapPriority'
+    | 'isActive'
+  >,
+>(
+  lat: number,
+  lng: number,
+  regions: ReadonlyArray<T>,
+  options: { matchMode?: RegionMatchMode; activeOnly?: boolean } = {},
+): OverlapResolutionResult<T> {
+  assertValidLatLng(lat, lng, 'Query');
+  const matchMode = options.matchMode ?? 'RADIUS';
+  const activeOnly = options.activeOnly ?? true;
+
+  const rawMatches =
+    matchMode === 'POLYGON'
+      ? findRegionsContainingPoint(lat, lng, regions, { activeOnly })
+      : findRegionsWithinRadius(lat, lng, regions, { activeOnly });
+
+  const candidates: Array<OverlapCandidate<T>> = rawMatches.map((entry) => ({
+    region: entry.region,
+    regionId: entry.regionId,
+    distanceKm: entry.distanceKm,
+    overlapPriority: entry.region.overlapPriority,
+  }));
+
+  const primary = candidates[0] ?? null;
+  const second = candidates[1] ?? null;
+  const isOverlap = candidates.length > 1;
+
+  let resolutionReason: OverlapResolutionResult<T>['resolutionReason'] = 'NO_MATCH';
+  if (primary && !second) {
+    resolutionReason = 'SINGLE_MATCH';
+  } else if (primary && second) {
+    resolutionReason =
+      primary.distanceKm === second.distanceKm ? 'TIE_BREAK_PRIORITY' : 'NEAREST_CENTER';
+  }
+
+  return {
+    strategy: 'NEAREST_HAVERSINE_CENTER',
+    matchMode,
+    matched: primary !== null,
+    isOverlap,
+    primaryRegion: primary ? primary.region : null,
+    distanceKm: primary ? primary.distanceKm : null,
+    resolutionReason,
+    candidates,
+  };
+}
