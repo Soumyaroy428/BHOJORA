@@ -16,6 +16,7 @@ export const COLLECTION_NAMES = {
   customerProfiles: 'customer_profiles',
   cities: 'cities',
   deliveryZones: 'delivery_zones',
+  deliveryRegions: 'delivery_regions',
   restaurants: 'restaurants',
   restaurantOutlets: 'restaurant_outlets',
   restaurantStaff: 'restaurant_staff',
