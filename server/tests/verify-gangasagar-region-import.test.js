@@ -99,6 +99,40 @@ async function main() {
   assert.equal(r5Second.matched, true);
   assert.equal(r5Second.modified, false);
 
+  // CP-04.05: Import Region 4 – Kalibazar
+  const r4First = await importGangasagarRegionById({
+    model,
+    regionId: 'region_4_kalibazar',
+    config,
+  });
+  assert.equal(r4First.regionId, 'region_4_kalibazar');
+  assert.equal(r4First.upserted, true);
+
+  const r4Saved = model.store.get('region_4_kalibazar');
+  assert.equal(r4Saved.centerLat, 21.670843);
+  assert.equal(r4Saved.centerLng, 88.078756);
+  assert.deepEqual(r4Saved.centerPoint.coordinates, [88.078756, 21.670843]);
+  assert.equal(r4Saved.radiusKm, 5);
+  assert.equal(r4Saved.isCentralHub, false);
+  assert.equal(r4Saved.isActive, true);
+  assert.equal(r4Saved.alternateCenterRef, null);
+  assert.deepEqual(r4Saved.localities, [
+    'Light House More Bus Stand',
+    'Gangasagar',
+    'Kapil Muni Temple area',
+    'K1 Bus Stand area',
+  ]);
+
+  const r4Second = await importGangasagarRegionById({
+    model,
+    regionId: 'region_4_kalibazar',
+    config,
+  });
+  assert.equal(r4Second.upserted, false);
+  assert.equal(r4Second.matched, true);
+  assert.equal(r4Second.modified, false);
+  assert.equal(model.store.size, 3);
+
   // Unknown regionId must throw clearly
   await assert.rejects(
     () => importGangasagarRegionById({ model, regionId: 'kachuberia', config }),
@@ -114,7 +148,7 @@ async function main() {
   assert.equal(built.crs, 'EPSG:4326');
   assert.equal(built.boundary.coordinates[0].length, 9);
 
-  console.log('✓ Region 2 (Krishnanagar) import and idempotency verified (CP-04.03).');
+  console.log('✓ Regions 2, 5, and 4 import and idempotency verified (CP-04.03–CP-04.05).');
 }
 
 main().catch((err) => {

@@ -89,7 +89,8 @@
 | `CP-04.02` | Create `DeliveryRegion` model | `APPROVED` | 2026-12-29 | Prettier, ESLint, server typecheck/build & CP-04.01/04.02/06 tests passed | Self-reviewed | Approved | Committed | `server/src/database/conventions.ts`, `server/src/modules/geolocation/delivery-region.model.ts`, `server/tests/verify-delivery-region-model.test.js`, `server/package.json`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
 | `CP-04.03` | Import Region 2 (Krishnanagar) | `APPROVED` | 2026-12-29 | Prettier, ESLint, server typecheck/build & import test passed | Self-reviewed | Approved | Committed | `server/src/modules/geolocation/gangasagar-region-seed.ts`, `server/tests/verify-gangasagar-region-import.test.js`, `server/package.json`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
 | `CP-04.04` | Import Region 5 (Rudranagar Bazar) | `APPROVED` | 2026-12-29 | Prettier, ESLint & import test passed | Self-reviewed | Approved | Committed | `server/tests/verify-gangasagar-region-import.test.js`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
-| `CP-04.05` | Import Region 4 (Kalibazar) | `IN_PROGRESS` | 2026-12-29 | Pending | Pending | Approved | Modified | — | Verifying Region 4 import & idempotency |
+| `CP-04.05` | Import Region 4 (Kalibazar) | `APPROVED` | 2026-12-29 | Prettier, ESLint & import test passed | Self-reviewed | Approved | Committed | `server/tests/verify-gangasagar-region-import.test.js`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | `alternateCenterRef: null` (awaiting owner coord if desired) |
+| `CP-04.06` | Preserve alternate Kalibazar reference | `IN_PROGRESS` | 2026-12-29 | Pending | Pending | Approved | Modified | — | Testing `alternateCenterRef` preservation |
 
 ## Future Phases Summary (`02–17`)
 
