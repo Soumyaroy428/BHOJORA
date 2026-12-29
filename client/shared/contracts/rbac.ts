@@ -93,19 +93,8 @@ export const ROLE_PERMISSION_MATRIX: Readonly<Record<UserRole, readonly Permissi
     'delivery:job:update',
     'delivery:earnings:own:read',
   ],
-  INSPECTOR: [
-    'profile:own:read',
-    'inspection:create',
-    'inspection:assigned:read',
-    'inspection:submit',
-  ],
-  INSPECTION_REVIEWER: [
-    'profile:own:read',
-    'inspection:assigned:read',
-    'inspection:review',
-    'inspection:approve',
-    'safety:score:publish',
-  ],
+  INSPECTOR: [],
+  INSPECTION_REVIEWER: [],
   SUPPORT_AGENT: [
     'profile:own:read',
     'order:own:read',
@@ -120,15 +109,7 @@ export const ROLE_PERMISSION_MATRIX: Readonly<Record<UserRole, readonly Permissi
     'support:ticket:read',
     'audit:log:read',
   ],
-  TRUST_ADMIN: [
-    'profile:own:read',
-    'inspection:assigned:read',
-    'inspection:review',
-    'inspection:approve',
-    'safety:score:publish',
-    'restaurant:compliance:read',
-    'audit:log:read',
-  ],
+  TRUST_ADMIN: [],
   FINANCE_ADMIN: [
     'profile:own:read',
     'finance:settlement:read',
