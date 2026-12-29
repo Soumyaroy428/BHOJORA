@@ -46,10 +46,7 @@ export function createSupportRouter(params: CreateSupportRouterParams): Router {
   const getPrimaryRole = (roles: string[]): string => {
     if (roles.includes('SUPER_ADMIN')) return 'SUPER_ADMIN';
     if (roles.includes('OPS_ADMIN')) return 'OPS_ADMIN';
-    if (roles.includes('TRUST_ADMIN')) return 'TRUST_ADMIN';
     if (roles.includes('SUPPORT_AGENT')) return 'SUPPORT_AGENT';
-    if (roles.includes('INSPECTION_REVIEWER')) return 'INSPECTION_REVIEWER';
-    if (roles.includes('INSPECTOR')) return 'INSPECTOR';
     if (roles.includes('RESTAURANT_OWNER')) return 'RESTAURANT_OWNER';
     if (roles.includes('RESTAURANT_MANAGER')) return 'RESTAURANT_MANAGER';
     if (roles.includes('DELIVERY_PARTNER')) return 'DELIVERY_PARTNER';
@@ -94,7 +91,7 @@ export function createSupportRouter(params: CreateSupportRouterParams): Router {
     wrapAsync(async (req, res) => {
       const auth = getAuthContext(res);
       const canModerate = auth.roles.some((r) =>
-        ['SUPPORT_AGENT', 'OPS_ADMIN', 'TRUST_ADMIN', 'SUPER_ADMIN'].includes(r),
+        ['SUPPORT_AGENT', 'OPS_ADMIN', 'SUPER_ADMIN'].includes(r),
       );
       if (!canModerate) {
         throw new AppError(403, 'FORBIDDEN', 'Support or Admin role required to moderate reviews');
@@ -187,7 +184,7 @@ export function createSupportRouter(params: CreateSupportRouterParams): Router {
     wrapAsync(async (req, res) => {
       const auth = getAuthContext(res);
       const canResolve = auth.roles.some((r) =>
-        ['SUPPORT_AGENT', 'OPS_ADMIN', 'TRUST_ADMIN', 'SUPER_ADMIN'].includes(r),
+        ['SUPPORT_AGENT', 'OPS_ADMIN', 'SUPER_ADMIN'].includes(r),
       );
       if (!canResolve) {
         throw new AppError(

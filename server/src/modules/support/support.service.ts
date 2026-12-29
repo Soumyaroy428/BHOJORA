@@ -718,12 +718,7 @@ export class SupportService {
   // ==========================================
 
   private isSupportOrAdmin(role: string): boolean {
-    return (
-      role === 'SUPPORT_AGENT' ||
-      role === 'OPS_ADMIN' ||
-      role === 'TRUST_ADMIN' ||
-      role === 'SUPER_ADMIN'
-    );
+    return role === 'SUPPORT_AGENT' || role === 'OPS_ADMIN' || role === 'SUPER_ADMIN';
   }
 
   private isSlaBreached(targetUtc: string, status: SupportTicketStatus): boolean {
@@ -911,9 +906,6 @@ export class SupportService {
 
     if (!isAgent) {
       queryFilter.requesterId = caller.userId;
-    } else if (caller.role === 'TRUST_ADMIN' && queryFilter.category === undefined) {
-      // Trust admins prioritize or view safety tickets by default if no category specified
-      queryFilter.isSafetyPriority = true;
     }
 
     const records = await this.supportStore.listTickets(queryFilter);

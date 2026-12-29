@@ -530,8 +530,7 @@ export class DeliveryService {
     options?: { status?: DeliveryPartnerStatus; limit?: number; skip?: number },
     requestId?: string,
   ): Promise<{ applications: DeliveryPartnerDto[]; totalCount: number }> {
-    const isPrivileged =
-      actorRole === 'OPS_ADMIN' || actorRole === 'TRUST_ADMIN' || actorRole === 'SUPER_ADMIN';
+    const isPrivileged = actorRole === 'OPS_ADMIN' || actorRole === 'SUPER_ADMIN';
     if (!isPrivileged) {
       throw new AppError(
         403,
@@ -568,8 +567,7 @@ export class DeliveryService {
     mfaVerified: boolean,
     _requestId?: string,
   ): Promise<DeliveryPartnerDto> {
-    const isPrivileged =
-      actorRole === 'OPS_ADMIN' || actorRole === 'TRUST_ADMIN' || actorRole === 'SUPER_ADMIN';
+    const isPrivileged = actorRole === 'OPS_ADMIN' || actorRole === 'SUPER_ADMIN';
     if (!isPrivileged) {
       throw new AppError(
         403,
@@ -595,10 +593,7 @@ export class DeliveryService {
     mfaVerified: boolean,
     requestId?: string,
   ): Promise<DeliveryPartnerDto> {
-    const isPrivileged =
-      reviewerRole === 'OPS_ADMIN' ||
-      reviewerRole === 'TRUST_ADMIN' ||
-      reviewerRole === 'SUPER_ADMIN';
+    const isPrivileged = reviewerRole === 'OPS_ADMIN' || reviewerRole === 'SUPER_ADMIN';
     if (!isPrivileged) {
       throw new AppError(
         403,

@@ -913,8 +913,7 @@ export class RestaurantService {
       throw new AppError(404, 'NOT_FOUND', 'Compliance document not found');
     }
 
-    const isPrivilegedReviewerRole =
-      activeRole === 'OPS_ADMIN' || activeRole === 'TRUST_ADMIN' || activeRole === 'SUPER_ADMIN';
+    const isPrivilegedReviewerRole = activeRole === 'OPS_ADMIN' || activeRole === 'SUPER_ADMIN';
     const isOwnerUser = doc.ownerUserId === actorUserId;
     const memberships = await this.rbacStore.listMembershipsForUser(actorUserId);
     const hasRestaurantMembership = hasOutletMembership(

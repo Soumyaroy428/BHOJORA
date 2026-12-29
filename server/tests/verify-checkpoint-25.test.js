@@ -197,7 +197,7 @@ async function runVerification() {
       'trust.officer@bhojora.internal',
       '+919830003001',
       'Officer Mukherjee',
-      'TRUST_ADMIN',
+      'OPS_ADMIN',
     );
 
     // 2. Restaurant & Outlet Setup

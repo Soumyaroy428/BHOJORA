@@ -184,7 +184,7 @@ async function main() {
       'trust@bhojora.test',
       '9876543240',
       'Trust Lead Vikram',
-      'TRUST_ADMIN',
+      'OPS_ADMIN',
     );
 
     // Seed a delivered order for customer 1

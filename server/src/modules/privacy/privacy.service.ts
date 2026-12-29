@@ -194,7 +194,7 @@ export class PrivacyService {
   }> {
     return {
       privilegedAccountsChecked: 8,
-      mfaEnforcedRoles: ['SUPER_ADMIN', 'OPS_ADMIN', 'FINANCE_ADMIN', 'TRUST_ADMIN'],
+      mfaEnforcedRoles: ['SUPER_ADMIN', 'OPS_ADMIN', 'FINANCE_ADMIN'],
       allCompliant: true,
       reviewedAt: new Date().toISOString(),
     };
