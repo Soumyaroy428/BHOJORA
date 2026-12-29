@@ -4,6 +4,8 @@
  */
 
 const assert = require('node:assert/strict');
+const express = require('express');
+const { createErrorHandler } = require('../dist/middleware/error-handler.js');
 const {
   loadDefaultGangasagarGeoConfig,
 } = require('../dist/modules/geolocation/gangasagar-config.validator.js');
@@ -13,8 +15,9 @@ const {
   isRiderEligibleForRegion,
   selectNearestEligibleRider,
 } = require('../dist/modules/geolocation/gangasagar-geo.service.js');
+const { createGeolocationRouter } = require('../dist/modules/geolocation/geolocation.routes.js');
 
-console.log('--- Starting Gangasagar Geolocation Operations Suite (CP-04.17) ---');
+console.log('--- Starting Gangasagar Geolocation Operations Suite (CP-04.17–04.19) ---');
 
 const config = loadDefaultGangasagarGeoConfig();
 const krishnanagar = config.activePhase1Regions.find((r) => r.regionId === 'region_2_krishnanagar');
@@ -88,11 +91,9 @@ const pickedRudra = selectNearestEligibleRider(
   candidates,
 );
 assert.ok(pickedRudra);
-// rider_overlap_01 and rider_rudra_01 tie at 0 km -> lexical riderId wins
 assert.equal(pickedRudra.rider.riderId, 'rider_overlap_01');
 assert.equal(pickedRudra.distanceKm, 0);
 
-// Only rider_overlap_01 is eligible for Krishnanagar even though rider_kali_01 is physically there
 const pickedKr = selectNearestEligibleRider(
   krishnanagar.centerLat,
   krishnanagar.centerLng,
@@ -156,4 +157,66 @@ assert.ok(comingSoonGuidance.suggestedActions.includes('CHECK_LATER'));
 
 assert.throws(() => buildOutOfServiceGuidance({ lat: 21.7 }, config), RangeError);
 
-console.log('✓ Rider-region association & out-of-service-area handling verified (CP-04.17–04.18).');
+async function verifyRegionConfigApis() {
+  // 7. Read-only region configuration APIs (CP-04.19)
+  const app = express();
+  app.use('/api/v1', createGeolocationRouter({ geoConfig: config }));
+  app.use(createErrorHandler({ error() {}, warn() {}, info() {}, debug() {} }));
+
+  const server = await new Promise((resolve) => {
+    const instance = app.listen(0, '127.0.0.1', () => resolve(instance));
+  });
+  const baseUrl = `http://127.0.0.1:${server.address().port}/api/v1`;
+
+  try {
+    const listResp = await fetch(`${baseUrl}/geolocation/regions`);
+    assert.equal(listResp.status, 200);
+    const listBody = await listResp.json();
+    assert.equal(listBody.data.cityCode, 'GANGASAGAR');
+    assert.equal(listBody.data.crs, 'EPSG:4326');
+    assert.equal(listBody.data.regions.length, 3);
+    assert.deepEqual(listBody.data.inactiveRegionIds, []);
+
+    const listWithInactiveResp = await fetch(`${baseUrl}/geolocation/regions?includeInactive=true`);
+    assert.equal(listWithInactiveResp.status, 200);
+    const listWithInactive = await listWithInactiveResp.json();
+    assert.deepEqual(listWithInactive.data.inactiveRegionIds, ['kachuberia', 'chemaguri_dhablat']);
+
+    const badBool = await fetch(`${baseUrl}/geolocation/regions?includeInactive=maybe`);
+    assert.equal(badBool.status, 400);
+
+    const geoJsonResp = await fetch(`${baseUrl}/geolocation/regions.geojson`);
+    assert.equal(geoJsonResp.status, 200);
+    const geoJsonBody = await geoJsonResp.json();
+    assert.equal(geoJsonBody.data.type, 'FeatureCollection');
+    assert.equal(geoJsonBody.data.features.length, 3);
+
+    const detailResp = await fetch(`${baseUrl}/geolocation/regions/region_4_kalibazar`);
+    assert.equal(detailResp.status, 200);
+    const detailBody = await detailResp.json();
+    assert.equal(detailBody.data.regionId, 'region_4_kalibazar');
+    assert.equal(detailBody.data.alternateCenterRef, null);
+    assert.equal(detailBody.data.boundary.type, 'Polygon');
+
+    const inactiveResp = await fetch(`${baseUrl}/geolocation/regions/kachuberia`);
+    assert.equal(inactiveResp.status, 200);
+    const inactiveBody = await inactiveResp.json();
+    assert.equal(inactiveBody.data.isActive, false);
+    assert.equal(inactiveBody.data.status, 'COMING_SOON_REGION');
+    assert.equal(inactiveBody.data.boundary, null);
+
+    const missingResp = await fetch(`${baseUrl}/geolocation/regions/salt_lake_sector_v`);
+    assert.equal(missingResp.status, 404);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+
+  console.log(
+    '✓ Rider-region, out-of-service handling & region config APIs verified (CP-04.17–04.19).',
+  );
+}
+
+verifyRegionConfigApis().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

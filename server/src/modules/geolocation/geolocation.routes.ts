@@ -7,6 +7,7 @@ import {
 } from './gangasagar-config.validator';
 import {
   buildOutOfServiceGuidance,
+  getRegionGeoJsonFeatureCollection,
   getSupportedLocalities,
   mapLocalityToRegion,
   resolveRegionOverlap,
@@ -67,11 +68,83 @@ function parseMatchMode(raw: unknown): RegionMatchMode {
   );
 }
 
+function parseOptionalBoolean(raw: unknown, fieldName: string): boolean {
+  const value = getQueryString(raw);
+  if (value === undefined || value === 'false') {
+    return false;
+  }
+  if (value === 'true') {
+    return true;
+  }
+  throw new AppError(400, 'VALIDATION_ERROR', `Query parameter ${fieldName} must be true or false`);
+}
+
 export function createGeolocationRouter(options: GeolocationRouterOptions = {}): Router {
   const router = Router();
   const config = options.geoConfig ?? loadDefaultGangasagarGeoConfig();
   const geocodingProvider =
     options.geocodingProvider ?? new LocalGangasagarGeocodingProvider(config);
+
+  router.get('/geolocation/regions', (req: Request, res: Response) => {
+    const includeInactive = parseOptionalBoolean(req.query.includeInactive, 'includeInactive');
+    sendSuccess(res, 200, {
+      cityCode: 'GANGASAGAR',
+      crs: config.crs,
+      sourceMode: config.sourceMode,
+      overlapStrategy: config.overlapStrategy,
+      overlapTieBreakPriority: [...config.overlapTieBreakPriority],
+      regions: config.activePhase1Regions.map((region) => ({
+        regionId: region.regionId,
+        displayName: region.displayName,
+        centerLat: region.centerLat,
+        centerLng: region.centerLng,
+        radiusKm: region.radiusKm,
+        isCentralHub: region.isCentralHub,
+        isActive: region.isActive,
+        overlapPriority: region.overlapPriority,
+        alternateCenterRef: region.alternateCenterRef,
+        localities: [...region.localities],
+        boundingBox: { ...region.boundingBox },
+      })),
+      inactiveRegionIds: includeInactive ? [...config.inactiveRegionIds] : [],
+    });
+  });
+
+  router.get('/geolocation/regions.geojson', (_req: Request, res: Response) => {
+    sendSuccess(res, 200, getRegionGeoJsonFeatureCollection(config));
+  });
+
+  router.get('/geolocation/regions/:regionId', (req: Request, res: Response) => {
+    const regionId = String(req.params.regionId ?? '').trim();
+    const active = config.activePhase1Regions.find((r) => r.regionId === regionId);
+    if (active) {
+      sendSuccess(res, 200, {
+        ...active,
+        localities: [...active.localities],
+        boundingBox: { ...active.boundingBox },
+        boundary: {
+          type: 'Polygon' as const,
+          coordinates: active.boundary.coordinates.map((ring) =>
+            ring.map(([lng, lat]) => [lng, lat] as [number, number]),
+          ),
+        },
+      });
+      return;
+    }
+
+    const inactive = config.inactiveRegionIds.find((id) => id === regionId);
+    if (inactive) {
+      sendSuccess(res, 200, {
+        regionId: inactive,
+        isActive: false,
+        status: 'COMING_SOON_REGION',
+        boundary: null,
+      });
+      return;
+    }
+
+    throw new AppError(404, 'NOT_FOUND', `Delivery region "${regionId}" not found`);
+  });
 
   router.get('/geolocation/localities', (_req: Request, res: Response) => {
     sendSuccess(res, 200, {
