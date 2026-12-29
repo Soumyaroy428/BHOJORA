@@ -667,3 +667,141 @@
 .bh-card-cta {
   margin-top: auto;
 }
+
+/* Reusable food item card & dietary marks (CP-03.12) */
+.bh-dish {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--bhojora-space-3);
+  padding: var(--bhojora-space-4);
+  border-radius: var(--bhojora-radius-lg);
+  border: 1px solid var(--bhojora-border);
+  background: var(--bhojora-surface);
+}
+
+.bh-dish--unavailable {
+  opacity: 0.72;
+}
+
+.bh-dish-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bhojora-space-1);
+}
+
+.bh-dish-dietary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bh-dietary-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--bhojora-radius-sm);
+  border: 1.5px solid currentColor;
+  font-size: 9px;
+  line-height: 1;
+}
+
+.bh-dietary-mark--veg {
+  color: #0e8345;
+}
+
+.bh-dietary-mark--nonveg {
+  color: #9e3b2e;
+}
+
+.bh-dietary-mark--egg {
+  color: #b3740d;
+}
+
+.bh-dietary-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--bhojora-ink-600);
+}
+
+.bh-dish-title {
+  margin: 0;
+  font-family: var(--bhojora-font-sans);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--bhojora-ink-950);
+}
+
+.bh-dish-price {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--bhojora-ink-950);
+}
+
+.bh-dish-desc {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--bhojora-ink-600);
+}
+
+.bh-dish-aside {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--bhojora-space-2);
+  width: 112px;
+  flex-shrink: 0;
+}
+
+.bh-dish-img {
+  width: 112px;
+  height: 84px;
+  object-fit: cover;
+  border-radius: var(--bhojora-radius-md);
+  background: var(--bhojora-surface-alt);
+}
+
+.bh-dish-add {
+  width: 100%;
+  min-height: var(--bhojora-touch-min);
+}
+
+.bh-dish-soldout {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--bhojora-danger-ink);
+  text-align: center;
+}
+
+.bh-stepper {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  border-radius: var(--bhojora-radius-md);
+  border: 1px solid var(--bhojora-primary);
+  background: var(--bhojora-primary-soft);
+}
+
+.bh-stepper-btn {
+  min-width: 36px;
+  min-height: var(--bhojora-touch-min);
+  border: none;
+  background: transparent;
+  color: var(--bhojora-primary-dark);
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bh-stepper-qty {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--bhojora-ink-950);
+}

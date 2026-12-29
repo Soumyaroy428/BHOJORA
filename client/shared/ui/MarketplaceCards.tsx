@@ -99,3 +99,94 @@ export function RestaurantCard({
     </article>
   );
 }
+
+export type DietaryType = 'PURE_VEG' | 'NON_VEG' | 'EGG';
+
+const DIETARY_META: Record<DietaryType, { label: string; symbol: string; mod: string }> = {
+  PURE_VEG: { label: 'Pure Veg', symbol: '●', mod: 'veg' },
+  NON_VEG: { label: 'Non-Veg', symbol: '▲', mod: 'nonveg' },
+  EGG: { label: 'Contains Egg', symbol: '●', mod: 'egg' },
+};
+
+export interface FoodItemCardProps {
+  name: string;
+  description?: string;
+  pricePaise: number;
+  dietary: DietaryType;
+  imageUrl?: string;
+  available?: boolean;
+  quantity?: number;
+  onAdd?: () => void;
+  onIncrement?: () => void;
+  onDecrement?: () => void;
+}
+
+export function FoodItemCard({
+  name,
+  description,
+  pricePaise,
+  dietary,
+  imageUrl,
+  available = true,
+  quantity = 0,
+  onAdd,
+  onIncrement,
+  onDecrement,
+}: FoodItemCardProps) {
+  const meta = DIETARY_META[dietary];
+
+  return (
+    <article className={`bh-dish ${!available ? 'bh-dish--unavailable' : ''}`.trim()}>
+      <div className="bh-dish-body">
+        <div className="bh-dish-dietary">
+          <span className={`bh-dietary-mark bh-dietary-mark--${meta.mod}`} aria-hidden="true">
+            {meta.symbol}
+          </span>
+          <span className="bh-dietary-label">{meta.label}</span>
+        </div>
+
+        <h3 className="bh-dish-title">{name}</h3>
+        <p className="bh-dish-price bhojora-tabular">{formatInr(pricePaise)}</p>
+        {description ? <p className="bh-dish-desc">{description}</p> : null}
+      </div>
+
+      <div className="bh-dish-aside">
+        {imageUrl ? <img src={imageUrl} alt={name} className="bh-dish-img" loading="lazy" /> : null}
+
+        {!available ? (
+          <span className="bh-dish-soldout">Out of stock</span>
+        ) : quantity > 0 && onIncrement && onDecrement ? (
+          <div className="bh-stepper" role="group" aria-label={`Quantity for ${name}`}>
+            <button
+              type="button"
+              className="bh-stepper-btn bhojora-focusable"
+              aria-label={`Remove one ${name}`}
+              onClick={onDecrement}
+            >
+              −
+            </button>
+            <span className="bh-stepper-qty bhojora-tabular" aria-live="polite">
+              {quantity}
+            </span>
+            <button
+              type="button"
+              className="bh-stepper-btn bhojora-focusable"
+              aria-label={`Add one more ${name}`}
+              onClick={onIncrement}
+            >
+              +
+            </button>
+          </div>
+        ) : onAdd ? (
+          <button
+            type="button"
+            className="bh-btn bh-btn--secondary bhojora-focusable bh-dish-add"
+            onClick={onAdd}
+          >
+            Add
+          </button>
+        ) : null}
+      </div>
+    </article>
+  );
+}

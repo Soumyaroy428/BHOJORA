@@ -26,4 +26,10 @@ export {
   type SkeletonBlockProps,
 } from './LoadingStates';
 export { EmptyState, ErrorState, type EmptyStateProps, type ErrorStateProps } from './StateViews';
-export { RestaurantCard, type RestaurantCardProps } from './MarketplaceCards';
+export {
+  FoodItemCard,
+  RestaurantCard,
+  type DietaryType,
+  type FoodItemCardProps,
+  type RestaurantCardProps,
+} from './MarketplaceCards';
