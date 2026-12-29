@@ -143,7 +143,7 @@ async function runTests() {
       baseUrl,
       identityStore,
       '+919830000132',
-      'INSPECTOR',
+      'OPS_ADMIN',
       rbacStore,
     );
     const customerUser = await registerAndLogin(

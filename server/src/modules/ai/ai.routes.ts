@@ -22,18 +22,11 @@ function wrapAsync(
   };
 }
 
-const ADMIN_ROLES: readonly UserRole[] = [
-  'SUPER_ADMIN',
-  'OPS_ADMIN',
-  'FINANCE_ADMIN',
-  'TRUST_ADMIN',
-];
+const ADMIN_ROLES: readonly UserRole[] = ['SUPER_ADMIN', 'OPS_ADMIN', 'FINANCE_ADMIN'];
 
 const HUMAN_REVIEWER_ROLES: readonly UserRole[] = [
   'SUPER_ADMIN',
   'OPS_ADMIN',
-  'TRUST_ADMIN',
-  'INSPECTOR',
   'SUPPORT_AGENT',
   'RESTAURANT_OWNER',
   'RESTAURANT_MANAGER',

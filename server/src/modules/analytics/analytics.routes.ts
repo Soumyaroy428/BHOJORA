@@ -18,12 +18,7 @@ function wrapAsync(
   };
 }
 
-const ADMIN_ROLES: readonly UserRole[] = [
-  'SUPER_ADMIN',
-  'OPS_ADMIN',
-  'FINANCE_ADMIN',
-  'TRUST_ADMIN',
-];
+const ADMIN_ROLES: readonly UserRole[] = ['SUPER_ADMIN', 'OPS_ADMIN', 'FINANCE_ADMIN'];
 
 export interface CreateAnalyticsRouterParams {
   identityService: IdentityService;

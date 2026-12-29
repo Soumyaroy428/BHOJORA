@@ -17,12 +17,7 @@ function wrapAsync(
   };
 }
 
-const COMPLIANCE_ADMIN_ROLES: readonly UserRole[] = [
-  'SUPER_ADMIN',
-  'OPS_ADMIN',
-  'FINANCE_ADMIN',
-  'TRUST_ADMIN',
-];
+const COMPLIANCE_ADMIN_ROLES: readonly UserRole[] = ['SUPER_ADMIN', 'OPS_ADMIN', 'FINANCE_ADMIN'];
 
 export interface CreateComplianceRouterParams {
   identityService: IdentityService;
@@ -47,7 +42,7 @@ export function createComplianceRouter(params: CreateComplianceRouterParams): Ro
     }
   }
 
-  // 1. Get full launch readiness dossier (Authenticated users: operators, partners, inspectors)
+  // 1. Get full launch readiness dossier (Authenticated users: operators, partners, staff)
   router.get(
     '/compliance/dossier',
     requireAuth,
