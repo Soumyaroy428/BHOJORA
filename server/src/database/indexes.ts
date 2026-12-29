@@ -35,6 +35,26 @@ export const INITIAL_DATABASE_INDEXES: readonly DatabaseIndexSpec[] = [
     options: { name: 'idx_delivery_zones_boundary_2dsphere' },
   },
   {
+    collection: COLLECTION_NAMES.deliveryRegions,
+    key: { regionId: 1 },
+    options: { name: 'idx_delivery_regions_region_id_unique', unique: true },
+  },
+  {
+    collection: COLLECTION_NAMES.deliveryRegions,
+    key: { boundary: '2dsphere' },
+    options: { name: 'idx_delivery_regions_boundary_2dsphere' },
+  },
+  {
+    collection: COLLECTION_NAMES.deliveryRegions,
+    key: { centerPoint: '2dsphere' },
+    options: { name: 'idx_delivery_regions_center_2dsphere' },
+  },
+  {
+    collection: COLLECTION_NAMES.deliveryRegions,
+    key: { isActive: 1, overlapPriority: 1 },
+    options: { name: 'idx_delivery_regions_active_priority' },
+  },
+  {
     collection: COLLECTION_NAMES.users,
     key: { emailNormalized: 1 },
     options: {
