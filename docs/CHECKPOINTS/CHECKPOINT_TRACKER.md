@@ -83,7 +83,8 @@
 | `CP-03.11` | Create reusable restaurant cards | `APPROVED` | 2026-12-29 | Prettier, ESLint & strict `tsc --noEmit` passed | Self-reviewed | Approved | Committed | `client/shared/ui/{MarketplaceCards.tsx,primitives.css,index.ts}`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
 | `CP-03.12` | Create reusable food item cards | `APPROVED` | 2026-12-29 | Prettier, ESLint & strict `tsc --noEmit` passed | Self-reviewed | Approved | Committed | `client/shared/ui/{MarketplaceCards.tsx,primitives.css,index.ts}`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
 | `CP-03.13` | Create dashboard layout components | `APPROVED` | 2026-12-29 | Prettier, ESLint & strict `tsc --noEmit` passed | Self-reviewed | Approved | Committed | `client/shared/ui/{DashboardLayout.tsx,primitives.css,index.ts}`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
-| `CP-03.14` | Create responsive mobile navigation | `IN_PROGRESS` | 2026-12-29 | Pending | Pending | Approved | Modified | — | Building `MobileBottomNav` |
+| `CP-03.14` | Create responsive mobile navigation | `APPROVED` | 2026-12-29 | Prettier, ESLint & strict `tsc --noEmit` passed | Self-reviewed | Approved | Committed | `client/shared/ui/{MobileBottomNav.tsx,primitives.css,index.ts}`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
+| `CP-03.15` | Test desktop, tablet and mobile layouts | `IN_PROGRESS` | 2026-12-29 | Running | Pending | Approved | Modified | — | Phase 03 final verification |
 
 ## Future Phases Summary (`02–17`)
 
