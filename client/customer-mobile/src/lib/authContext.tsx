@@ -1,5 +1,5 @@
 /**
- * Customer authentication session foundation (CP-06.01).
+ * Customer authentication session foundation (CP-06.01–06.02).
  * Reuses existing CP-05 backend auth endpoints (/auth/refresh, /auth/logout, /users/me).
  * Guest browsing is allowed until checkout or other protected customer operations.
  */
@@ -12,13 +12,15 @@ import {
   getStoredRefreshToken,
   saveStoredTokens,
 } from '@/lib/tokenStorage';
-import type { AuthTokens, CustomerUserSummary } from '@/types/api';
+import type { AuthTokens, CustomerUserSummary, PendingOtpChallenge } from '@/types/api';
 
 interface AuthContextValue {
   isBootstrapping: boolean;
   isAuthenticated: boolean;
   user: CustomerUserSummary | null;
   apiClient: BhojoraApiClient;
+  pendingOtpChallenge: PendingOtpChallenge | null;
+  setPendingOtpChallenge: (challenge: PendingOtpChallenge | null) => void;
   applySession: (tokens: AuthTokens, user: CustomerUserSummary) => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -28,6 +30,10 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isBootstrapping, setIsBootstrapping] = useState(true);
   const [user, setUser] = useState<CustomerUserSummary | null>(null);
+  // Ephemeral in-memory only — never persisted to disk.
+  const [pendingOtpChallenge, setPendingOtpChallengeState] = useState<PendingOtpChallenge | null>(
+    null,
+  );
 
   const apiClient = useMemo(
     () =>
@@ -87,8 +93,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [apiClient]);
 
+  const setPendingOtpChallenge = useCallback((challenge: PendingOtpChallenge | null) => {
+    setPendingOtpChallengeState(challenge);
+  }, []);
+
   const applySession = useCallback(async (tokens: AuthTokens, nextUser: CustomerUserSummary) => {
     await saveStoredTokens(tokens);
+    setPendingOtpChallengeState(null);
     setUser(nextUser);
   }, []);
 
@@ -99,6 +110,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Clear local encrypted session even if offline during logout.
     } finally {
       await clearStoredTokens();
+      setPendingOtpChallengeState(null);
       setUser(null);
     }
   }, [apiClient]);
@@ -109,10 +121,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isAuthenticated: user !== null,
       user,
       apiClient,
+      pendingOtpChallenge,
+      setPendingOtpChallenge,
       applySession,
       signOut,
     }),
-    [apiClient, applySession, isBootstrapping, signOut, user],
+    [
+      apiClient,
+      applySession,
+      isBootstrapping,
+      pendingOtpChallenge,
+      setPendingOtpChallenge,
+      signOut,
+      user,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

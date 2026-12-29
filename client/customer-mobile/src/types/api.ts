@@ -15,6 +15,7 @@ export type ActiveUserRole =
   | 'SUPER_ADMIN';
 
 export type OtpPurpose = 'auth' | 'recovery' | 'mfa';
+export type OtpChannel = 'sms' | 'email';
 
 export type ActiveGangasagarRegionId =
   'region_2_krishnanagar' | 'region_4_kalibazar' | 'region_5_rudranagar_bazar';
@@ -50,6 +51,39 @@ export interface CustomerUserSummary {
   roles: string[];
   activeRole: string;
   languagePreference: 'en-IN' | 'bn-IN';
+}
+
+export interface AuthSessionSummary {
+  sessionId: string;
+  deviceName: string;
+  createdAt: string;
+  lastRotatedAt: string;
+  expiresAt: string;
+  current: boolean;
+  mfaVerified: boolean;
+}
+
+export interface AuthSessionResponse {
+  user: CustomerUserSummary;
+  tokens: AuthTokens;
+  session: AuthSessionSummary;
+}
+
+export interface OtpSendResponse {
+  challengeId: string;
+  channel: OtpChannel;
+  maskedDestination: string;
+  expiresInSeconds: number;
+  resendAfterSeconds: number;
+}
+
+export interface PendingOtpChallenge {
+  challengeId: string;
+  identifier: string;
+  channel: OtpChannel;
+  maskedDestination: string;
+  expiresInSeconds: number;
+  resendAfterSeconds: number;
 }
 
 export interface ApiSuccessEnvelope<T> {
