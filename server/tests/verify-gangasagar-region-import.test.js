@@ -67,6 +67,38 @@ async function main() {
   assert.equal(second.modified, false);
   assert.equal(model.store.size, 1);
 
+  // CP-04.04: Import Region 5 – Rudranagar Bazar (central hub)
+  const r5First = await importGangasagarRegionById({
+    model,
+    regionId: 'region_5_rudranagar_bazar',
+    config,
+  });
+  assert.equal(r5First.regionId, 'region_5_rudranagar_bazar');
+  assert.equal(r5First.upserted, true);
+
+  const r5Saved = model.store.get('region_5_rudranagar_bazar');
+  assert.equal(r5Saved.centerLat, 21.73);
+  assert.equal(r5Saved.centerLng, 88.10575);
+  assert.deepEqual(r5Saved.centerPoint.coordinates, [88.10575, 21.73]);
+  assert.equal(r5Saved.radiusKm, 10);
+  assert.equal(r5Saved.isCentralHub, true);
+  assert.equal(r5Saved.isActive, true);
+  assert.deepEqual(r5Saved.localities, [
+    'Rudranagar Bazar',
+    'Rudranagar',
+    'Harinbari',
+    'Sagar Rural Hospital area',
+  ]);
+
+  const r5Second = await importGangasagarRegionById({
+    model,
+    regionId: 'region_5_rudranagar_bazar',
+    config,
+  });
+  assert.equal(r5Second.upserted, false);
+  assert.equal(r5Second.matched, true);
+  assert.equal(r5Second.modified, false);
+
   // Unknown regionId must throw clearly
   await assert.rejects(
     () => importGangasagarRegionById({ model, regionId: 'kachuberia', config }),
