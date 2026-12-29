@@ -14,11 +14,14 @@ const {
   findRegionsContainingPoint,
   findRegionsWithinRadius,
   getRegionGeoJsonFeatureCollection,
+  getSupportedLocalities,
   haversineDistanceKm,
   isPointInBoundingBox,
   isPointInPolygon,
   isPointInRegionRadius,
   isValidBoundingBox,
+  mapLocalityToRegion,
+  normalizeLocalityKey,
   resolveRegionOverlap,
   sortRegionsByDistance,
 } = require('../dist/modules/geolocation/gangasagar-geo.service.js');
@@ -348,6 +351,57 @@ assert.equal(noMatchRes.distanceKm, null);
 assert.equal(noMatchRes.resolutionReason, 'NO_MATCH');
 assert.deepEqual(noMatchRes.candidates, []);
 
+// 9. Locality mapping: exact, normalized, region name, substring, inactive & unmapped (CP-04.13)
+assert.equal(normalizeLocalityKey('  Rudranagar-Bazar!!  '), 'rudranagar bazar');
+
+const supported = getSupportedLocalities(config);
+assert.equal(supported.length, 3);
+for (const group of supported) {
+  assert.equal(group.isActive, true);
+  assert.ok(group.localities.length > 0);
+  for (const locality of group.localities) {
+    const mapped = mapLocalityToRegion(`  ${locality.toUpperCase()}  `, config);
+    assert.equal(mapped.status, 'ACTIVE_MATCH');
+    assert.equal(mapped.matchedBy, 'EXACT_LOCALITY');
+    assert.equal(mapped.region.regionId, group.regionId);
+  }
+}
+
+const byBaseName = mapLocalityToRegion('Kalibazar', config);
+assert.equal(byBaseName.status, 'ACTIVE_MATCH');
+assert.equal(byBaseName.matchedBy, 'REGION_NAME');
+assert.equal(byBaseName.region.regionId, 'region_4_kalibazar');
+
+const byId = mapLocalityToRegion('region_5_rudranagar_bazar', config);
+assert.equal(byId.status, 'ACTIVE_MATCH');
+assert.equal(byId.matchedBy, 'REGION_NAME');
+assert.equal(byId.region.regionId, 'region_5_rudranagar_bazar');
+
+const byLandmark = mapLocalityToRegion('Near Kapil Muni Temple Area, Gangasagar', config);
+assert.equal(byLandmark.status, 'ACTIVE_MATCH');
+assert.equal(byLandmark.matchedBy, 'SUBSTRING_LOCALITY');
+assert.equal(byLandmark.region.regionId, 'region_4_kalibazar');
+
+const byPhuldubi = mapLocalityToRegion('Phuldubi More', config);
+assert.equal(byPhuldubi.status, 'ACTIVE_MATCH');
+assert.equal(byPhuldubi.region.regionId, 'region_2_krishnanagar');
+
+const inactiveKachuberia = mapLocalityToRegion('Kachuberia', config);
+assert.equal(inactiveKachuberia.status, 'INACTIVE_REGION');
+assert.equal(inactiveKachuberia.region, null);
+assert.equal(inactiveKachuberia.inactiveRegionId, 'kachuberia');
+
+const inactiveChemaguri = mapLocalityToRegion('Chemaguri Dhablat', config);
+assert.equal(inactiveChemaguri.status, 'INACTIVE_REGION');
+assert.equal(inactiveChemaguri.inactiveRegionId, 'chemaguri_dhablat');
+
+for (const unknown of ['Salt Lake Sector V', '', '   ', 'ab']) {
+  const unmapped = mapLocalityToRegion(unknown, config);
+  assert.equal(unmapped.status, 'UNMAPPED');
+  assert.equal(unmapped.region, null);
+  assert.equal(unmapped.inactiveRegionId, null);
+}
+
 console.log(
-  '✓ GeoJSON boundary, Haversine, radius, polygon & overlap resolution verified (CP-04.07–04.12).',
+  '✓ GeoJSON boundary, Haversine, radius, polygon, overlap & locality mapping verified (CP-04.07–04.13).',
 );

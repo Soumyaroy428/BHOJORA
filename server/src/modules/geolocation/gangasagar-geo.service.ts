@@ -496,3 +496,149 @@ export function resolveRegionOverlap<
     candidates,
   };
 }
+
+export interface LocalityMappingResult {
+  query: string;
+  normalizedQuery: string;
+  status: 'ACTIVE_MATCH' | 'INACTIVE_REGION' | 'UNMAPPED';
+  region: GangasagarRegionConfig | null;
+  inactiveRegionId: string | null;
+  matchedBy: 'EXACT_LOCALITY' | 'REGION_NAME' | 'SUBSTRING_LOCALITY' | 'INACTIVE_REGION_ID' | null;
+}
+
+export interface SupportedRegionLocalities {
+  regionId: GangasagarRegionConfig['regionId'];
+  displayName: string;
+  isActive: boolean;
+  localities: string[];
+}
+
+export function normalizeLocalityKey(value: string): string {
+  return value
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .replaceAll(/\s+/g, ' ');
+}
+
+function extractRegionBaseName(displayName: string): string {
+  return displayName.replace(/^region\s+\d+\s*[–-]\s*/i, '');
+}
+
+export function getSupportedLocalities(
+  config: GangasagarGeoConfig = loadDefaultGangasagarGeoConfig(),
+): SupportedRegionLocalities[] {
+  return config.activePhase1Regions.map((region) => ({
+    regionId: region.regionId,
+    displayName: region.displayName,
+    isActive: region.isActive,
+    localities: [...region.localities],
+  }));
+}
+
+export function mapLocalityToRegion(
+  locality: string,
+  config: GangasagarGeoConfig = loadDefaultGangasagarGeoConfig(),
+): LocalityMappingResult {
+  const normalizedQuery = normalizeLocalityKey(locality);
+  if (!normalizedQuery) {
+    return {
+      query: locality,
+      normalizedQuery,
+      status: 'UNMAPPED',
+      region: null,
+      inactiveRegionId: null,
+      matchedBy: null,
+    };
+  }
+
+  for (const region of config.activePhase1Regions) {
+    if (!region.isActive) continue;
+    for (const entry of region.localities) {
+      if (normalizeLocalityKey(entry) === normalizedQuery) {
+        return {
+          query: locality,
+          normalizedQuery,
+          status: 'ACTIVE_MATCH',
+          region,
+          inactiveRegionId: null,
+          matchedBy: 'EXACT_LOCALITY',
+        };
+      }
+    }
+  }
+
+  for (const region of config.activePhase1Regions) {
+    if (!region.isActive) continue;
+    const regionAliases = [
+      normalizeLocalityKey(region.regionId),
+      normalizeLocalityKey(region.displayName),
+      normalizeLocalityKey(extractRegionBaseName(region.displayName)),
+    ];
+    if (regionAliases.includes(normalizedQuery)) {
+      return {
+        query: locality,
+        normalizedQuery,
+        status: 'ACTIVE_MATCH',
+        region,
+        inactiveRegionId: null,
+        matchedBy: 'REGION_NAME',
+      };
+    }
+  }
+
+  for (const inactiveId of config.inactiveRegionIds) {
+    if (normalizeLocalityKey(inactiveId) === normalizedQuery) {
+      return {
+        query: locality,
+        normalizedQuery,
+        status: 'INACTIVE_REGION',
+        region: null,
+        inactiveRegionId: inactiveId,
+        matchedBy: 'INACTIVE_REGION_ID',
+      };
+    }
+  }
+
+  // Only perform substring fallback when query is specific and resolves to one unique active region.
+  if (normalizedQuery.length >= 4) {
+    const matchedRegions = new Map<string, { region: GangasagarRegionConfig; score: number }>();
+    for (const region of config.activePhase1Regions) {
+      if (!region.isActive) continue;
+      for (const entry of region.localities) {
+        const normalizedEntry = normalizeLocalityKey(entry);
+        if (
+          normalizedEntry.includes(normalizedQuery) ||
+          normalizedQuery.includes(normalizedEntry)
+        ) {
+          const prev = matchedRegions.get(region.regionId);
+          if (!prev || normalizedEntry.length > prev.score) {
+            matchedRegions.set(region.regionId, { region, score: normalizedEntry.length });
+          }
+        }
+      }
+    }
+    if (matchedRegions.size === 1) {
+      const only = matchedRegions.values().next().value;
+      if (only) {
+        return {
+          query: locality,
+          normalizedQuery,
+          status: 'ACTIVE_MATCH',
+          region: only.region,
+          inactiveRegionId: null,
+          matchedBy: 'SUBSTRING_LOCALITY',
+        };
+      }
+    }
+  }
+
+  return {
+    query: locality,
+    normalizedQuery,
+    status: 'UNMAPPED',
+    region: null,
+    inactiveRegionId: null,
+    matchedBy: null,
+  };
+}
