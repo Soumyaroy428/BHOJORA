@@ -463,13 +463,80 @@ async function verifyGeocodingInterface() {
     },
   };
   await assert.rejects(() => geocodeAddress('anywhere', buggyProvider), RangeError);
+}
+const express = require('express');
+const { createErrorHandler } = require('../dist/middleware/error-handler.js');
+const { createGeolocationRouter } = require('../dist/modules/geolocation/geolocation.routes.js');
+
+async function verifyServiceabilityApi() {
+  // 11. Customer serviceability & localities HTTP API (CP-04.15)
+  const app = express();
+  app.use('/api/v1', createGeolocationRouter({ geoConfig: config }));
+  app.use(createErrorHandler({ error() {}, warn() {}, info() {}, debug() {} }));
+
+  const server = await new Promise((resolve) => {
+    const instance = app.listen(0, '127.0.0.1', () => resolve(instance));
+  });
+  const baseUrl = `http://127.0.0.1:${server.address().port}/api/v1`;
+
+  try {
+    const locResp = await fetch(`${baseUrl}/geolocation/localities`);
+    assert.equal(locResp.status, 200);
+    const locBody = await locResp.json();
+    assert.equal(locBody.data.cityCode, 'GANGASAGAR');
+    assert.equal(locBody.data.regions.length, 3);
+    assert.deepEqual(locBody.data.inactiveRegionIds, ['kachuberia', 'chemaguri_dhablat']);
+
+    const coordOk = await fetch(`${baseUrl}/geolocation/serviceability?lat=21.73&lng=88.10575`);
+    assert.equal(coordOk.status, 200);
+    const coordBody = await coordOk.json();
+    assert.equal(coordBody.data.serviceable, true);
+    assert.equal(coordBody.data.status, 'SERVICEABLE');
+    assert.equal(coordBody.data.matchSource, 'COORDINATES');
+    assert.equal(coordBody.data.region.regionId, 'region_5_rudranagar_bazar');
+
+    const locOk = await fetch(`${baseUrl}/geolocation/serviceability?locality=Mandirtala`);
+    assert.equal(locOk.status, 200);
+    const locOkBody = await locOk.json();
+    assert.equal(locOkBody.data.serviceable, true);
+    assert.equal(locOkBody.data.matchSource, 'LOCALITY');
+    assert.equal(locOkBody.data.region.regionId, 'region_2_krishnanagar');
+
+    const inactive = await fetch(`${baseUrl}/geolocation/serviceability?locality=Kachuberia`);
+    assert.equal(inactive.status, 200);
+    const inactiveBody = await inactive.json();
+    assert.equal(inactiveBody.data.serviceable, false);
+    assert.equal(inactiveBody.data.status, 'COMING_SOON_REGION');
+    assert.equal(inactiveBody.data.inactiveRegionId, 'kachuberia');
+
+    const kolkata = await fetch(`${baseUrl}/geolocation/serviceability?lat=22.5806&lng=88.4317`);
+    assert.equal(kolkata.status, 200);
+    const kolkataBody = await kolkata.json();
+    assert.equal(kolkataBody.data.serviceable, false);
+    assert.equal(kolkataBody.data.status, 'OUT_OF_SERVICE_AREA');
+    assert.equal(kolkataBody.data.region, null);
+
+    for (const query of [
+      '',
+      '?lat=21.73',
+      '?lat=99&lng=88.1',
+      '?lat=21.73&lng=88.10575&matchMode=INVALID',
+    ]) {
+      const badResp = await fetch(`${baseUrl}/geolocation/serviceability${query}`);
+      assert.equal(badResp.status, 400, `Expected 400 for query "${query}"`);
+    }
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
 
   console.log(
-    '✓ GeoJSON boundary, Haversine, radius, polygon, overlap, locality & geocoding verified (CP-04.07–04.14).',
+    '✓ GeoJSON, Haversine, radius, polygon, overlap, locality, geocoding & serviceability API verified (CP-04.07–04.15).',
   );
 }
 
-verifyGeocodingInterface().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+verifyGeocodingInterface()
+  .then(() => verifyServiceabilityApi())
+  .catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });

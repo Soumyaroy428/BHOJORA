@@ -1,0 +1,253 @@
+import { Router, type NextFunction, type Request, type Response } from 'express';
+import { sendSuccess } from '../../contracts/api';
+import { AppError } from '../../middleware/error-handler';
+import {
+  loadDefaultGangasagarGeoConfig,
+  type GangasagarGeoConfig,
+} from './gangasagar-config.validator';
+import {
+  getSupportedLocalities,
+  mapLocalityToRegion,
+  resolveRegionOverlap,
+  type RegionMatchMode,
+} from './gangasagar-geo.service';
+import { LocalGangasagarGeocodingProvider, type GeocodingProvider } from './geocoding.service';
+
+export interface GeolocationRouterOptions {
+  geoConfig?: GangasagarGeoConfig;
+  geocodingProvider?: GeocodingProvider;
+}
+
+function wrapAsync(
+  handler: (req: Request, res: Response) => Promise<void>,
+): (req: Request, res: Response, next: NextFunction) => void {
+  return (req, res, next) => {
+    void handler(req, res).catch(next);
+  };
+}
+
+function getQueryString(raw: unknown): string | undefined {
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    return trimmed.length > 0 ? trimmed : undefined;
+  }
+  if (Array.isArray(raw) && typeof raw[0] === 'string') {
+    const trimmed = raw[0].trim();
+    return trimmed.length > 0 ? trimmed : undefined;
+  }
+  return undefined;
+}
+
+function parseFiniteCoord(raw: string, fieldName: 'lat' | 'lng'): number {
+  const num = Number(raw);
+  const [min, max] = fieldName === 'lat' ? [-90, 90] : [-180, 180];
+  if (!Number.isFinite(num) || num < min || num > max) {
+    throw new AppError(
+      400,
+      'VALIDATION_ERROR',
+      `Query parameter ${fieldName} must be a finite number in [${min}, ${max}]`,
+    );
+  }
+  return num;
+}
+
+function parseMatchMode(raw: unknown): RegionMatchMode {
+  const value = getQueryString(raw);
+  if (!value) {
+    return 'RADIUS';
+  }
+  if (value === 'RADIUS' || value === 'POLYGON') {
+    return value;
+  }
+  throw new AppError(
+    400,
+    'VALIDATION_ERROR',
+    'Query parameter matchMode must be RADIUS or POLYGON',
+  );
+}
+
+export function createGeolocationRouter(options: GeolocationRouterOptions = {}): Router {
+  const router = Router();
+  const config = options.geoConfig ?? loadDefaultGangasagarGeoConfig();
+  const geocodingProvider =
+    options.geocodingProvider ?? new LocalGangasagarGeocodingProvider(config);
+
+  router.get('/geolocation/localities', (_req: Request, res: Response) => {
+    sendSuccess(res, 200, {
+      cityCode: 'GANGASAGAR',
+      regions: getSupportedLocalities(config),
+      inactiveRegionIds: [...config.inactiveRegionIds],
+    });
+  });
+
+  router.get(
+    '/geolocation/serviceability',
+    wrapAsync(async (req: Request, res: Response) => {
+      const latRaw = getQueryString(req.query.lat);
+      const lngRaw = getQueryString(req.query.lng);
+      const locality = getQueryString(req.query.locality);
+      const matchMode = parseMatchMode(req.query.matchMode);
+
+      if ((latRaw !== undefined) !== (lngRaw !== undefined)) {
+        throw new AppError(
+          400,
+          'VALIDATION_ERROR',
+          'Both lat and lng query parameters must be provided together',
+        );
+      }
+
+      if (latRaw === undefined && lngRaw === undefined && locality === undefined) {
+        throw new AppError(
+          400,
+          'VALIDATION_ERROR',
+          'Provide either lat and lng coordinates or a locality query parameter',
+        );
+      }
+
+      if (latRaw !== undefined && lngRaw !== undefined) {
+        const lat = parseFiniteCoord(latRaw, 'lat');
+        const lng = parseFiniteCoord(lngRaw, 'lng');
+        const resolved = resolveRegionOverlap(lat, lng, config.activePhase1Regions, { matchMode });
+
+        if (!resolved.matched || !resolved.primaryRegion) {
+          sendSuccess(res, 200, {
+            serviceable: false,
+            status: 'OUT_OF_SERVICE_AREA',
+            cityCode: 'GANGASAGAR',
+            matchSource: 'COORDINATES',
+            matchMode,
+            region: null,
+            distanceKm: null,
+            isOverlap: false,
+            resolutionReason: resolved.resolutionReason,
+            inactiveRegionId: null,
+            candidateRegionIds: [],
+            message:
+              'Delivery is currently unavailable at this location. Bhojora Phase 1 serves Krishnanagar, Rudranagar Bazar, and Kalibazar in Gangasagar.',
+          });
+          return;
+        }
+
+        const primary = resolved.primaryRegion;
+        sendSuccess(res, 200, {
+          serviceable: true,
+          status: 'SERVICEABLE',
+          cityCode: 'GANGASAGAR',
+          matchSource: 'COORDINATES',
+          matchMode,
+          region: {
+            regionId: primary.regionId,
+            displayName: primary.displayName,
+            radiusKm: primary.radiusKm,
+            isCentralHub: primary.isCentralHub,
+            localities: [...primary.localities],
+          },
+          distanceKm: resolved.distanceKm,
+          isOverlap: resolved.isOverlap,
+          resolutionReason: resolved.resolutionReason,
+          inactiveRegionId: null,
+          candidateRegionIds: resolved.candidates.map((c) => c.regionId),
+          message: `Delivery available via ${primary.displayName}.`,
+        });
+        return;
+      }
+
+      const localityQuery = locality as string;
+      const mapped = mapLocalityToRegion(localityQuery, config);
+
+      if (mapped.status === 'ACTIVE_MATCH' && mapped.region) {
+        sendSuccess(res, 200, {
+          serviceable: true,
+          status: 'SERVICEABLE',
+          cityCode: 'GANGASAGAR',
+          matchSource: 'LOCALITY',
+          matchMode,
+          region: {
+            regionId: mapped.region.regionId,
+            displayName: mapped.region.displayName,
+            radiusKm: mapped.region.radiusKm,
+            isCentralHub: mapped.region.isCentralHub,
+            localities: [...mapped.region.localities],
+          },
+          distanceKm: null,
+          isOverlap: false,
+          resolutionReason: 'SINGLE_MATCH',
+          inactiveRegionId: null,
+          candidateRegionIds: [mapped.region.regionId],
+          message: `Delivery available via ${mapped.region.displayName}.`,
+        });
+        return;
+      }
+
+      if (mapped.status === 'INACTIVE_REGION') {
+        sendSuccess(res, 200, {
+          serviceable: false,
+          status: 'COMING_SOON_REGION',
+          cityCode: 'GANGASAGAR',
+          matchSource: 'LOCALITY',
+          matchMode,
+          region: null,
+          distanceKm: null,
+          isOverlap: false,
+          resolutionReason: 'NO_MATCH',
+          inactiveRegionId: mapped.inactiveRegionId,
+          candidateRegionIds: [],
+          message: `${localityQuery} is planned for a future expansion phase and is not active for delivery yet.`,
+        });
+        return;
+      }
+
+      const geocoded = await geocodingProvider.geocodeAddress(localityQuery);
+      if (geocoded) {
+        const resolved = resolveRegionOverlap(
+          geocoded.lat,
+          geocoded.lng,
+          config.activePhase1Regions,
+          { matchMode },
+        );
+        if (resolved.matched && resolved.primaryRegion) {
+          const primary = resolved.primaryRegion;
+          sendSuccess(res, 200, {
+            serviceable: true,
+            status: 'SERVICEABLE',
+            cityCode: 'GANGASAGAR',
+            matchSource: 'LOCALITY',
+            matchMode,
+            region: {
+              regionId: primary.regionId,
+              displayName: primary.displayName,
+              radiusKm: primary.radiusKm,
+              isCentralHub: primary.isCentralHub,
+              localities: [...primary.localities],
+            },
+            distanceKm: resolved.distanceKm,
+            isOverlap: resolved.isOverlap,
+            resolutionReason: resolved.resolutionReason,
+            inactiveRegionId: null,
+            candidateRegionIds: resolved.candidates.map((c) => c.regionId),
+            message: `Delivery available via ${primary.displayName}.`,
+          });
+          return;
+        }
+      }
+
+      sendSuccess(res, 200, {
+        serviceable: false,
+        status: 'OUT_OF_SERVICE_AREA',
+        cityCode: 'GANGASAGAR',
+        matchSource: 'LOCALITY',
+        matchMode,
+        region: null,
+        distanceKm: null,
+        isOverlap: false,
+        resolutionReason: 'NO_MATCH',
+        inactiveRegionId: null,
+        candidateRegionIds: [],
+        message:
+          'We could not match this locality to an active Gangasagar Phase 1 delivery region. Try dropping a map pin in Krishnanagar, Rudranagar Bazar, or Kalibazar.',
+      });
+    }),
+  );
+
+  return router;
+}

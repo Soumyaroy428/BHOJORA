@@ -36,6 +36,7 @@ import type { CatalogStore } from './modules/catalog/catalog.types';
 import { createDiscoveryRouter } from './modules/discovery/discovery.routes';
 import { DiscoveryService } from './modules/discovery/discovery.service';
 import type { DiscoveryRateLimitOptions } from './modules/discovery/discovery.types';
+import { createGeolocationRouter } from './modules/geolocation/geolocation.routes';
 import { createCartRouter } from './modules/cart/cart.routes';
 import { CartService } from './modules/cart/cart.service';
 import { InMemoryCartStore, MongooseCartStore } from './modules/cart/cart.store';
@@ -375,6 +376,7 @@ export function createApp(options: CreateAppOptions): Express {
     rbacStore,
     config,
   });
+  const geolocationRouter = createGeolocationRouter();
   const discoveryRouter = createDiscoveryRouter({
     discoveryService,
     rateLimit: options.discoveryRateLimit,
@@ -581,6 +583,7 @@ export function createApp(options: CreateAppOptions): Express {
   app.use('/api/v1', identityRouter);
   app.use('/api/v1', rbacRouter);
   app.use('/api/v1', customerRouter);
+  app.use('/api/v1', geolocationRouter);
   app.use('/api/v1', discoveryRouter);
   app.use('/api/v1', restaurantRouter);
   app.use('/api/v1', outletRouter);
