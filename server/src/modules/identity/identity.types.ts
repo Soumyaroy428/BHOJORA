@@ -1,3 +1,25 @@
+export const ACTIVE_USER_ROLES = [
+  'CUSTOMER',
+  'RESTAURANT_OWNER',
+  'RESTAURANT_MANAGER',
+  'KITCHEN_STAFF',
+  'DELIVERY_PARTNER',
+  'SUPPORT_AGENT',
+  'OPS_ADMIN',
+  'FINANCE_ADMIN',
+  'SUPER_ADMIN',
+] as const;
+
+export type ActiveUserRole = (typeof ACTIVE_USER_ROLES)[number];
+
+export const LEGACY_RETIRED_ROLES = ['INSPECTOR', 'INSPECTION_REVIEWER', 'TRUST_ADMIN'] as const;
+
+export type LegacyRetiredRole = (typeof LEGACY_RETIRED_ROLES)[number];
+
+/**
+ * Full enum retained for backward-compatible reads/saves on historical DB user documents.
+ * New role assignments must validate against ACTIVE_USER_ROLES.
+ */
 export const USER_ROLES = [
   'CUSTOMER',
   'RESTAURANT_OWNER',
@@ -14,6 +36,10 @@ export const USER_ROLES = [
 ] as const;
 
 export type UserRole = (typeof USER_ROLES)[number];
+
+export function isActiveUserRole(role: string): role is ActiveUserRole {
+  return (ACTIVE_USER_ROLES as readonly string[]).includes(role);
+}
 
 export const ACCOUNT_STATUSES = [
   'PENDING_VERIFICATION',

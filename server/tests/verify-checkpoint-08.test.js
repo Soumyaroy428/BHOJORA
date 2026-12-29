@@ -481,9 +481,20 @@ async function main() {
     const superMissingReason = await apiJson(baseUrl, `/rbac/users/${custB.userId}/roles`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${superAdmin.accessToken}` },
-      body: { roles: ['INSPECTOR'], reason: 'short' },
+      body: { roles: ['SUPPORT_AGENT'], reason: 'short' },
     });
     assert.equal(superMissingReason.status, 400);
+
+    // Retired legacy roles (INSPECTOR, INSPECTION_REVIEWER, TRUST_ADMIN) cannot be newly assigned (CP-05.03)
+    const superRetiredRole = await apiJson(baseUrl, `/rbac/users/${custB.userId}/roles`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${superAdmin.accessToken}` },
+      body: {
+        roles: ['INSPECTOR'],
+        reason: 'Attempted assignment of retired legacy inspector role',
+      },
+    });
+    assert.equal(superRetiredRole.status, 400);
 
     const superSelfPromotion = await apiJson(baseUrl, `/rbac/users/${superAdmin.userId}/roles`, {
       method: 'POST',
@@ -496,12 +507,12 @@ async function main() {
       method: 'POST',
       headers: { Authorization: `Bearer ${superAdmin.accessToken}` },
       body: {
-        roles: ['INSPECTOR'],
-        reason: 'Appointed certified field kitchen inspector after onboarding',
+        roles: ['SUPPORT_AGENT'],
+        reason: 'Appointed Gangasagar customer support agent after onboarding',
       },
     });
     assert.equal(superAssignValid.status, 200);
-    assert.deepEqual(superAssignValid.json.data.roles, ['INSPECTOR']);
+    assert.deepEqual(superAssignValid.json.data.roles, ['SUPPORT_AGENT']);
 
     const auditFeed = await apiJson(baseUrl, '/rbac/admin/audit-logs', {
       headers: { Authorization: `Bearer ${superAdmin.accessToken}` },

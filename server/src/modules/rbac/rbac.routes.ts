@@ -10,7 +10,12 @@ import {
   resolveRbacRequestContext,
 } from '../../middleware/rbac';
 import type { IdentityService } from '../identity/identity.service';
-import { USER_ROLES, type IdentityStore, type UserRole } from '../identity/identity.types';
+import {
+  ACTIVE_USER_ROLES,
+  LEGACY_RETIRED_ROLES,
+  type IdentityStore,
+  type UserRole,
+} from '../identity/identity.types';
 import {
   assertCustomerSelfOrSupport,
   assertDeliveryJobAccess,
@@ -36,7 +41,7 @@ const assignMembershipSchema = z.object({
 });
 
 const assignUserRolesSchema = z.object({
-  roles: z.array(z.enum(USER_ROLES)).min(1),
+  roles: z.array(z.enum(ACTIVE_USER_ROLES)).min(1),
   reason: z
     .string()
     .trim()
@@ -107,6 +112,8 @@ export function createRbacRouter(params: {
     requireAuth,
     wrapAsync(async (_req, res) => {
       sendSuccess(res, 200, {
+        activeRoles: [...ACTIVE_USER_ROLES],
+        legacyRetiredRoles: [...LEGACY_RETIRED_ROLES],
         privilegedMfaRoles: [...PRIVILEGED_MFA_ROLES],
         rolePermissions: ROLE_PERMISSION_MATRIX,
       });
