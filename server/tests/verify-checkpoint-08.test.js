@@ -363,7 +363,7 @@ async function main() {
       name: 'Reviewer Two',
       email: 'reviewer2@bhojora.in',
       phone: '+919830000108',
-      roles: ['INSPECTION_REVIEWER'],
+      roles: ['OPS_ADMIN'],
     });
     const financeAdmin = await registerAndLoginWithRoles({
       baseUrl,

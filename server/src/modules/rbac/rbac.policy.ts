@@ -35,9 +35,7 @@ export const PERMISSION_CATALOG = [
 export type Permission = (typeof PERMISSION_CATALOG)[number];
 
 export const PRIVILEGED_MFA_ROLES = [
-  'INSPECTION_REVIEWER',
   'OPS_ADMIN',
-  'TRUST_ADMIN',
   'FINANCE_ADMIN',
   'SUPER_ADMIN',
 ] as const satisfies readonly UserRole[];

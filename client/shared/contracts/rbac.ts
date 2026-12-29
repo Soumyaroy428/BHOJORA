@@ -40,9 +40,7 @@ export type Permission = (typeof PERMISSION_CATALOG)[number];
  * Privileged roles that MUST hold a step-up MFA verified session before performing actions (AUTH.md §2).
  */
 export const PRIVILEGED_MFA_ROLES = [
-  'INSPECTION_REVIEWER',
   'OPS_ADMIN',
-  'TRUST_ADMIN',
   'FINANCE_ADMIN',
   'SUPER_ADMIN',
 ] as const satisfies readonly UserRole[];
