@@ -93,6 +93,7 @@
 }
 
 .bhojora-container {
+  box-sizing: border-box;
   width: 100%;
   max-width: var(--bhojora-container-lg);
   margin-inline: auto;

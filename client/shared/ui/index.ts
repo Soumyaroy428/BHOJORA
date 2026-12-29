@@ -40,4 +40,8 @@ export {
   type DashboardTabItem,
   type StatCardProps,
 } from './DashboardLayout';
-export { MobileBottomNav, type MobileBottomNavProps, type MobileNavItem } from './MobileBottomNav';
+export {
+  MobileBottomNav,
+  type MobileBottomNavProps,
+  type MobileNavItem,
+} from './MobileBottomNav';
