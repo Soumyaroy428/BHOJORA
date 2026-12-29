@@ -77,10 +77,17 @@ Obsolete roles (`INSPECTOR`, `INSPECTION_REVIEWER`, `TRUST_ADMIN`) and permissio
   - `verify-checkpoint-31.test.js`
   - `verify-checkpoint-32.test.js`
 
-## 4. Cleanup & Hardening Sequence (`CP-05.02`–`CP-05.15`)
+## 4. Cleanup & Hardening Status (`CP-05.01`–`CP-05.12`)
 
-1. **`CP-05.02`:** Sync `client/shared/contracts/auth.ts` (`OtpPurpose` includes `'mfa'`) and document backward-compatible DB role handling (never silently delete stored user records).
-2. **`CP-05.03`–`CP-05.06`:** Remove obsolete `INSPECTOR`, `INSPECTION_REVIEWER`, and `TRUST_ADMIN` from `rbac.policy.ts`, `identity.types.ts`, and `client/shared/contracts/*` without removing active admin permissions or statutory compliance read access.
-3. **`CP-05.07`–`CP-05.10`:** Clean residual role allow-lists across the 12 active server modules (route all former `TRUST_ADMIN` checks to `OPS_ADMIN` / `SUPER_ADMIN` as appropriate, preserving MFA requirement).
-4. **`CP-05.11`–`CP-05.13`:** Update the 7 affected checkpoint tests + verify registration, login, OTP, refresh rotation, logout/logout-all, CSRF rejection, MFA step-up, and IDOR/role guards.
-5. **`CP-05.14`–`CP-05.15`:** Verify role-based access matrix across all 4 modules (**Customer**, **Restaurant**, **Delivery Partner**, **Admin**) and close the Phase 05 Gate before starting **Phase 06** (location-based serviceability & restaurant/food discovery).
+- **`CP-05.01` (`c38fb6f`):** Baseline auth/RBAC audit completed.
+- **`CP-05.02` (`f26b2d2`):** Synced `OtpPurpose` in `client/shared/contracts/auth.ts` to include `'mfa'`; flagged Mongoose `enum: USER_ROLES` compatibility requirement.
+- **`CP-05.03` (`b3f2d5d`):** Added `ACTIVE_USER_ROLES` (9 Gangasagar roles), `LEGACY_RETIRED_ROLES` (3 roles), and `isActiveUserRole()`; blocked new assignments to retired roles in `rbac.routes.ts` (`400`) while keeping historical DB read/save compatibility.
+- **`CP-05.04` (`c773e21`):** Hardened `resolveActiveRole` in `rbac.policy.ts` to fall back past retired roles to active role / `'CUSTOMER'` and return `403` when explicitly activating a retired role via `X-Bhojora-Active-Role`.
+- **`CP-05.05` (`808fca3`):** Revoked all permissions (`[]`) from `INSPECTOR`, `INSPECTION_REVIEWER`, and `TRUST_ADMIN` in both server & `@bhojora/shared` `ROLE_PERMISSION_MATRIX`; removed `'TRUST_ADMIN'` from `canAccessOutletScope`.
+- **`CP-05.06` (`3b200f8`):** Removed legacy roles from `ai`, `analytics`, `compliance`, `integrations`, and `performance` route allow-lists; updated `verify-checkpoint-32`.
+- **`CP-05.07` (`a6be6eb`):** Removed legacy roles from `delivery`, `privacy`, `restaurant`, and `support` services/routes; updated `verify-checkpoint-25` & `verify-checkpoint-26`.
+- **`CP-05.08` (`9babdee`):** Trimmed `PRIVILEGED_MFA_ROLES` on server & `@bhojora/shared` to `['OPS_ADMIN', 'FINANCE_ADMIN', 'SUPER_ADMIN']`.
+- **`CP-05.09` (`c563ea9`):** Confirmed **0** active legacy allow-lists remain across `server/src/`; added `server/tests/verify-phase05-auth-rbac.test.js` (47th suite).
+- **`CP-05.10` (`d305d29`):** Removed unused `assertInspectionApprovalAllowed` helper; confirmed **0** legacy role/permission references across `client/*/src/`; full CI (`47/47` suites, 0 audit vulnerabilities) passed.
+- **`CP-05.11`:** Added Cookie CSRF double-submit + `Origin` rejection checks and live HTTP guest-vs-protected boundary tests (`200` on `/geolocation/*`, `401` on `/users/me` & `/auth/logout`).
+- **`CP-05.12`:** Synced this audit ledger with the completed implementation state (`CP-05.13`–`CP-05.15` remain for final Phase 05 Gate).
