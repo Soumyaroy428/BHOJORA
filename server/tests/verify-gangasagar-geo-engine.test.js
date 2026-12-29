@@ -9,6 +9,9 @@ const {
 const {
   assertValidLatLng,
   buildCirclePolygon,
+  checkPointInRegionRadius,
+  computeDestinationPoint,
+  findRegionsWithinRadius,
   getRegionGeoJsonFeatureCollection,
   haversineDistanceKm,
   isPointInPolygon,
@@ -130,6 +133,93 @@ assert.deepEqual(
   ['region_2_krishnanagar', 'region_4_kalibazar', 'region_5_rudranagar_bazar'],
 );
 
+// 6. Radius checking: inside/outside boundary margin, invalid radius & active filtering (CP-04.10)
+const centerCheck = checkPointInRegionRadius(
+  rudranagar.centerLat,
+  rudranagar.centerLng,
+  rudranagar,
+);
+assert.equal(centerCheck.inside, true);
+assert.equal(centerCheck.distanceKm, 0);
+assert.equal(centerCheck.marginKm, rudranagar.radiusKm);
+assert.equal(centerCheck.regionId, rudranagar.regionId);
+
+const [insideLng, insideLat] = computeDestinationPoint(
+  krishnanagar.centerLat,
+  krishnanagar.centerLng,
+  krishnanagar.radiusKm - 0.05,
+  90,
+);
+const insideEdge = checkPointInRegionRadius(insideLat, insideLng, krishnanagar);
+assert.equal(insideEdge.inside, true);
+assert.ok(insideEdge.marginKm > 0);
+
+const [outsideLng, outsideLat] = computeDestinationPoint(
+  krishnanagar.centerLat,
+  krishnanagar.centerLng,
+  krishnanagar.radiusKm + 0.05,
+  90,
+);
+const outsideEdge = checkPointInRegionRadius(outsideLat, outsideLng, krishnanagar);
+assert.equal(outsideEdge.inside, false);
+assert.ok(outsideEdge.marginKm < 0);
+
+assert.throws(
+  () =>
+    checkPointInRegionRadius(krishnanagar.centerLat, krishnanagar.centerLng, {
+      ...krishnanagar,
+      radiusKm: 0,
+    }),
+  RangeError,
+);
+assert.throws(
+  () =>
+    checkPointInRegionRadius(krishnanagar.centerLat, krishnanagar.centerLng, {
+      ...krishnanagar,
+      radiusKm: -5,
+    }),
+  RangeError,
+);
+assert.throws(
+  () =>
+    checkPointInRegionRadius(krishnanagar.centerLat, krishnanagar.centerLng, {
+      ...krishnanagar,
+      radiusKm: Number.NaN,
+    }),
+  RangeError,
+);
+
+const radiusMatches = findRegionsWithinRadius(
+  rudranagar.centerLat,
+  rudranagar.centerLng,
+  config.activePhase1Regions,
+);
+assert.ok(radiusMatches.length >= 1);
+assert.equal(radiusMatches[0].regionId, rudranagar.regionId);
+
+const withInactive = [
+  ...config.activePhase1Regions,
+  {
+    ...rudranagar,
+    regionId: 'kachuberia',
+    isActive: false,
+    overlapPriority: 1,
+  },
+];
+assert.equal(
+  findRegionsWithinRadius(rudranagar.centerLat, rudranagar.centerLng, withInactive).some(
+    (m) => m.regionId === 'kachuberia',
+  ),
+  false,
+);
+assert.equal(
+  findRegionsWithinRadius(rudranagar.centerLat, rudranagar.centerLng, withInactive, {
+    activeOnly: false,
+  }).some((m) => m.regionId === 'kachuberia'),
+  true,
+);
+assert.deepEqual(findRegionsWithinRadius(kolkataLat, kolkataLng, config.activePhase1Regions), []);
+
 console.log(
-  '✓ GeoJSON boundary generation, Haversine distance, sorting & containment verified (CP-04.07–04.09).',
+  '✓ GeoJSON boundary generation, Haversine distance, sorting & radius checking verified (CP-04.07–04.10).',
 );

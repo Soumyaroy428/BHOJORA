@@ -201,12 +201,83 @@ export function isPointInPolygon(lat: number, lng: number, polygon: GeoJsonPolyg
   return true;
 }
 
+export interface RadiusCheckResult {
+  regionId: string;
+  inside: boolean;
+  distanceKm: number;
+  radiusKm: number;
+  marginKm: number;
+}
+
+export function checkPointInRegionRadius(
+  lat: number,
+  lng: number,
+  region: Pick<GangasagarRegionConfig, 'regionId' | 'centerLat' | 'centerLng' | 'radiusKm'>,
+): RadiusCheckResult {
+  if (!Number.isFinite(region.radiusKm) || region.radiusKm <= 0) {
+    throw new RangeError(`Region ${region.regionId} radiusKm must be a finite positive number`);
+  }
+  const distanceKm = haversineDistanceKm(region.centerLat, region.centerLng, lat, lng);
+  return {
+    regionId: region.regionId,
+    inside: distanceKm <= region.radiusKm,
+    distanceKm,
+    radiusKm: region.radiusKm,
+    marginKm: Number((region.radiusKm - distanceKm).toFixed(6)),
+  };
+}
+
 export function isPointInRegionRadius(
   lat: number,
   lng: number,
-  region: Pick<GangasagarRegionConfig, 'centerLat' | 'centerLng' | 'radiusKm'>,
+  region: Pick<GangasagarRegionConfig, 'regionId' | 'centerLat' | 'centerLng' | 'radiusKm'>,
 ): boolean {
-  return haversineDistanceKm(region.centerLat, region.centerLng, lat, lng) <= region.radiusKm;
+  return checkPointInRegionRadius(lat, lng, region).inside;
+}
+
+export interface RadiusMatchEntry<
+  T extends Pick<
+    GangasagarRegionConfig,
+    'regionId' | 'centerLat' | 'centerLng' | 'radiusKm' | 'overlapPriority' | 'isActive'
+  >,
+> extends RadiusCheckResult {
+  region: T;
+}
+
+export function findRegionsWithinRadius<
+  T extends Pick<
+    GangasagarRegionConfig,
+    'regionId' | 'centerLat' | 'centerLng' | 'radiusKm' | 'overlapPriority' | 'isActive'
+  >,
+>(
+  lat: number,
+  lng: number,
+  regions: ReadonlyArray<T>,
+  options: { activeOnly?: boolean } = {},
+): Array<RadiusMatchEntry<T>> {
+  assertValidLatLng(lat, lng, 'Query');
+  const activeOnly = options.activeOnly ?? true;
+  const matches: Array<RadiusMatchEntry<T>> = [];
+
+  for (const region of regions) {
+    if (activeOnly && !region.isActive) {
+      continue;
+    }
+    const result = checkPointInRegionRadius(lat, lng, region);
+    if (result.inside) {
+      matches.push({ ...result, region });
+    }
+  }
+
+  return matches.sort((a, b) => {
+    if (a.distanceKm !== b.distanceKm) {
+      return a.distanceKm - b.distanceKm;
+    }
+    if (a.region.overlapPriority !== b.region.overlapPriority) {
+      return a.region.overlapPriority - b.region.overlapPriority;
+    }
+    return a.regionId.localeCompare(b.regionId);
+  });
 }
 
 export function getRegionGeoJsonFeatureCollection(
