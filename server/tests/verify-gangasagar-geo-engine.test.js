@@ -11,9 +11,11 @@ const {
   buildCirclePolygon,
   checkPointInRegionRadius,
   computeDestinationPoint,
+  findRegionsContainingPoint,
   findRegionsWithinRadius,
   getRegionGeoJsonFeatureCollection,
   haversineDistanceKm,
+  isPointInBoundingBox,
   isPointInPolygon,
   isPointInRegionRadius,
   isValidBoundingBox,
@@ -220,6 +222,69 @@ assert.equal(
 );
 assert.deepEqual(findRegionsWithinRadius(kolkataLat, kolkataLng, config.activePhase1Regions), []);
 
+// 7. Polygon checking: vertices, edge midpoints, holes, bbox fast reject & region matching (CP-04.11)
+for (const region of config.activePhase1Regions) {
+  const ring = region.boundary.coordinates[0];
+  const v0 = ring[0];
+  const v1 = ring[1];
+  assert.equal(isPointInBoundingBox(region.centerLat, region.centerLng, region.boundingBox), true);
+  assert.equal(isPointInBoundingBox(kolkataLat, kolkataLng, region.boundingBox), false);
+  // Vertex lies deterministically inside polygon
+  assert.equal(isPointInPolygon(v0[1], v0[0], region.boundary), true);
+  // Edge midpoint lies deterministically inside polygon
+  const midLng = (v0[0] + v1[0]) / 2;
+  const midLat = (v0[1] + v1[1]) / 2;
+  assert.equal(isPointInPolygon(midLat, midLng, region.boundary), true);
+}
+
+const polygonWithHole = {
+  type: 'Polygon',
+  coordinates: [
+    [
+      [88.0, 21.6],
+      [88.2, 21.6],
+      [88.2, 21.8],
+      [88.0, 21.8],
+      [88.0, 21.6],
+    ],
+    [
+      [88.08, 21.68],
+      [88.12, 21.68],
+      [88.12, 21.72],
+      [88.08, 21.72],
+      [88.08, 21.68],
+    ],
+  ],
+};
+assert.equal(isPointInPolygon(21.7, 88.1, polygonWithHole), false);
+assert.equal(isPointInPolygon(21.64, 88.04, polygonWithHole), true);
+assert.throws(() => isPointInPolygon(95, 88.1, polygonWithHole), RangeError);
+assert.throws(() => findRegionsContainingPoint(21.7, 200, config.activePhase1Regions), RangeError);
+
+const polyMatches = findRegionsContainingPoint(
+  rudranagar.centerLat,
+  rudranagar.centerLng,
+  config.activePhase1Regions,
+);
+assert.ok(polyMatches.length >= 1);
+assert.equal(polyMatches[0].regionId, rudranagar.regionId);
+assert.equal(
+  findRegionsContainingPoint(rudranagar.centerLat, rudranagar.centerLng, withInactive).some(
+    (m) => m.regionId === 'kachuberia',
+  ),
+  false,
+);
+assert.equal(
+  findRegionsContainingPoint(rudranagar.centerLat, rudranagar.centerLng, withInactive, {
+    activeOnly: false,
+  }).some((m) => m.regionId === 'kachuberia'),
+  true,
+);
+assert.deepEqual(
+  findRegionsContainingPoint(kolkataLat, kolkataLng, config.activePhase1Regions),
+  [],
+);
+
 console.log(
-  '✓ GeoJSON boundary generation, Haversine distance, sorting & radius checking verified (CP-04.07–04.10).',
+  '✓ GeoJSON boundary generation, Haversine distance, radius & polygon checking verified (CP-04.07–04.11).',
 );

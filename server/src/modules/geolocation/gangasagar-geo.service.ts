@@ -161,6 +161,47 @@ export function isValidBoundingBox(box: BoundingBox): boolean {
   );
 }
 
+export function isPointInBoundingBox(lat: number, lng: number, box: BoundingBox): boolean {
+  assertValidLatLng(lat, lng, 'Query');
+  return lng >= box.minLng && lng <= box.maxLng && lat >= box.minLat && lat <= box.maxLat;
+}
+
+function isPointOnSegment(
+  px: number,
+  py: number,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  eps = 1e-10,
+): boolean {
+  const cross = (px - ax) * (by - ay) - (py - ay) * (bx - ax);
+  if (Math.abs(cross) > eps) {
+    return false;
+  }
+  const minX = Math.min(ax, bx) - eps;
+  const maxX = Math.max(ax, bx) + eps;
+  const minY = Math.min(ay, by) - eps;
+  const maxY = Math.max(ay, by) + eps;
+  return px >= minX && px <= maxX && py >= minY && py <= maxY;
+}
+
+function isPointOnRingBoundary(
+  lng: number,
+  lat: number,
+  ring: ReadonlyArray<[number, number]>,
+): boolean {
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
+    const pi = ring[i];
+    const pj = ring[j];
+    if (!pi || !pj) continue;
+    if (isPointOnSegment(lng, lat, pj[0], pj[1], pi[0], pi[1])) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Ray-casting point-in-polygon check for GeoJSON [lng, lat] rings.
  */
@@ -185,11 +226,13 @@ export function isPointInRing(
 }
 
 export function isPointInPolygon(lat: number, lng: number, polygon: GeoJsonPolygon): boolean {
+  assertValidLatLng(lat, lng, 'Query');
   const outerRing = polygon.coordinates[0];
   if (!outerRing || outerRing.length < 4) {
     return false;
   }
-  if (!isPointInRing(lng, lat, outerRing)) {
+  const onOuterBoundary = isPointOnRingBoundary(lng, lat, outerRing);
+  if (!onOuterBoundary && !isPointInRing(lng, lat, outerRing)) {
     return false;
   }
   for (let h = 1; h < polygon.coordinates.length; h += 1) {
@@ -199,6 +242,71 @@ export function isPointInPolygon(lat: number, lng: number, polygon: GeoJsonPolyg
     }
   }
   return true;
+}
+
+export interface PolygonMatchEntry<
+  T extends Pick<
+    GangasagarRegionConfig,
+    | 'regionId'
+    | 'centerLat'
+    | 'centerLng'
+    | 'boundingBox'
+    | 'boundary'
+    | 'overlapPriority'
+    | 'isActive'
+  >,
+> {
+  region: T;
+  regionId: string;
+  distanceKm: number;
+}
+
+export function findRegionsContainingPoint<
+  T extends Pick<
+    GangasagarRegionConfig,
+    | 'regionId'
+    | 'centerLat'
+    | 'centerLng'
+    | 'boundingBox'
+    | 'boundary'
+    | 'overlapPriority'
+    | 'isActive'
+  >,
+>(
+  lat: number,
+  lng: number,
+  regions: ReadonlyArray<T>,
+  options: { activeOnly?: boolean } = {},
+): Array<PolygonMatchEntry<T>> {
+  assertValidLatLng(lat, lng, 'Query');
+  const activeOnly = options.activeOnly ?? true;
+  const matches: Array<PolygonMatchEntry<T>> = [];
+
+  for (const region of regions) {
+    if (activeOnly && !region.isActive) {
+      continue;
+    }
+    if (!isPointInBoundingBox(lat, lng, region.boundingBox)) {
+      continue;
+    }
+    if (isPointInPolygon(lat, lng, region.boundary)) {
+      matches.push({
+        region,
+        regionId: region.regionId,
+        distanceKm: haversineDistanceKm(lat, lng, region.centerLat, region.centerLng),
+      });
+    }
+  }
+
+  return matches.sort((a, b) => {
+    if (a.distanceKm !== b.distanceKm) {
+      return a.distanceKm - b.distanceKm;
+    }
+    if (a.region.overlapPriority !== b.region.overlapPriority) {
+      return a.region.overlapPriority - b.region.overlapPriority;
+    }
+    return a.regionId.localeCompare(b.regionId);
+  });
 }
 
 export interface RadiusCheckResult {
