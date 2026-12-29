@@ -35,7 +35,7 @@ export const LANGUAGE_PREFERENCES = ['en-IN', 'bn-IN'] as const;
 export type LanguagePreference = (typeof LANGUAGE_PREFERENCES)[number];
 
 export type OtpChannel = 'sms' | 'email';
-export type OtpPurpose = 'auth' | 'recovery';
+export type OtpPurpose = 'auth' | 'recovery' | 'mfa';
 
 export interface RegisterRequest {
   name: string;
