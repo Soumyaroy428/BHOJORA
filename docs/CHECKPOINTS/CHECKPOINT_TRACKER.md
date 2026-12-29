@@ -85,6 +85,7 @@
 | `CP-03.13` | Create dashboard layout components | `APPROVED` | 2026-12-29 | Prettier, ESLint & strict `tsc --noEmit` passed | Self-reviewed | Approved | Committed | `client/shared/ui/{DashboardLayout.tsx,primitives.css,index.ts}`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
 | `CP-03.14` | Create responsive mobile navigation | `APPROVED` | 2026-12-29 | Prettier, ESLint & strict `tsc --noEmit` passed | Self-reviewed | Approved | Committed | `client/shared/ui/{MobileBottomNav.tsx,primitives.css,index.ts}`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
 | `CP-03.15` | Test desktop, tablet and mobile layouts | `APPROVED` | 2026-12-29 | Playwright (320/390/768/1280px) + Prettier, ESLint, typecheck, 5 builds, secrets & 40/40 tests passed | Self-reviewed | Approved | Committed | `client/shared/tokens/theme.css`, `client/shared/ui/index.ts`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Phase 03 closed & approved |
+| `CP-04.01` | Validate Gangasagar GeoJSON config | `APPROVED` | 2026-12-29 | Prettier, ESLint, typecheck, 5 builds, secrets & 41/41 test suites passed | Self-reviewed | Approved | Committed | `server/src/modules/geolocation/{gangasagar-regions.config.json,gangasagar-config.validator.ts}`, `server/tests/verify-gangasagar-geo-config.test.js`, `server/package.json`, `client/shared/ui/index.ts`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Kalibazar `alternateCenterRef: null` (awaiting owner coord if needed) |
 
 ## Future Phases Summary (`02–17`)
 
@@ -92,7 +93,7 @@
 | :--- | :--- | :--- | :--- |
 | `Phase 02` (`CP-02.01–02.15`) | Business Model Transformation | `APPROVED` | Completed & approved (`d1d905c`–`CP-02.15`) |
 | `Phase 03` (`CP-03.01–03.15`) | Design System & Frontend Foundation | `APPROVED` | Completed & approved (`c6baff5`–`CP-03.15`) |
-| `Phase 04` (`CP-04.01–04.20`) | Gangasagar Geolocation Engine | `BLOCKED` | Awaiting owner-supplied Gangasagar GeoJSON / coordinates JSON |
+| `Phase 04` (`CP-04.01–04.20`) | Gangasagar Geolocation Engine | `IN_PROGRESS` | Derived 8-point config authorized by owner (`CP-04.01` running) |
 | `Phase 05` (`CP-05.01–05.15`) | Authentication & Authorization | `NOT_STARTED` | Requires Phase 04 approval |
 | `Phase 06–08` | Customer, Restaurant & Delivery Apps | `NOT_STARTED` | Sequential phase approvals |
 | `Phase 09–11` | Order Engine, Dispatch & COD Finance | `NOT_STARTED` | Sequential phase approvals |

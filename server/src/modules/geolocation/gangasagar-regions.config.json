@@ -1,0 +1,122 @@
+{
+  "schemaVersion": "1.0.0",
+  "crs": "EPSG:4326",
+  "sourceMode": "DERIVED_FROM_VERIFIED_CENTERS",
+  "sourceNote": "Eight-point GeoJSON circle approximations computed mathematically from the verified Phase 1 center coordinates and radii in server/src/config/business-config.ts (R=6371.0088 km). Kalibazar alternateCenterRef remains null until supplied by the project owner.",
+  "overlapStrategy": "NEAREST_HAVERSINE_CENTER",
+  "overlapTieBreakPriority": [
+    "region_2_krishnanagar",
+    "region_4_kalibazar",
+    "region_5_rudranagar_bazar"
+  ],
+  "activePhase1Regions": [
+    {
+      "regionId": "region_2_krishnanagar",
+      "displayName": "Region 2 – Krishnanagar",
+      "centerLat": 21.777352,
+      "centerLng": 88.092519,
+      "radiusKm": 5,
+      "isCentralHub": false,
+      "isActive": true,
+      "overlapPriority": 1,
+      "alternateCenterRef": null,
+      "localities": ["Mandirtala", "Phuldubi", "Krishnanagar"],
+      "boundingBox": {
+        "minLng": 88.044097,
+        "minLat": 21.732386,
+        "maxLng": 88.140941,
+        "maxLat": 21.822318
+      },
+      "boundary": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [88.092519, 21.822318],
+            [88.126766, 21.809144],
+            [88.140941, 21.777345],
+            [88.126751, 21.745553],
+            [88.092519, 21.732386],
+            [88.058287, 21.745553],
+            [88.044097, 21.777345],
+            [88.058272, 21.809144],
+            [88.092519, 21.822318]
+          ]
+        ]
+      }
+    },
+    {
+      "regionId": "region_5_rudranagar_bazar",
+      "displayName": "Region 5 – Rudranagar Bazar",
+      "centerLat": 21.73,
+      "centerLng": 88.10575,
+      "radiusKm": 10,
+      "isCentralHub": true,
+      "isActive": true,
+      "overlapPriority": 3,
+      "alternateCenterRef": null,
+      "localities": ["Rudranagar Bazar", "Rudranagar", "Harinbari", "Sagar Rural Hospital area"],
+      "boundingBox": {
+        "minLng": 88.008938,
+        "minLat": 21.640068,
+        "maxLng": 88.202562,
+        "maxLat": 21.819932
+      },
+      "boundary": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [88.10575, 21.819932],
+            [88.174236, 21.793577],
+            [88.202562, 21.729972],
+            [88.174176, 21.666394],
+            [88.10575, 21.640068],
+            [88.037324, 21.666394],
+            [88.008938, 21.729972],
+            [88.037264, 21.793577],
+            [88.10575, 21.819932]
+          ]
+        ]
+      }
+    },
+    {
+      "regionId": "region_4_kalibazar",
+      "displayName": "Region 4 – Kalibazar",
+      "centerLat": 21.670843,
+      "centerLng": 88.078756,
+      "radiusKm": 5,
+      "isCentralHub": false,
+      "isActive": true,
+      "overlapPriority": 2,
+      "alternateCenterRef": null,
+      "localities": [
+        "Light House More Bus Stand",
+        "Gangasagar",
+        "Kapil Muni Temple area",
+        "K1 Bus Stand area"
+      ],
+      "boundingBox": {
+        "minLng": 88.03037,
+        "minLat": 21.625877,
+        "maxLng": 88.127142,
+        "maxLat": 21.715809
+      },
+      "boundary": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [88.078756, 21.715809],
+            [88.112978, 21.702635],
+            [88.127142, 21.670836],
+            [88.112962, 21.639044],
+            [88.078756, 21.625877],
+            [88.04455, 21.639044],
+            [88.03037, 21.670836],
+            [88.044534, 21.702635],
+            [88.078756, 21.715809]
+          ]
+        ]
+      }
+    }
+  ],
+  "inactiveRegionIds": ["kachuberia", "chemaguri_dhablat"]
+}
