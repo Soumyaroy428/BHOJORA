@@ -489,3 +489,48 @@
     animation: none;
   }
 }
+
+/* Empty & error state views (CP-03.10) */
+.bh-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--bhojora-space-2);
+  padding: var(--bhojora-space-8) var(--bhojora-space-4);
+  border-radius: var(--bhojora-radius-xl);
+  border: 1px dashed var(--bhojora-border);
+  background: var(--bhojora-surface);
+  color: var(--bhojora-ink-800);
+}
+
+.bh-state--error {
+  border-style: solid;
+  border-color: var(--bhojora-danger);
+  background: var(--bhojora-danger-soft);
+  color: var(--bhojora-danger-ink);
+}
+
+.bh-state-icon {
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+.bh-state-title {
+  margin: 0;
+  font-family: var(--bhojora-font-sans);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: inherit;
+}
+
+.bh-state-desc {
+  margin: 0;
+  max-width: 420px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.bh-state-action {
+  margin-top: var(--bhojora-space-2);
+}
