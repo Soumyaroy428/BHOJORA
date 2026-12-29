@@ -642,3 +642,89 @@ export function mapLocalityToRegion(
     matchedBy: null,
   };
 }
+
+export interface RestaurantLocationInput {
+  restaurantId: string;
+  lat?: number;
+  lng?: number;
+  locality?: string;
+}
+
+export interface RestaurantRegionAssociation {
+  restaurantId: string;
+  primaryRegionId: GangasagarRegionConfig['regionId'];
+  displayName: string;
+  servingRegionIds: Array<GangasagarRegionConfig['regionId']>;
+  distanceFromCenterKm: number;
+  isOverlap: boolean;
+  assignmentSource: 'COORDINATES' | 'LOCALITY';
+  resolutionReason: OverlapResolutionResult<GangasagarRegionConfig>['resolutionReason'];
+}
+
+export function associateRestaurantWithRegion(
+  input: RestaurantLocationInput,
+  config: GangasagarGeoConfig = loadDefaultGangasagarGeoConfig(),
+): RestaurantRegionAssociation | null {
+  const restaurantId = input.restaurantId.trim();
+  if (!restaurantId) {
+    throw new RangeError('restaurantId is required');
+  }
+
+  const hasLat = input.lat !== undefined;
+  const hasLng = input.lng !== undefined;
+  if (hasLat !== hasLng) {
+    throw new RangeError('Both lat and lng must be provided together');
+  }
+
+  if (hasLat && hasLng) {
+    const resolved = resolveRegionOverlap(
+      input.lat as number,
+      input.lng as number,
+      config.activePhase1Regions,
+    );
+    if (!resolved.matched || !resolved.primaryRegion || resolved.distanceKm === null) {
+      return null;
+    }
+    return {
+      restaurantId,
+      primaryRegionId: resolved.primaryRegion.regionId,
+      displayName: resolved.primaryRegion.displayName,
+      servingRegionIds: resolved.candidates.map((c) => c.region.regionId),
+      distanceFromCenterKm: resolved.distanceKm,
+      isOverlap: resolved.isOverlap,
+      assignmentSource: 'COORDINATES',
+      resolutionReason: resolved.resolutionReason,
+    };
+  }
+
+  const locality = input.locality?.trim();
+  if (!locality) {
+    throw new RangeError('Provide either lat/lng coordinates or a locality');
+  }
+
+  const mapped = mapLocalityToRegion(locality, config);
+  if (mapped.status !== 'ACTIVE_MATCH' || !mapped.region) {
+    return null;
+  }
+
+  return {
+    restaurantId,
+    primaryRegionId: mapped.region.regionId,
+    displayName: mapped.region.displayName,
+    servingRegionIds: [mapped.region.regionId],
+    distanceFromCenterKm: 0,
+    isOverlap: false,
+    assignmentSource: 'LOCALITY',
+    resolutionReason: 'SINGLE_MATCH',
+  };
+}
+
+export function canRestaurantServeRegion(
+  association: Pick<RestaurantRegionAssociation, 'primaryRegionId' | 'servingRegionIds'>,
+  targetRegionId: string,
+): boolean {
+  return (
+    association.primaryRegionId === targetRegionId ||
+    association.servingRegionIds.some((id) => id === targetRegionId)
+  );
+}

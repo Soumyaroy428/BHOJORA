@@ -22,6 +22,8 @@ const {
   isValidBoundingBox,
   mapLocalityToRegion,
   normalizeLocalityKey,
+  associateRestaurantWithRegion,
+  canRestaurantServeRegion,
   resolveRegionOverlap,
   sortRegionsByDistance,
 } = require('../dist/modules/geolocation/gangasagar-geo.service.js');
@@ -529,8 +531,64 @@ async function verifyServiceabilityApi() {
     await new Promise((resolve) => server.close(resolve));
   }
 
+  // 12. Restaurant-region association (CP-04.16)
+  const restRudra = associateRestaurantWithRegion(
+    { restaurantId: 'rest_rudra_01', lat: rudranagar.centerLat, lng: rudranagar.centerLng },
+    config,
+  );
+  assert.ok(restRudra);
+  assert.equal(restRudra.primaryRegionId, 'region_5_rudranagar_bazar');
+  assert.equal(restRudra.assignmentSource, 'COORDINATES');
+  assert.equal(canRestaurantServeRegion(restRudra, 'region_5_rudranagar_bazar'), true);
+
+  const restOverlap = associateRestaurantWithRegion(
+    { restaurantId: 'rest_overlap_01', lat: nearKrLat, lng: nearKrLng },
+    config,
+  );
+  assert.ok(restOverlap);
+  assert.equal(restOverlap.isOverlap, true);
+  assert.equal(restOverlap.primaryRegionId, 'region_2_krishnanagar');
+  assert.equal(canRestaurantServeRegion(restOverlap, 'region_2_krishnanagar'), true);
+  assert.equal(canRestaurantServeRegion(restOverlap, 'region_5_rudranagar_bazar'), true);
+  assert.equal(canRestaurantServeRegion(restOverlap, 'region_4_kalibazar'), false);
+
+  const restLocality = associateRestaurantWithRegion(
+    { restaurantId: 'rest_kali_01', locality: 'Light House More Bus Stand' },
+    config,
+  );
+  assert.ok(restLocality);
+  assert.equal(restLocality.primaryRegionId, 'region_4_kalibazar');
+  assert.equal(restLocality.assignmentSource, 'LOCALITY');
+
+  assert.equal(
+    associateRestaurantWithRegion(
+      { restaurantId: 'rest_kol', lat: kolkataLat, lng: kolkataLng },
+      config,
+    ),
+    null,
+  );
+  assert.equal(
+    associateRestaurantWithRegion(
+      { restaurantId: 'rest_inactive', locality: 'Kachuberia' },
+      config,
+    ),
+    null,
+  );
+  assert.throws(
+    () => associateRestaurantWithRegion({ restaurantId: '  ', locality: 'Mandirtala' }, config),
+    RangeError,
+  );
+  assert.throws(
+    () => associateRestaurantWithRegion({ restaurantId: 'rest_x', lat: 21.73 }, config),
+    RangeError,
+  );
+  assert.throws(
+    () => associateRestaurantWithRegion({ restaurantId: 'rest_x' }, config),
+    RangeError,
+  );
+
   console.log(
-    '✓ GeoJSON, Haversine, radius, polygon, overlap, locality, geocoding & serviceability API verified (CP-04.07–04.15).',
+    '✓ GeoJSON, Haversine, radius, polygon, overlap, locality, geocoding, API & restaurant-region verified (CP-04.07–04.16).',
   );
 }
 
