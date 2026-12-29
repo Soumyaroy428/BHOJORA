@@ -257,20 +257,3 @@ export function assertDeliveryJobAccess(params: {
   }
   throw new AppError(403, 'FORBIDDEN', 'Delivery partner may only access assigned jobs');
 }
-
-export function assertInspectionApprovalAllowed(params: {
-  activeRole: UserRole;
-  actorUserId: string;
-  authoredByUserId: string;
-}): void {
-  if (params.actorUserId === params.authoredByUserId) {
-    throw new AppError(
-      403,
-      'SELF_APPROVAL_PROHIBITED',
-      'Reviewer cannot approve an inspection report they authored (AUTH.md §3)',
-    );
-  }
-  if (params.activeRole !== 'INSPECTION_REVIEWER' && params.activeRole !== 'TRUST_ADMIN') {
-    throw new AppError(403, 'FORBIDDEN', 'Only qualified reviewers or trust admins may approve');
-  }
-}
