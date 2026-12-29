@@ -1,5 +1,5 @@
 import { AppError } from '../../middleware/error-handler';
-import type { UserRole } from '../identity/identity.types';
+import { isActiveUserRole, type UserRole } from '../identity/identity.types';
 
 export const PERMISSION_CATALOG = [
   'profile:own:read',
@@ -178,7 +178,8 @@ export function resolveActiveRole(
   assignedRoles: readonly UserRole[],
   requestedActiveRole?: string,
 ): UserRole {
-  const defaultRole = assignedRoles[0] ?? 'CUSTOMER';
+  const firstActiveRole = assignedRoles.find((role) => isActiveUserRole(role));
+  const defaultRole = firstActiveRole ?? 'CUSTOMER';
   if (!requestedActiveRole) {
     return defaultRole;
   }
@@ -186,7 +187,14 @@ export function resolveActiveRole(
   if (!assignedRoles.includes(normalized as UserRole)) {
     throw new AppError(403, 'FORBIDDEN', 'Requested active role is not assigned to this account');
   }
-  return normalized as UserRole;
+  if (!isActiveUserRole(normalized)) {
+    throw new AppError(
+      403,
+      'FORBIDDEN',
+      `Role ${normalized} has been retired and cannot be activated`,
+    );
+  }
+  return normalized;
 }
 
 export function assertMfaSatisfiedForRole(role: UserRole, mfaVerified: boolean): void {

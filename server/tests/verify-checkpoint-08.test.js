@@ -466,9 +466,16 @@ async function main() {
         body: { safetyScore: 95, reason: 'Approved after independent kitchen audit review' },
       },
     );
-    assert.equal(trustMutateSafety.status, 410);
-    assert.equal(trustMutateSafety.json.error.code, 'NOT_FOUND');
-    assert.ok(trustMutateSafety.json.error.message.includes('retired'));
+    // Retired TRUST_ADMIN falls back to CUSTOMER active role and is blocked at RBAC boundary (CP-05.04)
+    assert.equal(trustMutateSafety.status, 403);
+
+    const trustExplicitActivate = await apiJson(baseUrl, '/rbac/me', {
+      headers: {
+        Authorization: `Bearer ${trustAdmin.accessToken}`,
+        'X-Bhojora-Active-Role': 'TRUST_ADMIN',
+      },
+    });
+    assert.equal(trustExplicitActivate.status, 403);
 
     const trustPayment = await apiJson(baseUrl, '/rbac/payments/pay_evt_01/override', {
       method: 'POST',
