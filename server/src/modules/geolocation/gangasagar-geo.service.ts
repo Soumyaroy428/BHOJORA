@@ -728,3 +728,148 @@ export function canRestaurantServeRegion(
     association.servingRegionIds.some((id) => id === targetRegionId)
   );
 }
+
+export interface RiderLocationInput {
+  riderId: string;
+  lat?: number;
+  lng?: number;
+  locality?: string;
+  preferredRegionIds?: ReadonlyArray<GangasagarRegionConfig['regionId']>;
+}
+
+export interface RiderRegionAssociation {
+  riderId: string;
+  homeRegionId: GangasagarRegionConfig['regionId'];
+  displayName: string;
+  activeRegionIds: Array<GangasagarRegionConfig['regionId']>;
+  distanceFromCenterKm: number;
+  isOverlap: boolean;
+  assignmentSource: 'COORDINATES' | 'LOCALITY';
+  resolutionReason: OverlapResolutionResult<GangasagarRegionConfig>['resolutionReason'];
+}
+
+function mergeActiveRegionIds(
+  baseIds: ReadonlyArray<GangasagarRegionConfig['regionId']>,
+  preferredIds: ReadonlyArray<GangasagarRegionConfig['regionId']> | undefined,
+  config: GangasagarGeoConfig,
+): Array<GangasagarRegionConfig['regionId']> {
+  const validActive = new Set(
+    config.activePhase1Regions.filter((r) => r.isActive).map((r) => r.regionId),
+  );
+  const result: Array<GangasagarRegionConfig['regionId']> = [];
+  for (const id of [...baseIds, ...(preferredIds ?? [])]) {
+    if (validActive.has(id) && !result.includes(id)) {
+      result.push(id);
+    }
+  }
+  return result;
+}
+
+export function associateRiderWithRegion(
+  input: RiderLocationInput,
+  config: GangasagarGeoConfig = loadDefaultGangasagarGeoConfig(),
+): RiderRegionAssociation | null {
+  const riderId = input.riderId.trim();
+  if (!riderId) {
+    throw new RangeError('riderId is required');
+  }
+
+  const hasLat = input.lat !== undefined;
+  const hasLng = input.lng !== undefined;
+  if (hasLat !== hasLng) {
+    throw new RangeError('Both lat and lng must be provided together');
+  }
+
+  if (hasLat && hasLng) {
+    const resolved = resolveRegionOverlap(
+      input.lat as number,
+      input.lng as number,
+      config.activePhase1Regions,
+    );
+    if (!resolved.matched || !resolved.primaryRegion || resolved.distanceKm === null) {
+      return null;
+    }
+    const baseIds = resolved.candidates.map((c) => c.region.regionId);
+    return {
+      riderId,
+      homeRegionId: resolved.primaryRegion.regionId,
+      displayName: resolved.primaryRegion.displayName,
+      activeRegionIds: mergeActiveRegionIds(baseIds, input.preferredRegionIds, config),
+      distanceFromCenterKm: resolved.distanceKm,
+      isOverlap: resolved.isOverlap,
+      assignmentSource: 'COORDINATES',
+      resolutionReason: resolved.resolutionReason,
+    };
+  }
+
+  const locality = input.locality?.trim();
+  if (!locality) {
+    throw new RangeError('Provide either lat/lng coordinates or a locality');
+  }
+
+  const mapped = mapLocalityToRegion(locality, config);
+  if (mapped.status !== 'ACTIVE_MATCH' || !mapped.region) {
+    return null;
+  }
+
+  return {
+    riderId,
+    homeRegionId: mapped.region.regionId,
+    displayName: mapped.region.displayName,
+    activeRegionIds: mergeActiveRegionIds(
+      [mapped.region.regionId],
+      input.preferredRegionIds,
+      config,
+    ),
+    distanceFromCenterKm: 0,
+    isOverlap: false,
+    assignmentSource: 'LOCALITY',
+    resolutionReason: 'SINGLE_MATCH',
+  };
+}
+
+export function isRiderEligibleForRegion(
+  association: Pick<RiderRegionAssociation, 'homeRegionId' | 'activeRegionIds'>,
+  targetRegionId: string,
+): boolean {
+  return (
+    association.homeRegionId === targetRegionId ||
+    association.activeRegionIds.some((id) => id === targetRegionId)
+  );
+}
+
+export interface RiderDispatchCandidate extends RiderRegionAssociation {
+  currentLat: number;
+  currentLng: number;
+}
+
+export function selectNearestEligibleRider<T extends RiderDispatchCandidate>(
+  pickupLat: number,
+  pickupLng: number,
+  targetRegionId: string,
+  riders: ReadonlyArray<T>,
+): { rider: T; distanceKm: number } | null {
+  assertValidLatLng(pickupLat, pickupLng, 'Pickup');
+  let best: { rider: T; distanceKm: number } | null = null;
+
+  for (const rider of riders) {
+    if (!isRiderEligibleForRegion(rider, targetRegionId)) {
+      continue;
+    }
+    const distanceKm = haversineDistanceKm(
+      pickupLat,
+      pickupLng,
+      rider.currentLat,
+      rider.currentLng,
+    );
+    if (
+      !best ||
+      distanceKm < best.distanceKm ||
+      (distanceKm === best.distanceKm && rider.riderId.localeCompare(best.rider.riderId) < 0)
+    ) {
+      best = { rider, distanceKm };
+    }
+  }
+
+  return best;
+}
