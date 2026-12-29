@@ -117,7 +117,9 @@
 | `CP-05.10` | Remove dead `assertInspectionApprovalAllowed` & run full CI | `APPROVED` | 2026-12-29 | Full CI (Prettier, ESLint, typecheck, 5 builds, 526-file secret scan, 47/47 tests, 0 audit vulns) passed | Self-reviewed | Approved | Committed | `server/src/modules/rbac/rbac.policy.ts`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Committed (`d305d29`) |
 | `CP-05.11` | Verify CSRF, cookie & guest-vs-protected boundaries | `APPROVED` | 2026-12-29 | Prettier, ESLint & CP-05.09–05.11 suite passed | Self-reviewed | Approved | Committed | `server/tests/verify-phase05-auth-rbac.test.js`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Committed & pushed (`d1f6feb`) |
 | `CP-05.12` | Sync Phase 05 auth & RBAC audit ledger | `APPROVED` | 2026-12-29 | Prettier passed | Self-reviewed | Approved | Committed | `docs/01-CORE-PLANNING-DESIGN/AUTH_RBAC_AUDIT_PHASE05.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Committed (`f83ecb9`) |
-| `CP-05.13` | Verify login, OTP, lockout, refresh & recovery | `READY_FOR_APPROVAL` | 2026-12-29 | auth-complete, recovery-email (6/6) & security-audit passed | Self-reviewed | Pending | Modified | `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Zero runtime code changed; awaiting owner approval |
+| `CP-05.13` | Verify login, OTP, lockout, refresh & recovery | `APPROVED` | 2026-12-29 | auth-complete, recovery-email (6/6) & security-audit passed | Self-reviewed | Approved | Committed | `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Committed (`f4c247d`) |
+| `CP-05.14` | Verify cross-module RBAC & tenant isolation | `APPROVED` | 2026-12-29 | All 8 suites (CP-08/25/26/31/32/34/36 + Phase 05) passed | Self-reviewed | Approved | Committed | `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Closed at Phase 05 Gate |
+| `CP-05.15` | Phase 05 Gate sign-off & closeout | `APPROVED` | 2026-12-29 | 47/47 suites, 0 audit vulns, 0 active legacy allow-lists | Self-reviewed | Approved | Committed | `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Phase 05 Gate closed; ready for `CP-06.01` |
 
 ## Future Phases Summary (`02–17`)
 
@@ -126,8 +128,8 @@
 | `Phase 02` (`CP-02.01–02.15`) | Business Model Transformation | `APPROVED` | Completed & approved (`d1d905c`–`CP-02.15`) |
 | `Phase 03` (`CP-03.01–03.15`) | Design System & Frontend Foundation | `APPROVED` | Completed & approved (`c6baff5`–`CP-03.15`) |
 | `Phase 04` (`CP-04.01–04.20`) | Gangasagar Geolocation Engine | `APPROVED` | Completed & approved (`d2aeb4e`–`CP-04.20`, 46/46 tests passing) |
-| `Phase 05` (`CP-05.01–05.15`) | Authentication & Authorization | `IN_PROGRESS` | `CP-05.01` inspection started |
-| `Phase 06–08` | Customer, Restaurant & Delivery Apps | `NOT_STARTED` | Sequential phase approvals |
+| `Phase 05` (`CP-05.01–05.15`) | Authentication & Authorization | `APPROVED` | Completed & approved (`c38fb6f`–`CP-05.15`, 47/47 tests passing) |
+| `Phase 06–08` | Customer, Restaurant & Delivery Apps | `IN_PROGRESS` | `CP-06.01` Customer Mobile App foundation started |
 | `Phase 09–11` | Order Engine, Dispatch & COD Finance | `NOT_STARTED` | Sequential phase approvals |
 | `Phase 12–14` | Admin Dashboard, Notifications & SEO/PWA | `NOT_STARTED` | Sequential phase approvals |
 | `Phase 15–17` | QA, End-to-End Validation & Production Launch | `NOT_STARTED` | Sequential phase approvals |
