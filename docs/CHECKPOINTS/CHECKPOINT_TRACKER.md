@@ -103,7 +103,8 @@
 | `CP-04.16` | Implement restaurant-region association | `APPROVED` | 2026-12-29 | Prettier, ESLint, server build & CP-04.01/04.03–04.16 tests passed | Self-reviewed | Approved | Committed | `server/src/modules/geolocation/gangasagar-geo.service.ts`, `server/tests/verify-gangasagar-geo-engine.test.js`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Committed (`64378e3`) |
 | `CP-04.17` | Implement rider-region association | `APPROVED` | 2026-12-29 | Prettier, ESLint, server build & CP-04.01/04.03–04.17 tests passed | Self-reviewed | Approved | Committed | `server/src/modules/geolocation/gangasagar-geo.service.ts`, `server/tests/verify-gangasagar-geo-operations.test.js`, `server/package.json`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Committed (`e970cde`) |
 | `CP-04.18` | Implement out-of-service-area handling | `APPROVED` | 2026-12-29 | Prettier, ESLint, server build & CP-04.01/04.03–04.18 tests passed | Self-reviewed | Approved | Committed | `server/src/modules/geolocation/{gangasagar-geo.service.ts,geolocation.routes.ts}`, `server/tests/verify-gangasagar-geo-operations.test.js`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Committed (`a5c8498`) |
-| `CP-04.19` | Build region configuration APIs | `READY_FOR_APPROVAL` | 2026-12-29 | Prettier, ESLint, server build & CP-04.01/04.03–04.19 tests passed | Self-reviewed | Pending | Modified | `server/src/modules/geolocation/{geolocation.routes.ts,gangasagar-geo.service.ts}`, `server/tests/verify-gangasagar-geo-operations.test.js`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Also deduped `buildOutOfServiceGuidance` from `a5c8498` |
+| `CP-04.19` | Build region configuration APIs | `APPROVED` | 2026-12-29 | Prettier, ESLint, server build & CP-04.01/04.03–04.19 tests passed | Self-reviewed | Approved | Committed | `server/src/modules/geolocation/{geolocation.routes.ts,gangasagar-geo.service.ts}`, `server/tests/verify-gangasagar-geo-operations.test.js`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Committed (`8aa7108`) |
+| `CP-04.20` | Test geographic edge cases | `APPROVED` | 2026-12-29 | Full CI (Prettier, ESLint, typecheck, 5 builds, 524-file secret scan, 46/46 tests, 0 audit vulns) passed | Self-reviewed | Approved | Committed | `server/tests/verify-gangasagar-geo-edge-cases.test.js`, `server/package.json`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Phase 04 Gate closed & pushed |
 
 ## Future Phases Summary (`02–17`)
 
@@ -111,8 +112,8 @@
 | :--- | :--- | :--- | :--- |
 | `Phase 02` (`CP-02.01–02.15`) | Business Model Transformation | `APPROVED` | Completed & approved (`d1d905c`–`CP-02.15`) |
 | `Phase 03` (`CP-03.01–03.15`) | Design System & Frontend Foundation | `APPROVED` | Completed & approved (`c6baff5`–`CP-03.15`) |
-| `Phase 04` (`CP-04.01–04.20`) | Gangasagar Geolocation Engine | `IN_PROGRESS` | Derived 8-point config authorized by owner (`CP-04.01` running) |
-| `Phase 05` (`CP-05.01–05.15`) | Authentication & Authorization | `NOT_STARTED` | Requires Phase 04 approval |
+| `Phase 04` (`CP-04.01–04.20`) | Gangasagar Geolocation Engine | `APPROVED` | Completed & approved (`d2aeb4e`–`CP-04.20`, 46/46 tests passing) |
+| `Phase 05` (`CP-05.01–05.15`) | Authentication & Authorization | `IN_PROGRESS` | `CP-05.01` inspection started |
 | `Phase 06–08` | Customer, Restaurant & Delivery Apps | `NOT_STARTED` | Sequential phase approvals |
 | `Phase 09–11` | Order Engine, Dispatch & COD Finance | `NOT_STARTED` | Sequential phase approvals |
 | `Phase 12–14` | Admin Dashboard, Notifications & SEO/PWA | `NOT_STARTED` | Sequential phase approvals |
