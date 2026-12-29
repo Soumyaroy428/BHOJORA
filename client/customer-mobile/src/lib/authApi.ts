@@ -6,6 +6,7 @@
 import type { BhojoraApiClient } from '@/lib/apiClient';
 import type {
   AuthSessionResponse,
+  AuthSessionSummary,
   CustomerUserSummary,
   OtpChannel,
   OtpSendResponse,
@@ -40,6 +41,11 @@ export interface VerifyOtpInput {
   languagePreference?: 'en-IN' | 'bn-IN';
   acceptTerms?: boolean;
   deviceName?: string;
+}
+
+export interface UpdateProfileInput {
+  name?: string;
+  languagePreference?: 'en-IN' | 'bn-IN';
 }
 
 export function createAuthApi(apiClient: BhojoraApiClient) {
@@ -78,6 +84,31 @@ export function createAuthApi(apiClient: BhojoraApiClient) {
 
     getMyProfile(): Promise<CustomerUserSummary> {
       return apiClient.request<CustomerUserSummary>('/users/me');
+    },
+
+    updateProfile(input: UpdateProfileInput): Promise<CustomerUserSummary> {
+      return apiClient.request<CustomerUserSummary>('/users/me', {
+        method: 'PATCH',
+        body: input,
+      });
+    },
+
+    listSessions(): Promise<{ sessions: AuthSessionSummary[] }> {
+      return apiClient.request<{ sessions: AuthSessionSummary[] }>('/auth/sessions');
+    },
+
+    revokeSession(sessionId: string): Promise<{ revoked: boolean; sessionId: string }> {
+      return apiClient.request<{ revoked: boolean; sessionId: string }>(
+        `/auth/sessions/${encodeURIComponent(sessionId)}`,
+        { method: 'DELETE' },
+      );
+    },
+
+    logoutAll(): Promise<{ loggedOutAll: boolean; revokedCount: number }> {
+      return apiClient.request<{ loggedOutAll: boolean; revokedCount: number }>(
+        '/auth/logout-all',
+        { method: 'POST' },
+      );
     },
   };
 }

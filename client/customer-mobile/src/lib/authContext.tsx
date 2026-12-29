@@ -22,7 +22,9 @@ interface AuthContextValue {
   pendingOtpChallenge: PendingOtpChallenge | null;
   setPendingOtpChallenge: (challenge: PendingOtpChallenge | null) => void;
   applySession: (tokens: AuthTokens, user: CustomerUserSummary) => Promise<void>;
+  setUserProfile: (nextUser: CustomerUserSummary) => void;
   signOut: () => Promise<void>;
+  signOutAll: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -103,11 +105,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(nextUser);
   }, []);
 
+  const setUserProfile = useCallback((nextUser: CustomerUserSummary) => {
+    setUser(nextUser);
+  }, []);
+
   const signOut = useCallback(async () => {
     try {
       await apiClient.request('/auth/logout', { method: 'POST' });
     } catch {
       // Clear local encrypted session even if offline during logout.
+    } finally {
+      await clearStoredTokens();
+      setPendingOtpChallengeState(null);
+      setUser(null);
+    }
+  }, [apiClient]);
+
+  const signOutAll = useCallback(async () => {
+    try {
+      await apiClient.request('/auth/logout-all', { method: 'POST' });
+    } catch {
+      // Clear local encrypted session even if offline during logout-all.
     } finally {
       await clearStoredTokens();
       setPendingOtpChallengeState(null);
@@ -124,7 +142,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       pendingOtpChallenge,
       setPendingOtpChallenge,
       applySession,
+      setUserProfile,
       signOut,
+      signOutAll,
     }),
     [
       apiClient,
@@ -132,7 +152,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isBootstrapping,
       pendingOtpChallenge,
       setPendingOtpChallenge,
+      setUserProfile,
       signOut,
+      signOutAll,
       user,
     ],
   );
