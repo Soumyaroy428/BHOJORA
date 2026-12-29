@@ -33,3 +33,10 @@ export {
   type FoodItemCardProps,
   type RestaurantCardProps,
 } from './MarketplaceCards';
+export {
+  DashboardShell,
+  StatCard,
+  type DashboardShellProps,
+  type DashboardTabItem,
+  type StatCardProps,
+} from './DashboardLayout';
