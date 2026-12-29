@@ -116,7 +116,8 @@
 | `CP-05.09` | Verify 4-module RBAC & retired role lockout | `APPROVED` | 2026-12-29 | Prettier, ESLint & CP-05.09 suite passed; 0 active legacy allow-lists | Self-reviewed | Approved | Committed | `server/tests/verify-phase05-auth-rbac.test.js`, `server/package.json`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Committed (`c563ea9`) |
 | `CP-05.10` | Remove dead `assertInspectionApprovalAllowed` & run full CI | `APPROVED` | 2026-12-29 | Full CI (Prettier, ESLint, typecheck, 5 builds, 526-file secret scan, 47/47 tests, 0 audit vulns) passed | Self-reviewed | Approved | Committed | `server/src/modules/rbac/rbac.policy.ts`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Committed (`d305d29`) |
 | `CP-05.11` | Verify CSRF, cookie & guest-vs-protected boundaries | `APPROVED` | 2026-12-29 | Prettier, ESLint & CP-05.09–05.11 suite passed | Self-reviewed | Approved | Committed | `server/tests/verify-phase05-auth-rbac.test.js`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Committed & pushed (`d1f6feb`) |
-| `CP-05.12` | Sync Phase 05 auth & RBAC audit ledger | `READY_FOR_APPROVAL` | 2026-12-29 | Prettier passed | Self-reviewed | Pending | Modified | `docs/01-CORE-PLANNING-DESIGN/AUTH_RBAC_AUDIT_PHASE05.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Awaiting owner approval |
+| `CP-05.12` | Sync Phase 05 auth & RBAC audit ledger | `APPROVED` | 2026-12-29 | Prettier passed | Self-reviewed | Approved | Committed | `docs/01-CORE-PLANNING-DESIGN/AUTH_RBAC_AUDIT_PHASE05.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Committed (`f83ecb9`) |
+| `CP-05.13` | Verify login, OTP, lockout, refresh & recovery | `READY_FOR_APPROVAL` | 2026-12-29 | auth-complete, recovery-email (6/6) & security-audit passed | Self-reviewed | Pending | Modified | `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Zero runtime code changed; awaiting owner approval |
 
 ## Future Phases Summary (`02–17`)
 
