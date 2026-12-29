@@ -1,10 +1,13 @@
 /**
- * Phase 05 — CP-05.09 Auth & RBAC Transformation Verification Suite
+ * Phase 05 — CP-05.09–05.11 Auth & RBAC Transformation Verification Suite
  * Confirms active 9-role Gangasagar model, retired role lockout, MFA scope,
- * and least-privilege isolation across Customer, Restaurant, Delivery & Admin roles.
+ * least-privilege isolation, CSRF protection, and guest-vs-protected API boundaries.
  */
 
 const assert = require('node:assert/strict');
+const express = require('express');
+const { createErrorHandler } = require('../dist/middleware/error-handler.js');
+const { AUTH_COOKIE_NAMES, verifyCookieCsrf } = require('../dist/middleware/auth.js');
 const {
   ACTIVE_USER_ROLES,
   LEGACY_RETIRED_ROLES,
@@ -22,9 +25,15 @@ const {
   isPrivilegedMfaRole,
   resolveActiveRole,
 } = require('../dist/modules/rbac/rbac.policy.js');
+const { createGeolocationRouter } = require('../dist/modules/geolocation/geolocation.routes.js');
+const { createIdentityRouter } = require('../dist/modules/identity/identity.routes.js');
+const { IdentityService } = require('../dist/modules/identity/identity.service.js');
+const { InMemoryIdentityStore } = require('../dist/modules/identity/identity.models.js');
+const { InMemoryTestOtpAdapter } = require('../dist/modules/identity/otp.adapter.js');
+const { validateEnv } = require('../dist/config/env.js');
 
 async function main() {
-  console.log('--- Starting Phase 05 Auth & RBAC Transformation Suite (CP-05.09) ---');
+  console.log('--- Starting Phase 05 Auth & RBAC Transformation Suite (CP-05.09–05.11) ---');
 
   const sharedAuth = await import('../../client/shared/dist/contracts/auth.js');
   const sharedRbac = await import('../../client/shared/dist/contracts/rbac.js');
@@ -114,7 +123,92 @@ async function main() {
     }),
   );
 
-  console.log('✓ All Phase 05 Auth & RBAC transformation checks passed (CP-05.09).');
+  // 7. Cookie CSRF double-submit & Origin enforcement (CP-05.11)
+  const allowedOrigins = ['https://customer.bhojora.in'];
+  const csrfToken = 'csrf_test_token_123456';
+  assert.doesNotThrow(() => verifyCookieCsrf({ method: 'GET', headers: {} }, {}, allowedOrigins));
+  assert.throws(() =>
+    verifyCookieCsrf(
+      { method: 'POST', headers: { origin: 'https://evil.example' } },
+      { [AUTH_COOKIE_NAMES.csrfToken]: csrfToken },
+      allowedOrigins,
+    ),
+  );
+  assert.throws(() =>
+    verifyCookieCsrf(
+      { method: 'POST', headers: { origin: 'https://customer.bhojora.in' } },
+      { [AUTH_COOKIE_NAMES.csrfToken]: csrfToken },
+      allowedOrigins,
+    ),
+  );
+  assert.throws(() =>
+    verifyCookieCsrf(
+      {
+        method: 'POST',
+        headers: { origin: 'https://customer.bhojora.in', 'x-csrf-token': 'wrong_token_00000000' },
+      },
+      { [AUTH_COOKIE_NAMES.csrfToken]: csrfToken },
+      allowedOrigins,
+    ),
+  );
+  assert.doesNotThrow(() =>
+    verifyCookieCsrf(
+      {
+        method: 'POST',
+        headers: { origin: 'https://customer.bhojora.in', 'x-csrf-token': csrfToken },
+      },
+      { [AUTH_COOKIE_NAMES.csrfToken]: csrfToken },
+      allowedOrigins,
+    ),
+  );
+
+  // 8. Guest browsing allowed on geolocation, protected endpoints require auth (CP-05.11)
+  const testConfig = validateEnv({
+    NODE_ENV: 'test',
+    PORT: '4000',
+    SERVICE_NAME: 'bhojora-phase05-test',
+    LOG_LEVEL: 'error',
+    CORS_ALLOWED_ORIGINS: 'https://customer.bhojora.in',
+    MONGODB_URI: 'mongodb://127.0.0.1:27017/bhojora_test',
+    REDIS_URL: 'redis://127.0.0.1:6379',
+    JWT_ACCESS_SECRET: 'phase05_access_secret_min_32_characters_long!',
+    JWT_REFRESH_SECRET: 'phase05_refresh_secret_min_32_characters_long!',
+    OTP_HMAC_SECRET: 'phase05_otp_hmac_secret_min_32_characters_long!',
+    DATA_HASH_SECRET: 'phase05_data_hash_secret_min_32_characters_long!',
+    PAYMENT_WEBHOOK_SECRET: 'phase05_webhook_secret_min_32_characters_long!',
+  });
+  const identityService = new IdentityService({
+    config: testConfig,
+    store: new InMemoryIdentityStore(),
+    otpAdapter: new InMemoryTestOtpAdapter(),
+    logger: { error() {}, warn() {}, info() {}, debug() {} },
+  });
+  const app = express();
+  app.use(express.json());
+  app.use('/api/v1', createGeolocationRouter());
+  app.use('/api/v1', createIdentityRouter(identityService, testConfig));
+  app.use(createErrorHandler({ error() {}, warn() {}, info() {}, debug() {} }));
+
+  const server = await new Promise((resolve) => {
+    const instance = app.listen(0, '127.0.0.1', () => resolve(instance));
+  });
+  const baseUrl = `http://127.0.0.1:${server.address().port}/api/v1`;
+
+  try {
+    const guestSvc = await fetch(`${baseUrl}/geolocation/serviceability?lat=21.73&lng=88.10575`);
+    assert.equal(guestSvc.status, 200);
+    const guestRegions = await fetch(`${baseUrl}/geolocation/regions`);
+    assert.equal(guestRegions.status, 200);
+
+    const meUnauth = await fetch(`${baseUrl}/users/me`);
+    assert.equal(meUnauth.status, 401);
+    const logoutUnauth = await fetch(`${baseUrl}/auth/logout`, { method: 'POST' });
+    assert.equal(logoutUnauth.status, 401);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+
+  console.log('✓ All Phase 05 Auth, RBAC, CSRF & guest-boundary checks passed (CP-05.09–05.11).');
 }
 
 main().catch((err) => {
