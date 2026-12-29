@@ -52,6 +52,12 @@ export default tseslint.config(
     },
   },
   {
+    files: ['client/customer-mobile/src/**/*.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-require-imports': 'off',
+    },
+  },
+  {
     files: ['**/*.js', '**/*.cjs'],
     languageOptions: {
       sourceType: 'commonjs',

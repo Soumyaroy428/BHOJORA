@@ -119,7 +119,8 @@
 | `CP-05.12` | Sync Phase 05 auth & RBAC audit ledger | `APPROVED` | 2026-12-29 | Prettier passed | Self-reviewed | Approved | Committed | `docs/01-CORE-PLANNING-DESIGN/AUTH_RBAC_AUDIT_PHASE05.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Committed (`f83ecb9`) |
 | `CP-05.13` | Verify login, OTP, lockout, refresh & recovery | `APPROVED` | 2026-12-29 | auth-complete, recovery-email (6/6) & security-audit passed | Self-reviewed | Approved | Committed | `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Committed (`f4c247d`) |
 | `CP-05.14` | Verify cross-module RBAC & tenant isolation | `APPROVED` | 2026-12-29 | All 8 suites (CP-08/25/26/31/32/34/36 + Phase 05) passed | Self-reviewed | Approved | Committed | `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Closed at Phase 05 Gate |
-| `CP-05.15` | Phase 05 Gate sign-off & closeout | `APPROVED` | 2026-12-29 | 47/47 suites, 0 audit vulns, 0 active legacy allow-lists | Self-reviewed | Approved | Committed | `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Phase 05 Gate closed; ready for `CP-06.01` |
+| `CP-05.15` | Phase 05 Gate sign-off & closeout | `APPROVED` | 2026-12-29 | 47/47 suites, 0 audit vulns, 0 active legacy allow-lists | Self-reviewed | Approved | Committed | `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Committed (`bf2b659`); Phase 05 closed |
+| `CP-06.01` | Customer Mobile App foundation (Expo + Router) | `APPROVED` | 2026-12-29 | Expo config, strict `tsc`, Android Hermes bundle (1164 modules), Prettier, ESLint & secret scan passed | Self-reviewed | Approved | Committed | `client/customer-mobile/*`, `eslint.config.mjs`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Independent npm project; pushed pending |
 
 ## Future Phases Summary (`02–17`)
 

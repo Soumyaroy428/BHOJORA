@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "Bhojora",
+    "slug": "bhojora-customer",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/logo.png",
+    "scheme": "bhojora",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F7F1E6"
+    },
+    "android": {
+      "package": "com.bhojora.customer",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/logo.png",
+        "backgroundColor": "#F7F1E6"
+      },
+      "predictiveBackGestureEnabled": true
+    },
+    "ios": {
+      "bundleIdentifier": "com.bhojora.customer",
+      "supportsTablet": false
+    },
+    "plugins": ["expo-router", "expo-secure-store", "expo-status-bar"],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
