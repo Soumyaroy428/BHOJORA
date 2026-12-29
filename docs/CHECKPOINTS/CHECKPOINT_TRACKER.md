@@ -80,7 +80,8 @@
 | `CP-03.08` | Create notification and toast components | `APPROVED` | 2026-12-28 | Prettier, ESLint & strict `tsc --noEmit` passed | Self-reviewed | Approved | Committed | `client/shared/ui/{FeedbackBanner.tsx,primitives.css,index.ts}`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
 | `CP-03.09` | Create loading and skeleton components | `APPROVED` | 2026-12-28 | Prettier, ESLint & strict `tsc --noEmit` passed | Self-reviewed | Approved | Committed | `client/shared/ui/{LoadingStates.tsx,primitives.css,index.ts}`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
 | `CP-03.10` | Create error and empty states | `APPROVED` | 2026-12-28 | Prettier, ESLint & strict `tsc --noEmit` passed | Self-reviewed | Approved | Committed | `client/shared/ui/{StateViews.tsx,primitives.css,index.ts}`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
-| `CP-03.11` | Create reusable restaurant cards | `IN_PROGRESS` | 2026-12-29 | Pending | Pending | Approved | Modified | — | Building `RestaurantCard` |
+| `CP-03.11` | Create reusable restaurant cards | `APPROVED` | 2026-12-29 | Prettier, ESLint & strict `tsc --noEmit` passed | Self-reviewed | Approved | Committed | `client/shared/ui/{MarketplaceCards.tsx,primitives.css,index.ts}`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
+| `CP-03.12` | Create reusable food item cards | `IN_PROGRESS` | 2026-12-29 | Pending | Pending | Approved | Modified | — | Adding `FoodItemCard` & dietary badges |
 
 ## Future Phases Summary (`02–17`)
 
