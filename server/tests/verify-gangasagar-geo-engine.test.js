@@ -25,6 +25,11 @@ const {
   resolveRegionOverlap,
   sortRegionsByDistance,
 } = require('../dist/modules/geolocation/gangasagar-geo.service.js');
+const {
+  LocalGangasagarGeocodingProvider,
+  geocodeAddress,
+  reverseGeocode,
+} = require('../dist/modules/geolocation/geocoding.service.js');
 
 console.log('--- Starting Gangasagar GeoJSON Boundary Suite (CP-04.07) ---');
 
@@ -402,6 +407,69 @@ for (const unknown of ['Salt Lake Sector V', '', '   ', 'ab']) {
   assert.equal(unmapped.inactiveRegionId, null);
 }
 
-console.log(
-  '✓ GeoJSON boundary, Haversine, radius, polygon, overlap & locality mapping verified (CP-04.07–04.13).',
-);
+async function verifyGeocodingInterface() {
+  // 10. Address geocoding interface & offline Gangasagar adapter (CP-04.14)
+  const localProvider = new LocalGangasagarGeocodingProvider(config);
+
+  const exactRes = await geocodeAddress('Mandirtala', localProvider);
+  assert.ok(exactRes);
+  assert.equal(exactRes.regionId, 'region_2_krishnanagar');
+  assert.equal(exactRes.lat, krishnanagar.centerLat);
+  assert.equal(exactRes.lng, krishnanagar.centerLng);
+  assert.equal(exactRes.confidence, 'HIGH');
+  assert.equal(exactRes.provider, 'LOCAL_GANGASAGAR_CONFIG');
+
+  const landmarkRes = await geocodeAddress('Near Kapil Muni Temple Area', localProvider);
+  assert.ok(landmarkRes);
+  assert.equal(landmarkRes.regionId, 'region_4_kalibazar');
+  assert.equal(landmarkRes.confidence, 'MEDIUM');
+
+  const coordRes = await geocodeAddress('21.73, 88.10575', localProvider);
+  assert.ok(coordRes);
+  assert.equal(coordRes.regionId, 'region_5_rudranagar_bazar');
+  assert.equal(coordRes.confidence, 'HIGH');
+
+  assert.equal(await geocodeAddress('Kachuberia', localProvider), null);
+  assert.equal(await geocodeAddress('Salt Lake Sector V', localProvider), null);
+  assert.equal(await geocodeAddress('   ', localProvider), null);
+  await assert.rejects(() => geocodeAddress('99, 88.1', localProvider), RangeError);
+
+  const revMatched = await reverseGeocode(
+    rudranagar.centerLat,
+    rudranagar.centerLng,
+    localProvider,
+  );
+  assert.ok(revMatched);
+  assert.equal(revMatched.regionId, 'region_5_rudranagar_bazar');
+  assert.equal(await reverseGeocode(kolkataLat, kolkataLng, localProvider), null);
+  await assert.rejects(() => reverseGeocode(21.7, 190, localProvider), RangeError);
+
+  // Trust-boundary check: external provider returning invalid coordinates is rejected
+  const buggyProvider = {
+    name: 'BUGGY_STUB',
+    async geocodeAddress() {
+      return {
+        lat: 120,
+        lng: 88.1,
+        formattedAddress: 'Invalid',
+        locality: null,
+        regionId: null,
+        confidence: 'LOW',
+        provider: 'BUGGY_STUB',
+      };
+    },
+    async reverseGeocode() {
+      return null;
+    },
+  };
+  await assert.rejects(() => geocodeAddress('anywhere', buggyProvider), RangeError);
+
+  console.log(
+    '✓ GeoJSON boundary, Haversine, radius, polygon, overlap, locality & geocoding verified (CP-04.07–04.14).',
+  );
+}
+
+verifyGeocodingInterface().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
