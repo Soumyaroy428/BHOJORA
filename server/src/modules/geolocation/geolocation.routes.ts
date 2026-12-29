@@ -6,6 +6,7 @@ import {
   type GangasagarGeoConfig,
 } from './gangasagar-config.validator';
 import {
+  buildOutOfServiceGuidance,
   getSupportedLocalities,
   mapLocalityToRegion,
   resolveRegionOverlap,
@@ -110,6 +111,7 @@ export function createGeolocationRouter(options: GeolocationRouterOptions = {}):
         const resolved = resolveRegionOverlap(lat, lng, config.activePhase1Regions, { matchMode });
 
         if (!resolved.matched || !resolved.primaryRegion) {
+          const outOfServiceGuidance = buildOutOfServiceGuidance({ lat, lng }, config);
           sendSuccess(res, 200, {
             serviceable: false,
             status: 'OUT_OF_SERVICE_AREA',
@@ -122,8 +124,8 @@ export function createGeolocationRouter(options: GeolocationRouterOptions = {}):
             resolutionReason: resolved.resolutionReason,
             inactiveRegionId: null,
             candidateRegionIds: [],
-            message:
-              'Delivery is currently unavailable at this location. Bhojora Phase 1 serves Krishnanagar, Rudranagar Bazar, and Kalibazar in Gangasagar.',
+            message: outOfServiceGuidance.messageEn,
+            outOfServiceGuidance,
           });
           return;
         }
@@ -180,6 +182,10 @@ export function createGeolocationRouter(options: GeolocationRouterOptions = {}):
       }
 
       if (mapped.status === 'INACTIVE_REGION') {
+        const outOfServiceGuidance = buildOutOfServiceGuidance(
+          { inactiveRegionId: mapped.inactiveRegionId, locality: localityQuery },
+          config,
+        );
         sendSuccess(res, 200, {
           serviceable: false,
           status: 'COMING_SOON_REGION',
@@ -192,7 +198,8 @@ export function createGeolocationRouter(options: GeolocationRouterOptions = {}):
           resolutionReason: 'NO_MATCH',
           inactiveRegionId: mapped.inactiveRegionId,
           candidateRegionIds: [],
-          message: `${localityQuery} is planned for a future expansion phase and is not active for delivery yet.`,
+          message: outOfServiceGuidance.messageEn,
+          outOfServiceGuidance,
         });
         return;
       }
@@ -231,6 +238,7 @@ export function createGeolocationRouter(options: GeolocationRouterOptions = {}):
         }
       }
 
+      const outOfServiceGuidance = buildOutOfServiceGuidance({ locality: localityQuery }, config);
       sendSuccess(res, 200, {
         serviceable: false,
         status: 'OUT_OF_SERVICE_AREA',
@@ -243,8 +251,8 @@ export function createGeolocationRouter(options: GeolocationRouterOptions = {}):
         resolutionReason: 'NO_MATCH',
         inactiveRegionId: null,
         candidateRegionIds: [],
-        message:
-          'We could not match this locality to an active Gangasagar Phase 1 delivery region. Try dropping a map pin in Krishnanagar, Rudranagar Bazar, or Kalibazar.',
+        message: outOfServiceGuidance.messageEn,
+        outOfServiceGuidance,
       });
     }),
   );

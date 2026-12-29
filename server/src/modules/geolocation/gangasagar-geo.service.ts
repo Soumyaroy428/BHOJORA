@@ -873,3 +873,163 @@ export function selectNearestEligibleRider<T extends RiderDispatchCandidate>(
 
   return best;
 }
+
+export interface OutOfServiceGuidance {
+  code: 'OUT_OF_SERVICE_AREA' | 'COMING_SOON_REGION';
+  allowOrdering: false;
+  inactiveRegionId: string | null;
+  nearestActiveRegion: {
+    regionId: GangasagarRegionConfig['regionId'];
+    displayName: string;
+    distanceKm: number;
+    radiusKm: number;
+    outsideByKm: number;
+  } | null;
+  activeRegionNames: string[];
+  messageEn: string;
+  messageBn: string;
+  suggestedActions: Array<'CHANGE_LOCATION' | 'PICK_LOCALITY' | 'CHECK_LATER'>;
+}
+
+export function buildOutOfServiceGuidance(
+  params: {
+    lat?: number;
+    lng?: number;
+    inactiveRegionId?: string | null;
+    locality?: string;
+  },
+  config: GangasagarGeoConfig = loadDefaultGangasagarGeoConfig(),
+): OutOfServiceGuidance {
+  const activeRegions = config.activePhase1Regions.filter((r) => r.isActive);
+  const activeRegionNames = activeRegions.map((r) => r.displayName);
+  const hasLat = params.lat !== undefined;
+  const hasLng = params.lng !== undefined;
+  if (hasLat !== hasLng) {
+    throw new RangeError('Both lat and lng must be provided together');
+  }
+
+  let nearestActiveRegion: OutOfServiceGuidance['nearestActiveRegion'] = null;
+  if (hasLat && hasLng) {
+    const sorted = sortRegionsByDistance(params.lat as number, params.lng as number, activeRegions);
+    const closest = sorted[0];
+    if (closest) {
+      nearestActiveRegion = {
+        regionId: closest.region.regionId,
+        displayName: closest.region.displayName,
+        distanceKm: Number(closest.distanceKm.toFixed(3)),
+        radiusKm: closest.region.radiusKm,
+        outsideByKm: Number(Math.max(0, closest.distanceKm - closest.region.radiusKm).toFixed(3)),
+      };
+    }
+  }
+
+  const inactiveRegionId = params.inactiveRegionId ?? null;
+  if (inactiveRegionId) {
+    const label = params.locality?.trim() || inactiveRegionId;
+    return {
+      code: 'COMING_SOON_REGION',
+      allowOrdering: false,
+      inactiveRegionId,
+      nearestActiveRegion,
+      activeRegionNames,
+      messageEn: `${label} is planned for a future expansion phase and is not active for delivery yet.`,
+      messageBn: `${label} এলাকাটি ভবিষ্যতের সম্প্রসারণ পর্বে চালু হবে; এখনই ডেলিভারি উপলব্ধ নেই।`,
+      suggestedActions: ['PICK_LOCALITY', 'CHANGE_LOCATION', 'CHECK_LATER'],
+    };
+  }
+
+  const nearSuffix = nearestActiveRegion
+    ? ` Nearest active zone: ${nearestActiveRegion.displayName} (${nearestActiveRegion.outsideByKm} km beyond service radius).`
+    : '';
+  return {
+    code: 'OUT_OF_SERVICE_AREA',
+    allowOrdering: false,
+    inactiveRegionId: null,
+    nearestActiveRegion,
+    activeRegionNames,
+    messageEn: `Delivery is currently unavailable at this location. Bhojora Phase 1 serves Krishnanagar, Rudranagar Bazar, and Kalibazar in Gangasagar.${nearSuffix}`,
+    messageBn:
+      'এই ঠিকানায় এখন ডেলিভারি উপলব্ধ নেই। ভোজোরা ফেজ ১ বর্তমানে গঙ্গাসাগরের কৃষ্ণনগর, রুদ্রনগর বাজার ও কালী বাজারে পরিষেবা দেয়।',
+    suggestedActions: ['CHANGE_LOCATION', 'PICK_LOCALITY'],
+  };
+}
+
+export interface OutOfServiceGuidance {
+  code: 'OUT_OF_SERVICE_AREA' | 'COMING_SOON_REGION';
+  allowOrdering: false;
+  inactiveRegionId: string | null;
+  nearestActiveRegion: {
+    regionId: GangasagarRegionConfig['regionId'];
+    displayName: string;
+    distanceKm: number;
+    radiusKm: number;
+    outsideByKm: number;
+  } | null;
+  activeRegionNames: string[];
+  messageEn: string;
+  messageBn: string;
+  suggestedActions: Array<'CHANGE_LOCATION' | 'PICK_LOCALITY' | 'CHECK_LATER'>;
+}
+
+export function buildOutOfServiceGuidance(
+  params: {
+    lat?: number;
+    lng?: number;
+    inactiveRegionId?: string | null;
+    locality?: string;
+  },
+  config: GangasagarGeoConfig = loadDefaultGangasagarGeoConfig(),
+): OutOfServiceGuidance {
+  const activeRegions = config.activePhase1Regions.filter((r) => r.isActive);
+  const activeRegionNames = activeRegions.map((r) => r.displayName);
+  const hasLat = params.lat !== undefined;
+  const hasLng = params.lng !== undefined;
+  if (hasLat !== hasLng) {
+    throw new RangeError('Both lat and lng must be provided together');
+  }
+
+  let nearestActiveRegion: OutOfServiceGuidance['nearestActiveRegion'] = null;
+  if (hasLat && hasLng) {
+    const sorted = sortRegionsByDistance(params.lat as number, params.lng as number, activeRegions);
+    const closest = sorted[0];
+    if (closest) {
+      nearestActiveRegion = {
+        regionId: closest.region.regionId,
+        displayName: closest.region.displayName,
+        distanceKm: Number(closest.distanceKm.toFixed(3)),
+        radiusKm: closest.region.radiusKm,
+        outsideByKm: Number(Math.max(0, closest.distanceKm - closest.region.radiusKm).toFixed(3)),
+      };
+    }
+  }
+
+  const inactiveRegionId = params.inactiveRegionId ?? null;
+  if (inactiveRegionId) {
+    const label = params.locality?.trim() || inactiveRegionId;
+    return {
+      code: 'COMING_SOON_REGION',
+      allowOrdering: false,
+      inactiveRegionId,
+      nearestActiveRegion,
+      activeRegionNames,
+      messageEn: `${label} is planned for a future expansion phase and is not active for delivery yet.`,
+      messageBn: `${label} এলাকাটি ভবিষ্যতের সম্প্রসারণ পর্বে চালু হবে; এখনই ডেলিভারি উপলব্ধ নেই।`,
+      suggestedActions: ['PICK_LOCALITY', 'CHANGE_LOCATION', 'CHECK_LATER'],
+    };
+  }
+
+  const nearSuffix = nearestActiveRegion
+    ? ` Nearest active zone: ${nearestActiveRegion.displayName} (${nearestActiveRegion.outsideByKm} km beyond service radius).`
+    : '';
+  return {
+    code: 'OUT_OF_SERVICE_AREA',
+    allowOrdering: false,
+    inactiveRegionId: null,
+    nearestActiveRegion,
+    activeRegionNames,
+    messageEn: `Delivery is currently unavailable at this location. Bhojora Phase 1 serves Krishnanagar, Rudranagar Bazar, and Kalibazar in Gangasagar.${nearSuffix}`,
+    messageBn:
+      'এই ঠিকানায় এখন ডেলিভারি উপলব্ধ নেই। ভোজোরা ফেজ ১ বর্তমানে গঙ্গাসাগরের কৃষ্ণনগর, রুদ্রনগর বাজার ও কালী বাজারে পরিষেবা দেয়।',
+    suggestedActions: ['CHANGE_LOCATION', 'PICK_LOCALITY'],
+  };
+}

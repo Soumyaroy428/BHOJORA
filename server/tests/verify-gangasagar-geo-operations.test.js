@@ -9,6 +9,7 @@ const {
 } = require('../dist/modules/geolocation/gangasagar-config.validator.js');
 const {
   associateRiderWithRegion,
+  buildOutOfServiceGuidance,
   isRiderEligibleForRegion,
   selectNearestEligibleRider,
 } = require('../dist/modules/geolocation/gangasagar-geo.service.js');
@@ -129,4 +130,30 @@ assert.throws(
   RangeError,
 );
 
-console.log('✓ Rider-region association & dispatch eligibility verified (CP-04.17).');
+// 6. Out-of-service-area handling: bilingual guidance + nearest active distance (CP-04.18)
+const kolkataGuidance = buildOutOfServiceGuidance({ lat: 22.5806, lng: 88.4317 }, config);
+assert.equal(kolkataGuidance.code, 'OUT_OF_SERVICE_AREA');
+assert.equal(kolkataGuidance.allowOrdering, false);
+assert.equal(kolkataGuidance.inactiveRegionId, null);
+assert.ok(kolkataGuidance.nearestActiveRegion);
+assert.ok(kolkataGuidance.nearestActiveRegion.outsideByKm > 80);
+assert.equal(kolkataGuidance.activeRegionNames.length, 3);
+assert.ok(kolkataGuidance.messageEn.includes('Nearest active zone:'));
+assert.ok(kolkataGuidance.messageBn.length > 0);
+assert.ok(kolkataGuidance.suggestedActions.includes('CHANGE_LOCATION'));
+
+const comingSoonGuidance = buildOutOfServiceGuidance(
+  { inactiveRegionId: 'kachuberia', locality: 'Kachuberia' },
+  config,
+);
+assert.equal(comingSoonGuidance.code, 'COMING_SOON_REGION');
+assert.equal(comingSoonGuidance.allowOrdering, false);
+assert.equal(comingSoonGuidance.inactiveRegionId, 'kachuberia');
+assert.equal(comingSoonGuidance.nearestActiveRegion, null);
+assert.ok(comingSoonGuidance.messageEn.includes('Kachuberia'));
+assert.ok(comingSoonGuidance.messageBn.includes('Kachuberia'));
+assert.ok(comingSoonGuidance.suggestedActions.includes('CHECK_LATER'));
+
+assert.throws(() => buildOutOfServiceGuidance({ lat: 21.7 }, config), RangeError);
+
+console.log('✓ Rider-region association & out-of-service-area handling verified (CP-04.17–04.18).');
