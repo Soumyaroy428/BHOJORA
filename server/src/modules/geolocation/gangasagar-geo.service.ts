@@ -41,6 +41,62 @@ export interface RegionFeatureCollection {
   }>;
 }
 
+export function assertValidLatLng(lat: number, lng: number, label = 'Coordinate'): void {
+  if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
+    throw new RangeError(`${label} latitude must be a finite number in [-90, 90]`);
+  }
+  if (!Number.isFinite(lng) || lng < -180 || lng > 180) {
+    throw new RangeError(`${label} longitude must be a finite number in [-180, 180]`);
+  }
+}
+
+export function haversineDistanceKm(
+  lat1: number,
+  lng1: number,
+  lat2: number,
+  lng2: number,
+): number {
+  assertValidLatLng(lat1, lng1, 'Origin');
+  assertValidLatLng(lat2, lng2, 'Destination');
+  if (lat1 === lat2 && lng1 === lng2) {
+    return 0;
+  }
+  return computeHaversineKm(lat1, lng1, lat2, lng2);
+}
+
+export interface RegionDistanceEntry<
+  T extends Pick<
+    GangasagarRegionConfig,
+    'regionId' | 'centerLat' | 'centerLng' | 'overlapPriority'
+  >,
+> {
+  region: T;
+  distanceKm: number;
+}
+
+export function sortRegionsByDistance<
+  T extends Pick<
+    GangasagarRegionConfig,
+    'regionId' | 'centerLat' | 'centerLng' | 'overlapPriority'
+  >,
+>(lat: number, lng: number, regions: ReadonlyArray<T>): Array<RegionDistanceEntry<T>> {
+  assertValidLatLng(lat, lng, 'Query');
+  return regions
+    .map((region) => ({
+      region,
+      distanceKm: haversineDistanceKm(lat, lng, region.centerLat, region.centerLng),
+    }))
+    .sort((a, b) => {
+      if (a.distanceKm !== b.distanceKm) {
+        return a.distanceKm - b.distanceKm;
+      }
+      if (a.region.overlapPriority !== b.region.overlapPriority) {
+        return a.region.overlapPriority - b.region.overlapPriority;
+      }
+      return a.region.regionId.localeCompare(b.region.regionId);
+    });
+}
+
 export function computeDestinationPoint(
   lat: number,
   lng: number,
@@ -150,7 +206,7 @@ export function isPointInRegionRadius(
   lng: number,
   region: Pick<GangasagarRegionConfig, 'centerLat' | 'centerLng' | 'radiusKm'>,
 ): boolean {
-  return computeHaversineKm(region.centerLat, region.centerLng, lat, lng) <= region.radiusKm;
+  return haversineDistanceKm(region.centerLat, region.centerLng, lat, lng) <= region.radiusKm;
 }
 
 export function getRegionGeoJsonFeatureCollection(

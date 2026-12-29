@@ -7,11 +7,14 @@ const {
   loadDefaultGangasagarGeoConfig,
 } = require('../dist/modules/geolocation/gangasagar-config.validator.js');
 const {
+  assertValidLatLng,
   buildCirclePolygon,
   getRegionGeoJsonFeatureCollection,
+  haversineDistanceKm,
   isPointInPolygon,
   isPointInRegionRadius,
   isValidBoundingBox,
+  sortRegionsByDistance,
 } = require('../dist/modules/geolocation/gangasagar-geo.service.js');
 
 console.log('--- Starting Gangasagar GeoJSON Boundary Suite (CP-04.07) ---');
@@ -51,6 +54,82 @@ for (const region of config.activePhase1Regions) {
 assert.equal(isValidBoundingBox({ minLng: 88.2, minLat: 21.6, maxLng: 88.1, maxLat: 21.8 }), false);
 assert.throws(() => buildCirclePolygon(21.73, 88.10575, 5, 2));
 
+// 5. Haversine distance validation, symmetry, antipodal stability & sorting (CP-04.09)
+const krishnanagar = config.activePhase1Regions.find((r) => r.regionId === 'region_2_krishnanagar');
+const rudranagar = config.activePhase1Regions.find(
+  (r) => r.regionId === 'region_5_rudranagar_bazar',
+);
+const kalibazar = config.activePhase1Regions.find((r) => r.regionId === 'region_4_kalibazar');
+assert.ok(krishnanagar && rudranagar && kalibazar);
+
+assert.equal(
+  haversineDistanceKm(
+    rudranagar.centerLat,
+    rudranagar.centerLng,
+    rudranagar.centerLat,
+    rudranagar.centerLng,
+  ),
+  0,
+);
+const dKR = haversineDistanceKm(
+  krishnanagar.centerLat,
+  krishnanagar.centerLng,
+  rudranagar.centerLat,
+  rudranagar.centerLng,
+);
+const dRK = haversineDistanceKm(
+  rudranagar.centerLat,
+  rudranagar.centerLng,
+  krishnanagar.centerLat,
+  krishnanagar.centerLng,
+);
+assert.equal(dKR, dRK);
+assert.ok(dKR > 1 && dKR < 15, `Expected Krishnanagar-Rudranagar ~5-10km, got ${dKR}`);
+
+const dGangasagarKolkata = haversineDistanceKm(
+  rudranagar.centerLat,
+  rudranagar.centerLng,
+  kolkataLat,
+  kolkataLng,
+);
+assert.ok(
+  dGangasagarKolkata > 95 && dGangasagarKolkata < 120,
+  `Expected Gangasagar-Kolkata ~100-110km, got ${dGangasagarKolkata}`,
+);
+
+const antipodalKm = haversineDistanceKm(0, 0, 0, 180);
+assert.ok(Number.isFinite(antipodalKm) && Math.abs(antipodalKm - Math.PI * 6371.0088) < 0.01);
+
+assert.throws(() => assertValidLatLng(91, 88), RangeError);
+assert.throws(() => assertValidLatLng(-91, 88), RangeError);
+assert.throws(() => assertValidLatLng(21.7, 181), RangeError);
+assert.throws(() => assertValidLatLng(21.7, -181), RangeError);
+assert.throws(() => assertValidLatLng(Number.NaN, 88), RangeError);
+assert.throws(() => haversineDistanceKm(21.7, 88.1, Number.POSITIVE_INFINITY, 88.1), RangeError);
+
+for (const region of config.activePhase1Regions) {
+  const sorted = sortRegionsByDistance(
+    region.centerLat,
+    region.centerLng,
+    config.activePhase1Regions,
+  );
+  assert.equal(sorted[0].region.regionId, region.regionId);
+  assert.equal(sorted[0].distanceKm, 0);
+  assert.ok(sorted[0].distanceKm <= sorted[1].distanceKm);
+  assert.ok(sorted[1].distanceKm <= sorted[2].distanceKm);
+}
+
+// Tie-break ordering uses overlapPriority when distances are identical
+const tiedSorted = sortRegionsByDistance(21.7, 88.1, [
+  { regionId: 'region_5_rudranagar_bazar', centerLat: 21.7, centerLng: 88.1, overlapPriority: 3 },
+  { regionId: 'region_4_kalibazar', centerLat: 21.7, centerLng: 88.1, overlapPriority: 2 },
+  { regionId: 'region_2_krishnanagar', centerLat: 21.7, centerLng: 88.1, overlapPriority: 1 },
+]);
+assert.deepEqual(
+  tiedSorted.map((entry) => entry.region.regionId),
+  ['region_2_krishnanagar', 'region_4_kalibazar', 'region_5_rudranagar_bazar'],
+);
+
 console.log(
-  '✓ GeoJSON boundary generation, containment, and FeatureCollection verified (CP-04.07).',
+  '✓ GeoJSON boundary generation, Haversine distance, sorting & containment verified (CP-04.07–04.09).',
 );
