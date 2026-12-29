@@ -90,7 +90,8 @@
 | `CP-04.03` | Import Region 2 (Krishnanagar) | `APPROVED` | 2026-12-29 | Prettier, ESLint, server typecheck/build & import test passed | Self-reviewed | Approved | Committed | `server/src/modules/geolocation/gangasagar-region-seed.ts`, `server/tests/verify-gangasagar-region-import.test.js`, `server/package.json`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
 | `CP-04.04` | Import Region 5 (Rudranagar Bazar) | `APPROVED` | 2026-12-29 | Prettier, ESLint & import test passed | Self-reviewed | Approved | Committed | `server/tests/verify-gangasagar-region-import.test.js`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | None |
 | `CP-04.05` | Import Region 4 (Kalibazar) | `APPROVED` | 2026-12-29 | Prettier, ESLint & import test passed | Self-reviewed | Approved | Committed | `server/tests/verify-gangasagar-region-import.test.js`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | `alternateCenterRef: null` (awaiting owner coord if desired) |
-| `CP-04.06` | Preserve alternate Kalibazar reference | `IN_PROGRESS` | 2026-12-29 | Pending | Pending | Approved | Modified | — | Testing `alternateCenterRef` preservation |
+| `CP-04.06` | Preserve alternate Kalibazar reference | `APPROVED` | 2026-12-29 | Prettier, ESLint & import test passed | Self-reviewed | Approved | Committed | `server/tests/verify-gangasagar-region-import.test.js`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Repo config keeps `alternateCenterRef: null` until real coords supplied |
+| `CP-04.07` | Implement GeoJSON boundaries | `IN_PROGRESS` | 2026-12-29 | Pending | Pending | Approved | Modified | — | Building GeoJSON boundary helpers & tests |
 
 ## Future Phases Summary (`02–17`)
 

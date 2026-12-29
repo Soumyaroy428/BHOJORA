@@ -9,6 +9,7 @@ const {
 } = require('../dist/modules/geolocation/gangasagar-region-seed.js');
 const {
   loadDefaultGangasagarGeoConfig,
+  validateGangasagarGeoConfig,
 } = require('../dist/modules/geolocation/gangasagar-config.validator.js');
 
 function createInMemoryRegionModel() {
@@ -133,6 +134,32 @@ async function main() {
   assert.equal(r4Second.modified, false);
   assert.equal(model.store.size, 3);
 
+  // CP-04.06: Preserve owner-supplied alternate Kalibazar reference without replacing primary center
+  const configWithAlt = structuredClone(config);
+  const altRef = {
+    centerLat: 21.6715,
+    centerLng: 88.0792,
+    note: 'SYNTHETIC TEST FIXTURE ONLY — verifies alternateCenterRef preservation without replacing primary center',
+  };
+  configWithAlt.activePhase1Regions.find(
+    (r) => r.regionId === 'region_4_kalibazar',
+  ).alternateCenterRef = altRef;
+  const validatedAlt = validateGangasagarGeoConfig(configWithAlt);
+  await importGangasagarRegionById({
+    model,
+    regionId: 'region_4_kalibazar',
+    config: validatedAlt,
+  });
+  const r4AltSaved = model.store.get('region_4_kalibazar');
+  assert.equal(r4AltSaved.centerLat, 21.670843, 'Primary centerLat must never be replaced');
+  assert.equal(r4AltSaved.centerLng, 88.078756, 'Primary centerLng must never be replaced');
+  assert.deepEqual(r4AltSaved.alternateCenterRef, altRef);
+  // Default repo config still keeps alternateCenterRef null until owner supplies real coords
+  assert.equal(
+    config.activePhase1Regions.find((r) => r.regionId === 'region_4_kalibazar').alternateCenterRef,
+    null,
+  );
+
   // Unknown regionId must throw clearly
   await assert.rejects(
     () => importGangasagarRegionById({ model, regionId: 'kachuberia', config }),
@@ -148,7 +175,9 @@ async function main() {
   assert.equal(built.crs, 'EPSG:4326');
   assert.equal(built.boundary.coordinates[0].length, 9);
 
-  console.log('✓ Regions 2, 5, and 4 import and idempotency verified (CP-04.03–CP-04.05).');
+  console.log(
+    '✓ Regions 2, 5, 4 import, idempotency, and alternate Kalibazar ref preservation verified (CP-04.03–CP-04.06).',
+  );
 }
 
 main().catch((err) => {
