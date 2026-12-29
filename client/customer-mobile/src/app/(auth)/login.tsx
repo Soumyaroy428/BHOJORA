@@ -243,14 +243,23 @@ export default function LoginScreen() {
                 onChangeText={setIdentifier}
               />
               {mode === 'LOGIN_PASSWORD' ? (
-                <AppTextInput
-                  label="Password"
-                  placeholder="Enter your password"
-                  isPassword
-                  autoCapitalize="none"
-                  value={password}
-                  onChangeText={setPassword}
-                />
+                <>
+                  <AppTextInput
+                    label="Password"
+                    placeholder="Enter your password"
+                    isPassword
+                    autoCapitalize="none"
+                    value={password}
+                    onChangeText={setPassword}
+                  />
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => router.push('/(auth)/forgot-password')}
+                    style={styles.forgotLink}
+                  >
+                    <Text style={styles.forgotText}>Forgot password?</Text>
+                  </Pressable>
+                </>
               ) : null}
             </>
           )}
@@ -352,5 +361,15 @@ const styles = StyleSheet.create({
   checkboxLabel: {
     flex: 1,
     color: colors.ink800,
+  },
+  forgotLink: {
+    alignSelf: 'flex-end',
+    minHeight: touchTarget.min,
+    justifyContent: 'center',
+  },
+  forgotText: {
+    ...typography.caption,
+    color: colors.primary,
+    fontWeight: '700',
   },
 });

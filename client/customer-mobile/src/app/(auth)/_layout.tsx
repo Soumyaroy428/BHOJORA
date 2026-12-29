@@ -16,6 +16,7 @@ export default function AuthLayout() {
       <Stack.Screen name="welcome" options={{ headerShown: false }} />
       <Stack.Screen name="login" options={{ title: 'Login / Register' }} />
       <Stack.Screen name="otp-verify" options={{ title: 'Verify OTP' }} />
+      <Stack.Screen name="forgot-password" options={{ title: 'Reset Password' }} />
     </Stack>
   );
 }

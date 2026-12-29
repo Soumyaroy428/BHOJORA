@@ -48,6 +48,18 @@ export interface UpdateProfileInput {
   languagePreference?: 'en-IN' | 'bn-IN';
 }
 
+export interface ForgotPasswordResponse {
+  accepted: true;
+  message: string;
+  expiresInSeconds: number;
+}
+
+export interface ResetPasswordInput {
+  identifier: string;
+  token: string;
+  newPassword: string;
+}
+
 export function createAuthApi(apiClient: BhojoraApiClient) {
   return {
     loginWithPassword(input: LoginWithPasswordInput): Promise<AuthSessionResponse> {
@@ -109,6 +121,22 @@ export function createAuthApi(apiClient: BhojoraApiClient) {
         '/auth/logout-all',
         { method: 'POST' },
       );
+    },
+
+    forgotPassword(identifier: string): Promise<ForgotPasswordResponse> {
+      return apiClient.request<ForgotPasswordResponse>('/auth/forgot-password', {
+        method: 'POST',
+        body: { identifier },
+        skipAuth: true,
+      });
+    },
+
+    resetPassword(input: ResetPasswordInput): Promise<{ reset: boolean }> {
+      return apiClient.request<{ reset: boolean }>('/auth/reset-password', {
+        method: 'POST',
+        body: input,
+        skipAuth: true,
+      });
     },
   };
 }
