@@ -376,7 +376,10 @@ export function createApp(options: CreateAppOptions): Express {
     rbacStore,
     config,
   });
-  const geolocationRouter = createGeolocationRouter();
+  const geolocationRouter = createGeolocationRouter({
+    restaurantStore,
+    catalogStore,
+  });
   const discoveryRouter = createDiscoveryRouter({
     discoveryService,
     rateLimit: options.discoveryRateLimit,

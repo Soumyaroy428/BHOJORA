@@ -1,23 +1,31 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
+import type { DietaryType } from '@bhojora/shared';
 import { sendSuccess } from '../../contracts/api';
 import { AppError } from '../../middleware/error-handler';
+import { DIETARY_TYPES, type CatalogStore } from '../catalog/catalog.types';
+import type { RestaurantStore } from '../restaurant/restaurant.types';
 import {
   loadDefaultGangasagarGeoConfig,
   type GangasagarGeoConfig,
 } from './gangasagar-config.validator';
 import {
-  buildOutOfServiceGuidance,
   getRegionGeoJsonFeatureCollection,
   getSupportedLocalities,
-  mapLocalityToRegion,
-  resolveRegionOverlap,
   type RegionMatchMode,
 } from './gangasagar-geo.service';
 import { LocalGangasagarGeocodingProvider, type GeocodingProvider } from './geocoding.service';
+import {
+  getAvailableMenuItems,
+  getServiceableRestaurants,
+  validateCustomerLocation,
+  validateRestaurantCoverage,
+} from './serviceability.service';
 
 export interface GeolocationRouterOptions {
   geoConfig?: GangasagarGeoConfig;
   geocodingProvider?: GeocodingProvider;
+  restaurantStore?: RestaurantStore;
+  catalogStore?: CatalogStore;
 }
 
 function wrapAsync(
@@ -154,181 +162,195 @@ export function createGeolocationRouter(options: GeolocationRouterOptions = {}):
     });
   });
 
-  router.get(
-    '/geolocation/serviceability',
+  const handleServiceability = wrapAsync(async (req: Request, res: Response) => {
+    const latRaw = getQueryString(req.query.lat);
+    const lngRaw = getQueryString(req.query.lng);
+    const locality = getQueryString(req.query.locality);
+    const matchMode = parseMatchMode(req.query.matchMode);
+
+    if ((latRaw !== undefined) !== (lngRaw !== undefined)) {
+      throw new AppError(
+        400,
+        'VALIDATION_ERROR',
+        'Both lat and lng query parameters must be provided together',
+      );
+    }
+
+    const result = await validateCustomerLocation(
+      {
+        ...(latRaw !== undefined && lngRaw !== undefined
+          ? { lat: parseFiniteCoord(latRaw, 'lat'), lng: parseFiniteCoord(lngRaw, 'lng') }
+          : {}),
+        ...(locality !== undefined ? { locality } : {}),
+        matchMode,
+      },
+      { config, geocodingProvider },
+    );
+
+    sendSuccess(res, 200, result);
+  });
+
+  router.get('/geolocation/serviceability', handleServiceability);
+  router.get('/regions/serviceability', handleServiceability);
+
+  router.post(
+    '/locations/validate',
     wrapAsync(async (req: Request, res: Response) => {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const hasLat = body.lat !== undefined;
+      const hasLng = body.lng !== undefined;
+      if (hasLat !== hasLng) {
+        throw new AppError(400, 'VALIDATION_ERROR', 'Both lat and lng must be provided together');
+      }
+
+      const lat =
+        hasLat && typeof body.lat === 'number'
+          ? parseFiniteCoord(String(body.lat), 'lat')
+          : undefined;
+      const lng =
+        hasLng && typeof body.lng === 'number'
+          ? parseFiniteCoord(String(body.lng), 'lng')
+          : undefined;
+      if ((hasLat && lat === undefined) || (hasLng && lng === undefined)) {
+        throw new AppError(400, 'VALIDATION_ERROR', 'lat and lng must be valid finite numbers');
+      }
+
+      const locality = typeof body.locality === 'string' ? body.locality.trim() : undefined;
+      const matchMode = parseMatchMode(body.matchMode);
+
+      // Client-submitted regionId / serviceable fields are deliberately ignored.
+      const result = await validateCustomerLocation(
+        {
+          ...(lat !== undefined && lng !== undefined ? { lat, lng } : {}),
+          ...(locality ? { locality } : {}),
+          matchMode,
+        },
+        { config, geocodingProvider },
+      );
+
+      sendSuccess(res, 200, result);
+    }),
+  );
+
+  router.get(
+    '/restaurants/available',
+    wrapAsync(async (req: Request, res: Response) => {
+      if (!options.restaurantStore) {
+        throw new AppError(503, 'SERVICE_UNAVAILABLE', 'Restaurant store is not configured');
+      }
       const latRaw = getQueryString(req.query.lat);
       const lngRaw = getQueryString(req.query.lng);
-      const locality = getQueryString(req.query.locality);
+      if (!latRaw || !lngRaw) {
+        throw new AppError(400, 'VALIDATION_ERROR', 'Both lat and lng query parameters are required');
+      }
+      const lat = parseFiniteCoord(latRaw, 'lat');
+      const lng = parseFiniteCoord(lngRaw, 'lng');
       const matchMode = parseMatchMode(req.query.matchMode);
+      const limitRaw = getQueryString(req.query.limit);
+      const offsetRaw = getQueryString(req.query.offset);
+      const cuisine = getQueryString(req.query.cuisine);
+      const search = getQueryString(req.query.q);
+      const enforceHours = parseOptionalBoolean(req.query.enforceHours, 'enforceHours');
 
-      if ((latRaw !== undefined) !== (lngRaw !== undefined)) {
-        throw new AppError(
-          400,
-          'VALIDATION_ERROR',
-          'Both lat and lng query parameters must be provided together',
-        );
-      }
-
-      if (latRaw === undefined && lngRaw === undefined && locality === undefined) {
-        throw new AppError(
-          400,
-          'VALIDATION_ERROR',
-          'Provide either lat and lng coordinates or a locality query parameter',
-        );
-      }
-
-      if (latRaw !== undefined && lngRaw !== undefined) {
-        const lat = parseFiniteCoord(latRaw, 'lat');
-        const lng = parseFiniteCoord(lngRaw, 'lng');
-        const resolved = resolveRegionOverlap(lat, lng, config.activePhase1Regions, { matchMode });
-
-        if (!resolved.matched || !resolved.primaryRegion) {
-          const outOfServiceGuidance = buildOutOfServiceGuidance({ lat, lng }, config);
-          sendSuccess(res, 200, {
-            serviceable: false,
-            status: 'OUT_OF_SERVICE_AREA',
-            cityCode: 'GANGASAGAR',
-            matchSource: 'COORDINATES',
-            matchMode,
-            region: null,
-            distanceKm: null,
-            isOverlap: false,
-            resolutionReason: resolved.resolutionReason,
-            inactiveRegionId: null,
-            candidateRegionIds: [],
-            message: outOfServiceGuidance.messageEn,
-            outOfServiceGuidance,
-          });
-          return;
-        }
-
-        const primary = resolved.primaryRegion;
-        sendSuccess(res, 200, {
-          serviceable: true,
-          status: 'SERVICEABLE',
-          cityCode: 'GANGASAGAR',
-          matchSource: 'COORDINATES',
+      const result = await getServiceableRestaurants(
+        {
+          lat,
+          lng,
           matchMode,
-          region: {
-            regionId: primary.regionId,
-            displayName: primary.displayName,
-            radiusKm: primary.radiusKm,
-            isCentralHub: primary.isCentralHub,
-            localities: [...primary.localities],
-          },
-          distanceKm: resolved.distanceKm,
-          isOverlap: resolved.isOverlap,
-          resolutionReason: resolved.resolutionReason,
-          inactiveRegionId: null,
-          candidateRegionIds: resolved.candidates.map((c) => c.regionId),
-          message: `Delivery available via ${primary.displayName}.`,
-        });
-        return;
+          enforceHours,
+          ...(cuisine ? { cuisine } : {}),
+          ...(search ? { search } : {}),
+          ...(limitRaw ? { limit: Number(limitRaw) } : {}),
+          ...(offsetRaw ? { offset: Number(offsetRaw) } : {}),
+        },
+        { restaurantStore: options.restaurantStore, config },
+      );
+      sendSuccess(res, 200, result);
+    }),
+  );
+
+  router.get(
+    '/restaurants/:restaurantId/availability',
+    wrapAsync(async (req: Request, res: Response) => {
+      if (!options.restaurantStore) {
+        throw new AppError(503, 'SERVICE_UNAVAILABLE', 'Restaurant store is not configured');
+      }
+      const latRaw = getQueryString(req.query.lat);
+      const lngRaw = getQueryString(req.query.lng);
+      if (!latRaw || !lngRaw) {
+        throw new AppError(400, 'VALIDATION_ERROR', 'Both lat and lng query parameters are required');
+      }
+      const lat = parseFiniteCoord(latRaw, 'lat');
+      const lng = parseFiniteCoord(lngRaw, 'lng');
+      const matchMode = parseMatchMode(req.query.matchMode);
+      const restaurantIdParam = String(req.params.restaurantId ?? '').trim();
+
+      const allOutlets = await options.restaurantStore.listAllOutlets();
+      const outlet =
+        allOutlets.find(
+          (o) => o.outletId === restaurantIdParam || o.restaurantId === restaurantIdParam,
+        ) ?? null;
+      if (!outlet) {
+        throw new AppError(404, 'NOT_FOUND', `Restaurant "${restaurantIdParam}" not found`);
       }
 
-      const localityQuery = locality as string;
-      const mapped = mapLocalityToRegion(localityQuery, config);
-
-      if (mapped.status === 'ACTIVE_MATCH' && mapped.region) {
-        sendSuccess(res, 200, {
-          serviceable: true,
-          status: 'SERVICEABLE',
-          cityCode: 'GANGASAGAR',
-          matchSource: 'LOCALITY',
-          matchMode,
-          region: {
-            regionId: mapped.region.regionId,
-            displayName: mapped.region.displayName,
-            radiusKm: mapped.region.radiusKm,
-            isCentralHub: mapped.region.isCentralHub,
-            localities: [...mapped.region.localities],
-          },
-          distanceKm: null,
-          isOverlap: false,
-          resolutionReason: 'SINGLE_MATCH',
-          inactiveRegionId: null,
-          candidateRegionIds: [mapped.region.regionId],
-          message: `Delivery available via ${mapped.region.displayName}.`,
-        });
-        return;
-      }
-
-      if (mapped.status === 'INACTIVE_REGION') {
-        const outOfServiceGuidance = buildOutOfServiceGuidance(
-          { inactiveRegionId: mapped.inactiveRegionId, locality: localityQuery },
-          config,
-        );
-        sendSuccess(res, 200, {
-          serviceable: false,
-          status: 'COMING_SOON_REGION',
-          cityCode: 'GANGASAGAR',
-          matchSource: 'LOCALITY',
-          matchMode,
-          region: null,
-          distanceKm: null,
-          isOverlap: false,
-          resolutionReason: 'NO_MATCH',
-          inactiveRegionId: mapped.inactiveRegionId,
-          candidateRegionIds: [],
-          message: outOfServiceGuidance.messageEn,
-          outOfServiceGuidance,
-        });
-        return;
-      }
-
-      const geocoded = await geocodingProvider.geocodeAddress(localityQuery);
-      if (geocoded) {
-        const resolved = resolveRegionOverlap(
-          geocoded.lat,
-          geocoded.lng,
-          config.activePhase1Regions,
-          { matchMode },
-        );
-        if (resolved.matched && resolved.primaryRegion) {
-          const primary = resolved.primaryRegion;
-          sendSuccess(res, 200, {
-            serviceable: true,
-            status: 'SERVICEABLE',
-            cityCode: 'GANGASAGAR',
-            matchSource: 'LOCALITY',
-            matchMode,
-            region: {
-              regionId: primary.regionId,
-              displayName: primary.displayName,
-              radiusKm: primary.radiusKm,
-              isCentralHub: primary.isCentralHub,
-              localities: [...primary.localities],
-            },
-            distanceKm: resolved.distanceKm,
-            isOverlap: resolved.isOverlap,
-            resolutionReason: resolved.resolutionReason,
-            inactiveRegionId: null,
-            candidateRegionIds: resolved.candidates.map((c) => c.regionId),
-            message: `Delivery available via ${primary.displayName}.`,
-          });
-          return;
-        }
-      }
-
-      const outOfServiceGuidance = buildOutOfServiceGuidance({ locality: localityQuery }, config);
+      const coverage = validateRestaurantCoverage(outlet, lat, lng, { config, matchMode });
       sendSuccess(res, 200, {
-        serviceable: false,
-        status: 'OUT_OF_SERVICE_AREA',
-        cityCode: 'GANGASAGAR',
-        matchSource: 'LOCALITY',
-        matchMode,
-        region: null,
-        distanceKm: null,
-        isOverlap: false,
-        resolutionReason: 'NO_MATCH',
-        inactiveRegionId: null,
-        candidateRegionIds: [],
-        message: outOfServiceGuidance.messageEn,
-        outOfServiceGuidance,
+        outletId: outlet.outletId,
+        restaurantId: outlet.restaurantId,
+        name: outlet.name,
+        ...coverage,
       });
     }),
   );
+
+  const handleAvailableFood = wrapAsync(async (req: Request, res: Response) => {
+    if (!options.restaurantStore || !options.catalogStore) {
+      throw new AppError(503, 'SERVICE_UNAVAILABLE', 'Menu discovery stores are not configured');
+    }
+    const latRaw = getQueryString(req.query.lat);
+    const lngRaw = getQueryString(req.query.lng);
+    if (!latRaw || !lngRaw) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'Both lat and lng query parameters are required');
+    }
+    const lat = parseFiniteCoord(latRaw, 'lat');
+    const lng = parseFiniteCoord(lngRaw, 'lng');
+    const matchMode = parseMatchMode(req.query.matchMode);
+    const q = getQueryString(req.query.q);
+    const categoryId = getQueryString(req.query.categoryId);
+    const dietaryRaw = getQueryString(req.query.dietary);
+    if (dietaryRaw && !(DIETARY_TYPES as readonly string[]).includes(dietaryRaw)) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'Invalid dietary filter value');
+    }
+    const sortRaw = getQueryString(req.query.sort);
+    const sort =
+      sortRaw === 'PRICE_ASC' || sortRaw === 'PRICE_DESC' || sortRaw === 'DISTANCE_ASC'
+        ? sortRaw
+        : 'DISTANCE_ASC';
+    const limitRaw = getQueryString(req.query.limit);
+    const offsetRaw = getQueryString(req.query.offset);
+    const enforceHours = parseOptionalBoolean(req.query.enforceHours, 'enforceHours');
+
+    const result = await getAvailableMenuItems(
+      {
+        lat,
+        lng,
+        matchMode,
+        sort,
+        enforceHours,
+        ...(q ? { q } : {}),
+        ...(categoryId ? { categoryId } : {}),
+        ...(dietaryRaw ? { dietary: dietaryRaw as DietaryType } : {}),
+        ...(limitRaw ? { limit: Number(limitRaw) } : {}),
+        ...(offsetRaw ? { offset: Number(offsetRaw) } : {}),
+      },
+      { restaurantStore: options.restaurantStore, catalogStore: options.catalogStore, config },
+    );
+    sendSuccess(res, 200, result);
+  });
+
+  router.get('/menu/available', handleAvailableFood);
+  router.get('/food/search', handleAvailableFood);
 
   return router;
 }
