@@ -26,7 +26,7 @@ import { useLocationContext } from '@/lib/locationContext';
 export default function HomeScreen() {
   const router = useRouter();
   const { apiClient, user } = useAuth();
-  const { selectedLocation } = useLocationContext();
+  const { selectedLocation, locationKey, locationVersion } = useLocationContext();
   const copy = getCopy(user?.languagePreference ?? 'en-IN');
 
   const discoveryApi = useMemo(() => createDiscoveryApi(apiClient), [apiClient]);
@@ -86,7 +86,7 @@ export default function HomeScreen() {
         setLoading(false);
       }
     }
-  }, [copy.outOfServiceMessage, discoveryApi, selectedLocation]);
+  }, [copy.outOfServiceMessage, discoveryApi, locationKey, locationVersion, selectedLocation]);
 
   useEffect(() => {
     void loadFeed();
@@ -186,7 +186,9 @@ export default function HomeScreen() {
                   <Pressable
                     key={cuisine}
                     accessibilityRole="button"
-                    onPress={() => router.push('/restaurants')}
+                    onPress={() =>
+                      router.push(`/restaurants?cuisine=${encodeURIComponent(cuisine)}`)
+                    }
                     style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
                   >
                     <Text style={styles.chipText}>{cuisine}</Text>

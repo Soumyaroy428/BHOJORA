@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AppButton } from '@/components/AppButton';
 import { AppTextInput } from '@/components/AppTextInput';
 import { RestaurantCard } from '@/components/RestaurantCard';
@@ -21,16 +21,23 @@ const PAGE_SIZE = 15;
  */
 export default function RestaurantsScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ cuisine?: string }>();
+  const initialCuisine = typeof params.cuisine === 'string' ? params.cuisine.trim() : '';
   const { apiClient, user } = useAuth();
-  const { selectedLocation } = useLocationContext();
+  const { selectedLocation, locationKey, locationVersion } = useLocationContext();
   const copy = getCopy(user?.languagePreference ?? 'en-IN');
 
   const discoveryApi = useMemo(() => createDiscoveryApi(apiClient), [apiClient]);
 
   const [searchInput, setSearchInput] = useState('');
   const [appliedQuery, setAppliedQuery] = useState('');
-  const [cuisineInput, setCuisineInput] = useState('');
-  const [appliedCuisine, setAppliedCuisine] = useState('');
+  const [cuisineInput, setCuisineInput] = useState(initialCuisine);
+  const [appliedCuisine, setAppliedCuisine] = useState(initialCuisine);
+
+  useEffect(() => {
+    setCuisineInput(initialCuisine);
+    setAppliedCuisine(initialCuisine);
+  }, [initialCuisine]);
 
   const [restaurants, setRestaurants] = useState<ServiceableRestaurant[]>([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -96,7 +103,15 @@ export default function RestaurantsScreen() {
         }
       }
     },
-    [appliedCuisine, appliedQuery, copy.outOfServiceMessage, discoveryApi, selectedLocation],
+    [
+      appliedCuisine,
+      appliedQuery,
+      copy.outOfServiceMessage,
+      discoveryApi,
+      locationKey,
+      locationVersion,
+      selectedLocation,
+    ],
   );
 
   useEffect(() => {
