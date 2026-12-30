@@ -25,7 +25,17 @@
       "bundleIdentifier": "com.bhojora.customer",
       "supportsTablet": false
     },
-    "plugins": ["expo-router", "expo-secure-store", "expo-status-bar"],
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-status-bar",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Bhojora uses your current location only to check Gangasagar delivery availability and show nearby restaurants."
+        }
+      ]
+    ],
     "experiments": {
       "typedRoutes": true
     }

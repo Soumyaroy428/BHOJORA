@@ -19,6 +19,28 @@ export interface LocalitiesResponse {
   inactiveRegionIds: string[];
 }
 
+export interface ActiveRegionBounds {
+  regionId: ActiveGangasagarRegionId;
+  displayName: string;
+  centerLat: number;
+  centerLng: number;
+  radiusKm: number;
+  isCentralHub: boolean;
+  isActive: boolean;
+  localities: string[];
+  boundingBox: {
+    minLat: number;
+    maxLat: number;
+    minLng: number;
+    maxLng: number;
+  };
+}
+
+export interface RegionsResponse {
+  cityCode: 'GANGASAGAR';
+  regions: ActiveRegionBounds[];
+}
+
 export interface OutOfServiceGuidance {
   allowOrdering: false;
   message: string;
@@ -57,6 +79,13 @@ export function createLocationApi(apiClient: BhojoraApiClient) {
   return {
     getLocalities(signal?: AbortSignal): Promise<LocalitiesResponse> {
       return apiClient.request<LocalitiesResponse>('/geolocation/localities', {
+        skipAuth: true,
+        signal,
+      });
+    },
+
+    getActiveRegions(signal?: AbortSignal): Promise<RegionsResponse> {
+      return apiClient.request<RegionsResponse>('/geolocation/regions', {
         skipAuth: true,
         signal,
       });

@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import * as Location from 'expo-location';
 import { useRouter } from 'expo-router';
 import { AppButton } from '@/components/AppButton';
 import { AppTextInput } from '@/components/AppTextInput';
+import { GangasagarPinPad } from '@/components/GangasagarPinPad';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { EmptyState, ErrorBanner, LoadingState } from '@/components/StateViews';
 import { getCopy } from '@/config/i18n';
@@ -12,6 +14,7 @@ import { MobileApiError } from '@/lib/apiClient';
 import { useAuth } from '@/lib/authContext';
 import {
   createLocationApi,
+  type ActiveRegionBounds,
   type SupportedLocalityGroup,
   type ValidatedLocationResponse,
 } from '@/lib/locationApi';
@@ -32,13 +35,18 @@ export default function LocationSelectScreen() {
   const addressApi = useMemo(() => createAddressApi(apiClient), [apiClient]);
 
   const [regions, setRegions] = useState<SupportedLocalityGroup[]>([]);
+  const [regionBounds, setRegionBounds] = useState<ActiveRegionBounds[]>([]);
   const [loadingLocalities, setLoadingLocalities] = useState(true);
   const [localitiesError, setLocalitiesError] = useState<string | null>(null);
 
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
   const [latInput, setLatInput] = useState(selectedLocation ? String(selectedLocation.lat) : '');
   const [lngInput, setLngInput] = useState(selectedLocation ? String(selectedLocation.lng) : '');
+  const [pinCoords, setPinCoords] = useState<{ lat: number; lng: number } | null>(
+    selectedLocation ? { lat: selectedLocation.lat, lng: selectedLocation.lng } : null,
+  );
   const [localityInput, setLocalityInput] = useState('');
+  const [detectingGps, setDetectingGps] = useState(false);
 
   const [validating, setValidating] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -51,10 +59,13 @@ export default function LocationSelectScreen() {
     const controller = new AbortController();
     setLoadingLocalities(true);
     setLocalitiesError(null);
-    locationApi
-      .getLocalities(controller.signal)
-      .then((res) => {
-        setRegions(res.regions);
+    Promise.all([
+      locationApi.getLocalities(controller.signal),
+      locationApi.getActiveRegions(controller.signal).catch(() => ({ regions: [] })),
+    ])
+      .then(([locRes, regRes]) => {
+        setRegions(locRes.regions);
+        setRegionBounds(regRes.regions);
       })
       .catch((err) => {
         if (err instanceof MobileApiError && err.code === 'REQUEST_TIMEOUT') {
@@ -157,10 +168,90 @@ export default function LocationSelectScreen() {
       setValidationError('Enter valid numeric latitude and longitude values.');
       return;
     }
+    setPinCoords({ lat, lng });
     void runValidation(
       { lat, lng },
       { address: `${lat.toFixed(5)}, ${lng.toFixed(5)}`, locality: 'Pinned coordinates' },
     );
+  };
+
+  const handleConfirmPin = () => {
+    if (!pinCoords) {
+      setValidationError('Tap the Gangasagar zone pad first to place a pin.');
+      return;
+    }
+    setLatInput(String(pinCoords.lat));
+    setLngInput(String(pinCoords.lng));
+    void runValidation(
+      { lat: pinCoords.lat, lng: pinCoords.lng },
+      {
+        address: `${pinCoords.lat.toFixed(5)}, ${pinCoords.lng.toFixed(5)}`,
+        locality: 'Pinned location',
+      },
+    );
+  };
+
+  const handleUseCurrentLocation = async () => {
+    setValidationError(null);
+    setOutOfService(null);
+    setDetectingGps(true);
+    try {
+      const servicesEnabled = await Location.hasServicesEnabledAsync();
+      if (!servicesEnabled) {
+        setValidationError(
+          'Location services are turned off. Enable GPS or select a Gangasagar locality below.',
+        );
+        return;
+      }
+
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (permission.status !== Location.PermissionStatus.GRANTED) {
+        setValidationError(
+          'Location permission denied. You can pick a locality or place a pin manually below.',
+        );
+        return;
+      }
+
+      const position = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+      const lat = Number(position.coords.latitude.toFixed(6));
+      const lng = Number(position.coords.longitude.toFixed(6));
+      setLatInput(String(lat));
+      setLngInput(String(lng));
+      setPinCoords({ lat, lng });
+
+      let locality = 'Current GPS location';
+      let address = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      let cityDistrict = 'Gangasagar, South 24 Parganas';
+      let postalCode: string | undefined;
+
+      try {
+        const [place] = await Location.reverseGeocodeAsync({ latitude: lat, longitude: lng });
+        if (place) {
+          const area = place.district ?? place.subregion ?? place.city ?? '';
+          const street = [place.name, place.street].filter(Boolean).join(', ');
+          if (area) locality = area;
+          if (street || area) address = [street, area].filter(Boolean).join(', ');
+          if (place.city || place.region) {
+            cityDistrict = [place.city, place.region].filter(Boolean).join(', ');
+          }
+          if (place.postalCode) postalCode = place.postalCode;
+        }
+      } catch {
+        // Best-effort reverse geocode — coordinates remain authoritative.
+      }
+
+      await runValidation({ lat, lng }, { address, locality, cityDistrict, postalCode });
+    } catch (err) {
+      setValidationError(
+        err instanceof Error
+          ? `Could not detect current location: ${err.message}`
+          : 'Could not detect current location. Please select a locality manually.',
+      );
+    } finally {
+      setDetectingGps(false);
+    }
   };
 
   return (
@@ -204,6 +295,41 @@ export default function LocationSelectScreen() {
         <Text style={styles.errorText} accessibilityRole="alert">
           {validationError}
         </Text>
+      ) : null}
+
+      <View style={styles.panel}>
+        <Text style={typography.heading}>Use device GPS</Text>
+        <Text style={typography.caption}>
+          Grant foreground location permission to check if your current position is inside
+          Gangasagar Phase 1 delivery coverage.
+        </Text>
+        <AppButton
+          label={copy.detectMyLocation}
+          loading={detectingGps || validating}
+          onPress={() => void handleUseCurrentLocation()}
+        />
+      </View>
+
+      {regionBounds.length > 0 ? (
+        <View style={styles.panel}>
+          <Text style={typography.heading}>Pin your delivery spot</Text>
+          <GangasagarPinPad
+            regions={regionBounds}
+            pin={pinCoords}
+            onChangePin={(next) => {
+              setPinCoords(next);
+              setLatInput(String(next.lat));
+              setLngInput(String(next.lng));
+            }}
+          />
+          <AppButton
+            label="Confirm pinned location"
+            variant="outline"
+            loading={validating}
+            disabled={!pinCoords}
+            onPress={handleConfirmPin}
+          />
+        </View>
       ) : null}
 
       <View style={styles.panel}>
