@@ -91,6 +91,46 @@ export interface OutletDetail {
   fssaiVerificationStatus: string;
 }
 
+export interface MenuCategory {
+  categoryId: string;
+  outletId: string;
+  restaurantId: string;
+  name: string;
+  description: string;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface OutletMenuItem {
+  itemId: string;
+  outletId: string;
+  restaurantId: string;
+  categoryId: string;
+  title: string;
+  description: string;
+  pricePaise: number;
+  formattedPriceInr: string;
+  dietaryType: DietaryType;
+  dietaryBadgeLabel: string;
+  allergenLabels: string[];
+  imageUrl: string | null;
+  isAvailable: boolean;
+  dailyStockRemaining: number | null;
+}
+
+export interface OutletCatalog {
+  outletId: string;
+  restaurantId: string;
+  outletName: string;
+  brandName: string;
+  currency: 'INR';
+  priceUnit: 'paise';
+  categories: MenuCategory[];
+  items: OutletMenuItem[];
+  totalItems: number;
+  availableItems: number;
+}
+
 export interface AvailableRestaurantsResponse {
   serviceability: ValidatedLocationResponse;
   restaurants: ServiceableRestaurant[];
@@ -167,6 +207,21 @@ export function createDiscoveryApi(apiClient: BhojoraApiClient) {
       const qs = buildQuery({ lat, lng });
       return apiClient.request<RestaurantCoverageResponse>(
         `/restaurants/${encodeURIComponent(outletId)}/availability?${qs}`,
+        { skipAuth: true, signal },
+      );
+    },
+
+    getOutletMenu(
+      outletId: string,
+      options: { dietary?: DietaryType; availableOnly?: boolean } = {},
+      signal?: AbortSignal,
+    ): Promise<{ catalog: OutletCatalog }> {
+      const qs = buildQuery({
+        dietary: options.dietary,
+        availableOnly: options.availableOnly ?? true,
+      });
+      return apiClient.request<{ catalog: OutletCatalog }>(
+        `/outlets/${encodeURIComponent(outletId)}/menu?${qs}`,
         { skipAuth: true, signal },
       );
     },
