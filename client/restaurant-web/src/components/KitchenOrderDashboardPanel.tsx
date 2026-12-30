@@ -43,20 +43,20 @@ interface SimulatedOrder {
 }
 
 const PRESET_SAMPLE_ORDERS: Record<string, SimulatedOrder[]> = {
-  outlet_arsalan_pc: [
+  outlet_rudranagar_demo: [
     {
-      orderId: 'ord_sample_arsalan_01',
-      orderNumber: 'BHJ-2026-A101',
+      orderId: 'ord_demo_rudranagar_01',
+      orderNumber: 'BHJ-2026-R101',
       customerName: 'Ananya S.',
       customerPhoneMasked: '+91 98301 ••••',
-      deliveryZone: 'Salt Lake Sector V',
+      deliveryZone: 'Rudranagar Bazar',
       status: 'CONFIRMED',
       items: [
         {
-          name: 'Kolkata Mutton Biryani',
+          name: 'Chicken Biryani (COD)',
           quantity: 2,
           dietaryType: 'NON_VEG',
-          selectionSummary: 'Special (2 Mutton + 1 Aloo) · + Extra Aloo',
+          selectionSummary: 'Full Portion · Raita Included',
           allergens: ['DAIRY'],
         },
         {
@@ -71,15 +71,15 @@ const PRESET_SAMPLE_ORDERS: Record<string, SimulatedOrder[]> = {
       prepTimeMinutes: 25,
       prepStartedAt: null,
       readyAt: null,
-      totalFormattedInr: '₹985.00',
+      totalFormattedInr: '₹460.00',
       deliveryOtp: '7412',
     },
     {
-      orderId: 'ord_sample_arsalan_02',
-      orderNumber: 'BHJ-2026-A102',
+      orderId: 'ord_demo_rudranagar_02',
+      orderNumber: 'BHJ-2026-R102',
       customerName: 'Debanjan M.',
       customerPhoneMasked: '+91 98310 ••••',
-      deliveryZone: 'Park Circus Seven Point',
+      deliveryZone: 'Krishnanagar',
       status: 'PREPARING',
       items: [
         {
@@ -101,22 +101,22 @@ const PRESET_SAMPLE_ORDERS: Record<string, SimulatedOrder[]> = {
       prepTimeMinutes: 20,
       prepStartedAt: Date.now() - 11 * 60 * 1000, // 11 mins elapsed
       readyAt: null,
-      totalFormattedInr: '₹415.00',
+      totalFormattedInr: '₹285.00',
       deliveryOtp: '3951',
     },
     {
-      orderId: 'ord_sample_arsalan_03',
-      orderNumber: 'BHJ-2026-A103',
+      orderId: 'ord_demo_rudranagar_03',
+      orderNumber: 'BHJ-2026-R103',
       customerName: 'Priya K.',
       customerPhoneMasked: '+91 94330 ••••',
-      deliveryZone: 'Ballygunge Circular Rd',
+      deliveryZone: 'Kalibazar',
       status: 'READY_FOR_PICKUP',
       items: [
         {
-          name: 'Mutton Galawati Kebab',
+          name: 'Coastal Veg Thali',
           quantity: 1,
-          dietaryType: 'NON_VEG',
-          selectionSummary: '4 pcs with Mint Chutney',
+          dietaryType: 'PURE_VEG',
+          selectionSummary: 'Rice, Dal, Sabzi & Chutney',
           allergens: ['DAIRY'],
         },
       ],
@@ -124,7 +124,7 @@ const PRESET_SAMPLE_ORDERS: Record<string, SimulatedOrder[]> = {
       prepTimeMinutes: 15,
       prepStartedAt: Date.now() - 18 * 60 * 1000,
       readyAt: Date.now() - 3 * 60 * 1000,
-      totalFormattedInr: '₹360.00',
+      totalFormattedInr: '₹150.00',
       deliveryOtp: '6208',
     },
   ],
@@ -183,7 +183,7 @@ export function KitchenOrderDashboardPanel({
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [orders, setOrders] = useState<SimulatedOrder[]>(() => {
     return (
-      PRESET_SAMPLE_ORDERS[selectedOutletId] ?? PRESET_SAMPLE_ORDERS['outlet_arsalan_pc'] ?? []
+      PRESET_SAMPLE_ORDERS[selectedOutletId] ?? PRESET_SAMPLE_ORDERS['outlet_rudranagar_demo'] ?? []
     );
   });
   const [selectedOrderForReject, setSelectedOrderForReject] = useState<SimulatedOrder | null>(null);
@@ -212,7 +212,9 @@ export function KitchenOrderDashboardPanel({
       void fetchLiveOrders();
     } else {
       const preset =
-        PRESET_SAMPLE_ORDERS[selectedOutletId] ?? PRESET_SAMPLE_ORDERS['outlet_arsalan_pc'] ?? [];
+        PRESET_SAMPLE_ORDERS[selectedOutletId] ??
+        PRESET_SAMPLE_ORDERS['outlet_rudranagar_demo'] ??
+        [];
       setOrders(preset);
       updateStatus(
         `KDS preview mode loaded for ${selectedOutletName} (${preset.length} active orders).`,
@@ -506,11 +508,11 @@ export function KitchenOrderDashboardPanel({
       orderNumber: `BHJ-2026-N${randomSuffix}`,
       customerName: 'Sourav G.',
       customerPhoneMasked: '+91 98305 ••••',
-      deliveryZone: 'Salt Lake Sec V',
+      deliveryZone: 'Rudranagar Bazar',
       status: 'CONFIRMED',
       items: [
         {
-          name: 'Special Kolkata Egg Chicken Roll',
+          name: 'Special Egg Chicken Roll (COD)',
           quantity: 2,
           dietaryType: 'NON_VEG',
           selectionSummary: 'Flaky Paratha · Green Chili & Lemon',
@@ -520,7 +522,7 @@ export function KitchenOrderDashboardPanel({
           name: 'Gondhoraj Lime Sharbat',
           quantity: 2,
           dietaryType: 'PURE_VEG',
-          selectionSummary: 'Chilled Kolkata Fragrant Lime',
+          selectionSummary: 'Chilled Fragrant Lime',
           allergens: [],
         },
       ],
