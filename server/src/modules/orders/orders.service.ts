@@ -68,6 +68,8 @@ const createCodOrderSchema = z.object({
       z.object({
         itemId: z.string().trim().min(1).max(80),
         quantity: z.number().int().min(1).max(50),
+        selectedVariantOptionIds: z.array(z.string().trim().min(1).max(60)).max(20).optional(),
+        selectedAddonOptionIds: z.array(z.string().trim().min(1).max(60)).max(30).optional(),
       }),
     )
     .min(1)
@@ -731,7 +733,18 @@ export class OrderService {
           lng: parsed.lng,
           address: parsed.address,
           locality: parsed.locality,
-          items: [...parsed.items].sort((a, b) => a.itemId.localeCompare(b.itemId)),
+          items: [...parsed.items]
+            .map((item) => ({
+              itemId: item.itemId,
+              quantity: item.quantity,
+              selectedVariantOptionIds: [...(item.selectedVariantOptionIds ?? [])].sort(),
+              selectedAddonOptionIds: [...(item.selectedAddonOptionIds ?? [])].sort(),
+            }))
+            .sort((a, b) =>
+              `${a.itemId}:${a.selectedVariantOptionIds.join(',')}:${a.selectedAddonOptionIds.join(',')}`.localeCompare(
+                `${b.itemId}:${b.selectedVariantOptionIds.join(',')}:${b.selectedAddonOptionIds.join(',')}`,
+              ),
+            ),
           specialInstructions: parsed.specialInstructions ?? '',
         }),
       )
@@ -863,7 +876,7 @@ export class OrderService {
         quantity: line.quantity,
         unitPricePaise: line.unitPricePaise,
         lineTotalPaise: line.lineTotalPaise,
-        selectionSummary: 'Cash on Delivery',
+        selectionSummary: line.selectionSummary || 'Cash on Delivery',
         createdAt: now,
       });
     }

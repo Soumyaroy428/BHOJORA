@@ -7,7 +7,7 @@ import { EmptyState, ErrorBanner, LoadingState } from '@/components/StateViews';
 import { getCopy } from '@/config/i18n';
 import { colors, radii, spacing, typography } from '@/config/theme';
 import { useAuth } from '@/lib/authContext';
-import { useCart } from '@/lib/cartContext';
+import { useCart, buildCartLineKey } from '@/lib/cartContext';
 import { formatRupeesFromPaise } from '@/lib/discoveryApi';
 import { useLocationContext } from '@/lib/locationContext';
 
@@ -94,14 +94,20 @@ export default function CartScreen() {
       <View style={styles.panel}>
         <Text style={typography.heading}>Items</Text>
         {items.map((item) => {
-          const serverItem = validation?.items.find((v) => v.itemId === item.itemId);
+          const serverItem = validation?.items.find(
+            (v) =>
+              buildCartLineKey(v.itemId, v.selectedVariantOptionIds, v.selectedAddonOptionIds) ===
+              item.lineKey,
+          );
           const displayUnitPaise = serverItem?.unitPricePaise ?? item.unitPricePaise;
-          const isBad = unavailableSet.has(item.itemId);
+          const isBad = serverItem ? !serverItem.available : unavailableSet.has(item.itemId);
+          const summary = serverItem?.selectionSummary || item.selectionSummary;
 
           return (
-            <View key={item.itemId} style={styles.itemRow}>
+            <View key={item.lineKey} style={styles.itemRow}>
               <View style={styles.itemCopy}>
                 <Text style={[typography.label, isBad && styles.badText]}>{item.title}</Text>
+                {summary ? <Text style={typography.caption}>{summary}</Text> : null}
                 <Text style={typography.caption}>
                   {formatRupeesFromPaise(displayUnitPaise)} each
                 </Text>
@@ -113,7 +119,7 @@ export default function CartScreen() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Decrease ${item.title}`}
-                  onPress={() => updateQuantity(item.itemId, item.quantity - 1)}
+                  onPress={() => updateQuantity(item.lineKey, item.quantity - 1)}
                   style={styles.qtyBtn}
                 >
                   <Text style={styles.qtyText}>−</Text>
@@ -122,7 +128,7 @@ export default function CartScreen() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Increase ${item.title}`}
-                  onPress={() => updateQuantity(item.itemId, item.quantity + 1)}
+                  onPress={() => updateQuantity(item.lineKey, item.quantity + 1)}
                   style={styles.qtyBtn}
                 >
                   <Text style={styles.qtyText}>+</Text>

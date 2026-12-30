@@ -606,6 +606,8 @@ export async function getAvailableMenuItems(
 export interface CartValidationItemInput {
   itemId: string;
   quantity: number;
+  selectedVariantOptionIds?: string[];
+  selectedAddonOptionIds?: string[];
   // Explicitly ignored — never trust client-submitted prices.
   pricePaise?: unknown;
 }
@@ -616,8 +618,109 @@ export interface CartValidatedItemDto {
   quantity: number;
   unitPricePaise: number;
   lineTotalPaise: number;
+  selectedVariantOptionIds?: string[];
+  selectedAddonOptionIds?: string[];
+  selectionSummary?: string;
   available: boolean;
-  reason: 'AVAILABLE' | 'NOT_FOUND' | 'WRONG_RESTAURANT' | 'UNAVAILABLE' | 'OUT_OF_STOCK';
+  reason:
+    | 'AVAILABLE'
+    | 'NOT_FOUND'
+    | 'WRONG_RESTAURANT'
+    | 'UNAVAILABLE'
+    | 'OUT_OF_STOCK'
+    | 'INVALID_CUSTOMIZATION';
+}
+
+function normalizeUniqueIds(raw?: readonly string[]): string[] {
+  if (!Array.isArray(raw) || raw.length === 0) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const id of raw) {
+    const trimmed = String(id ?? '').trim();
+    if (trimmed && !seen.has(trimmed)) {
+      seen.add(trimmed);
+      out.push(trimmed);
+    }
+  }
+  return out;
+}
+
+/**
+ * Validates customer-selected variant and add-on option IDs against catalog rules
+ * and computes the authoritative unit price in paise. Never trusts client prices.
+ */
+function resolveItemCustomizations(
+  record: MenuItemRecord,
+  rawVariantIds?: readonly string[],
+  rawAddonIds?: readonly string[],
+):
+  | {
+      ok: true;
+      unitPricePaise: number;
+      selectionSummary: string;
+      variantIds: string[];
+      addonIds: string[];
+    }
+  | { ok: false; variantIds: string[]; addonIds: string[] } {
+  const variantIds = normalizeUniqueIds(rawVariantIds);
+  const addonIds = normalizeUniqueIds(rawAddonIds);
+  const variantSet = new Set(variantIds);
+  const addonSet = new Set(addonIds);
+
+  const matchedVariantIds = new Set<string>();
+  const matchedAddonIds = new Set<string>();
+  const labels: string[] = [];
+  let extraPaise = 0;
+
+  for (const group of record.variants ?? []) {
+    const chosen = group.options.filter((opt) => variantSet.has(opt.optionId));
+    if (chosen.some((opt) => !opt.isAvailable)) {
+      return { ok: false, variantIds, addonIds };
+    }
+    const minReq = group.required ? Math.max(1, group.minSelections) : group.minSelections;
+    if (chosen.length < minReq || chosen.length > group.maxSelections) {
+      return { ok: false, variantIds, addonIds };
+    }
+    for (const opt of chosen) {
+      matchedVariantIds.add(opt.optionId);
+      extraPaise += opt.priceDeltaPaise;
+      labels.push(opt.label);
+    }
+  }
+  if (matchedVariantIds.size !== variantSet.size) {
+    return { ok: false, variantIds, addonIds };
+  }
+
+  for (const group of record.addonGroups ?? []) {
+    const chosen = group.options.filter((opt) => addonSet.has(opt.optionId));
+    if (chosen.some((opt) => !opt.isAvailable)) {
+      return { ok: false, variantIds, addonIds };
+    }
+    if (chosen.length < group.minSelections || chosen.length > group.maxSelections) {
+      return { ok: false, variantIds, addonIds };
+    }
+    for (const opt of chosen) {
+      matchedAddonIds.add(opt.optionId);
+      extraPaise += opt.pricePaise;
+      labels.push(`+ ${opt.label}`);
+    }
+  }
+  if (matchedAddonIds.size !== addonSet.size) {
+    return { ok: false, variantIds, addonIds };
+  }
+
+  const unitPricePaise = record.pricePaise + extraPaise;
+  if (!Number.isInteger(unitPricePaise) || unitPricePaise <= 0) {
+    return { ok: false, variantIds, addonIds };
+  }
+
+  return {
+    ok: true,
+    unitPricePaise,
+    selectionSummary: labels.join(' · '),
+    variantIds,
+    addonIds,
+  };
 }
 
 export interface CheckoutLocationValidationResult {
@@ -786,14 +889,38 @@ export async function validateDeliveryAddressAtCheckout(
       continue;
     }
 
-    const lineTotalPaise = record.pricePaise * quantity;
+    const custom = resolveItemCustomizations(
+      record,
+      rawItem.selectedVariantOptionIds,
+      rawItem.selectedAddonOptionIds,
+    );
+    if (!custom.ok) {
+      unavailableItemIds.push(itemId);
+      validatedItems.push({
+        itemId,
+        title: record.title,
+        quantity,
+        unitPricePaise: record.pricePaise,
+        lineTotalPaise: 0,
+        ...(custom.variantIds.length > 0 ? { selectedVariantOptionIds: custom.variantIds } : {}),
+        ...(custom.addonIds.length > 0 ? { selectedAddonOptionIds: custom.addonIds } : {}),
+        available: false,
+        reason: 'INVALID_CUSTOMIZATION',
+      });
+      continue;
+    }
+
+    const lineTotalPaise = custom.unitPricePaise * quantity;
     subtotalPaise += lineTotalPaise;
     validatedItems.push({
       itemId,
       title: record.title,
       quantity,
-      unitPricePaise: record.pricePaise,
+      unitPricePaise: custom.unitPricePaise,
       lineTotalPaise,
+      ...(custom.variantIds.length > 0 ? { selectedVariantOptionIds: custom.variantIds } : {}),
+      ...(custom.addonIds.length > 0 ? { selectedAddonOptionIds: custom.addonIds } : {}),
+      ...(custom.selectionSummary ? { selectionSummary: custom.selectionSummary } : {}),
       available: true,
       reason: 'AVAILABLE',
     });

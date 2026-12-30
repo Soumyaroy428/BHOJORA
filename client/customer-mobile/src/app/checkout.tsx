@@ -8,7 +8,7 @@ import { EmptyState, ErrorBanner, LoadingState } from '@/components/StateViews';
 import { getCopy } from '@/config/i18n';
 import { colors, radii, spacing, typography } from '@/config/theme';
 import { useAuth } from '@/lib/authContext';
-import { useCart } from '@/lib/cartContext';
+import { useCart, buildCartLineKey } from '@/lib/cartContext';
 import { formatRupeesFromPaise } from '@/lib/discoveryApi';
 import { useLocationContext } from '@/lib/locationContext';
 import { createOrdersApi } from '@/lib/ordersApi';
@@ -111,7 +111,16 @@ export default function CheckoutScreen() {
           address: selectedLocation.address,
           locality: selectedLocation.locality,
           ...(selectedLocation.postalCode ? { postalCode: selectedLocation.postalCode } : {}),
-          items: items.map((item) => ({ itemId: item.itemId, quantity: item.quantity })),
+          items: items.map((item) => ({
+            itemId: item.itemId,
+            quantity: item.quantity,
+            ...(item.selectedVariantOptionIds.length > 0
+              ? { selectedVariantOptionIds: item.selectedVariantOptionIds }
+              : {}),
+            ...(item.selectedAddonOptionIds.length > 0
+              ? { selectedAddonOptionIds: item.selectedAddonOptionIds }
+              : {}),
+          })),
           ...(instructions.trim() ? { specialInstructions: instructions.trim() } : {}),
         },
         attemptKeyRef.current,
@@ -167,10 +176,22 @@ export default function CheckoutScreen() {
       <View style={styles.panel}>
         <Text style={typography.heading}>{outletName ?? 'Selected restaurant'}</Text>
         {(validation?.items ?? []).map((item) => (
-          <View key={item.itemId} style={styles.lineRow}>
-            <Text style={typography.body}>
-              {item.quantity} × {item.title}
-            </Text>
+          <View
+            key={buildCartLineKey(
+              item.itemId,
+              item.selectedVariantOptionIds,
+              item.selectedAddonOptionIds,
+            )}
+            style={styles.lineRow}
+          >
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={typography.body}>
+                {item.quantity} × {item.title}
+              </Text>
+              {item.selectionSummary ? (
+                <Text style={typography.caption}>{item.selectionSummary}</Text>
+              ) : null}
+            </View>
             <Text style={typography.label}>
               {item.available ? formatRupeesFromPaise(item.lineTotalPaise) : 'Unavailable'}
             </Text>

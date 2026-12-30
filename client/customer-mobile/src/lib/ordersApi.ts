@@ -61,7 +61,12 @@ export interface PlaceCodOrderInput {
   address: string;
   locality: string;
   postalCode?: string;
-  items: Array<{ itemId: string; quantity: number }>;
+  items: Array<{
+    itemId: string;
+    quantity: number;
+    selectedVariantOptionIds?: string[];
+    selectedAddonOptionIds?: string[];
+  }>;
   specialInstructions?: string;
 }
 

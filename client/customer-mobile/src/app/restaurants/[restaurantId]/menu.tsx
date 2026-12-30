@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AppButton } from '@/components/AppButton';
+import { MenuItemDetailModal, type SelectedCustomization } from '@/components/MenuItemDetailModal';
 import { MenuItemRow } from '@/components/MenuItemRow';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { EmptyState, ErrorBanner, LoadingState } from '@/components/StateViews';
@@ -14,6 +15,7 @@ import {
   createDiscoveryApi,
   type DietaryType,
   type OutletCatalog,
+  type OutletMenuItem,
   type RestaurantCoverageResponse,
 } from '@/lib/discoveryApi';
 import { useLocationContext } from '@/lib/locationContext';
@@ -54,6 +56,7 @@ export default function RestaurantMenuScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [cartNotice, setCartNotice] = useState<string | null>(null);
+  const [activeItem, setActiveItem] = useState<OutletMenuItem | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
   const seqRef = useRef(0);
@@ -224,7 +227,11 @@ export default function RestaurantMenuScreen() {
                 <Text style={typography.caption}>{category.description}</Text>
               ) : null}
               {items.map((item) => {
-                const inCart = cartItems.find((c) => c.itemId === item.itemId);
+                const isCustomizable =
+                  (item.variants?.length ?? 0) > 0 || (item.addonGroups?.length ?? 0) > 0;
+                const matchingLines = cartItems.filter((c) => c.itemId === item.itemId);
+                const itemTotalQty = matchingLines.reduce((sum, line) => sum + line.quantity, 0);
+                const plainLine = matchingLines.find((line) => line.lineKey === item.itemId);
                 return (
                   <MenuItemRow
                     key={item.itemId}
@@ -233,22 +240,28 @@ export default function RestaurantMenuScreen() {
                     pricePaise={item.pricePaise}
                     dietaryType={item.dietaryType}
                     allergenLabels={item.allergenLabels}
+                    customizable={isCustomizable}
+                    onPress={() => setActiveItem(item)}
                     action={
-                      inCart ? (
+                      !isCustomizable && plainLine ? (
                         <View style={styles.qtyControl}>
                           <Pressable
                             accessibilityRole="button"
                             accessibilityLabel={`Decrease ${item.title}`}
-                            onPress={() => updateQuantity(item.itemId, inCart.quantity - 1)}
+                            onPress={() =>
+                              updateQuantity(plainLine.lineKey, plainLine.quantity - 1)
+                            }
                             style={styles.qtyBtn}
                           >
                             <Text style={styles.qtyText}>−</Text>
                           </Pressable>
-                          <Text style={styles.qtyCount}>{inCart.quantity}</Text>
+                          <Text style={styles.qtyCount}>{plainLine.quantity}</Text>
                           <Pressable
                             accessibilityRole="button"
                             accessibilityLabel={`Increase ${item.title}`}
-                            onPress={() => updateQuantity(item.itemId, inCart.quantity + 1)}
+                            onPress={() =>
+                              updateQuantity(plainLine.lineKey, plainLine.quantity + 1)
+                            }
                             style={styles.qtyBtn}
                           >
                             <Text style={styles.qtyText}>+</Text>
@@ -257,8 +270,14 @@ export default function RestaurantMenuScreen() {
                       ) : (
                         <Pressable
                           accessibilityRole="button"
-                          accessibilityLabel={`Add ${item.title}`}
+                          accessibilityLabel={
+                            isCustomizable ? `Customize ${item.title}` : `Add ${item.title}`
+                          }
                           onPress={() => {
+                            if (isCustomizable) {
+                              setActiveItem(item);
+                              return;
+                            }
                             if (!catalog) return;
                             const status = addItem(
                               { outletId: catalog.outletId, outletName: catalog.outletName },
@@ -278,7 +297,13 @@ export default function RestaurantMenuScreen() {
                           }}
                           style={styles.addBtn}
                         >
-                          <Text style={styles.addBtnText}>Add</Text>
+                          <Text style={styles.addBtnText}>
+                            {isCustomizable
+                              ? itemTotalQty > 0
+                                ? `Add more (${itemTotalQty})`
+                                : 'Customize'
+                              : 'Add'}
+                          </Text>
                         </Pressable>
                       )
                     }
@@ -295,6 +320,31 @@ export default function RestaurantMenuScreen() {
           />
         </>
       )}
+
+      <MenuItemDetailModal
+        item={activeItem}
+        onClose={() => setActiveItem(null)}
+        onAdd={(item: OutletMenuItem, customization: SelectedCustomization) => {
+          if (!catalog) return;
+          const status = addItem(
+            { outletId: catalog.outletId, outletName: catalog.outletName },
+            {
+              itemId: item.itemId,
+              title: item.title,
+              pricePaise: customization.estimatedUnitPricePaise,
+            },
+            customization,
+          );
+          if (status === 'DIFFERENT_RESTAURANT') {
+            setCartNotice(
+              `Your cart already has items from ${cartOutletName ?? 'another restaurant'}. Clear your cart to order from ${catalog.outletName}.`,
+            );
+          } else {
+            setCartNotice(null);
+          }
+          setActiveItem(null);
+        }}
+      />
     </ScreenContainer>
   );
 }

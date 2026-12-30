@@ -383,9 +383,17 @@ export function createGeolocationRouter(options: GeolocationRouterOptions = {}):
       }
       const items = rawItems.map((entry) => {
         const obj = (entry ?? {}) as Record<string, unknown>;
+        const selectedVariantOptionIds = Array.isArray(obj.selectedVariantOptionIds)
+          ? obj.selectedVariantOptionIds.filter((v): v is string => typeof v === 'string')
+          : undefined;
+        const selectedAddonOptionIds = Array.isArray(obj.selectedAddonOptionIds)
+          ? obj.selectedAddonOptionIds.filter((v): v is string => typeof v === 'string')
+          : undefined;
         return {
           itemId: typeof obj.itemId === 'string' ? obj.itemId : '',
           quantity: typeof obj.quantity === 'number' ? obj.quantity : Number.NaN,
+          ...(selectedVariantOptionIds ? { selectedVariantOptionIds } : {}),
+          ...(selectedAddonOptionIds ? { selectedAddonOptionIds } : {}),
         };
       });
       const matchMode = parseMatchMode(body.matchMode);

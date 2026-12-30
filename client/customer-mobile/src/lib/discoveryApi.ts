@@ -101,6 +101,41 @@ export interface MenuCategory {
   isActive: boolean;
 }
 
+export interface MenuVariantOption {
+  optionId: string;
+  label: string;
+  priceDeltaPaise: number;
+  isDefault: boolean;
+  isAvailable: boolean;
+  dietaryType?: DietaryType;
+}
+
+export interface MenuVariantGroup {
+  groupId: string;
+  name: string;
+  required: boolean;
+  minSelections: number;
+  maxSelections: number;
+  options: MenuVariantOption[];
+}
+
+export interface MenuAddonOption {
+  optionId: string;
+  label: string;
+  pricePaise: number;
+  dietaryType: DietaryType;
+  allergens: string[];
+  isAvailable: boolean;
+}
+
+export interface MenuAddonGroup {
+  groupId: string;
+  name: string;
+  minSelections: number;
+  maxSelections: number;
+  options: MenuAddonOption[];
+}
+
 export interface OutletMenuItem {
   itemId: string;
   outletId: string;
@@ -116,6 +151,9 @@ export interface OutletMenuItem {
   imageUrl: string | null;
   isAvailable: boolean;
   dailyStockRemaining: number | null;
+  prepTimeMinutes?: number | null;
+  variants?: MenuVariantGroup[];
+  addonGroups?: MenuAddonGroup[];
 }
 
 export interface OutletCatalog {

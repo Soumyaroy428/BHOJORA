@@ -116,6 +116,79 @@ async function run() {
     updatedAt: now,
   });
 
+  await catalogStore.createMenuItem({
+    itemId: 'item_cod_custom',
+    outletId: 'out_cod_rudra',
+    restaurantId: 'rest_cod_rudra',
+    categoryId: 'cat_main',
+    title: 'Fish Thali',
+    description: 'Customizable thali with portion and add-ons',
+    pricePaise: 14000,
+    gstTaxSlab: 'RESTAURANT_5_PCT',
+    dietaryType: 'NON_VEG',
+    allergens: ['FISH'],
+    allergenDisclosureConfirmed: true,
+    imageUrl: null,
+    isAvailable: true,
+    dailyStockRemaining: 10,
+    prepTimeMinutes: 18,
+    variants: [
+      {
+        groupId: 'vg_size',
+        name: 'Portion Size',
+        required: true,
+        minSelections: 1,
+        maxSelections: 1,
+        options: [
+          {
+            optionId: 'vo_reg',
+            label: 'Regular',
+            priceDeltaPaise: 0,
+            isDefault: true,
+            isAvailable: true,
+          },
+          {
+            optionId: 'vo_lrg',
+            label: 'Large',
+            priceDeltaPaise: 5000,
+            isDefault: false,
+            isAvailable: true,
+          },
+        ],
+      },
+    ],
+    addonGroups: [
+      {
+        groupId: 'ag_extras',
+        name: 'Extras',
+        minSelections: 0,
+        maxSelections: 2,
+        options: [
+          {
+            optionId: 'ao_egg',
+            label: 'Boiled Egg',
+            pricePaise: 2000,
+            dietaryType: 'EGG',
+            allergens: ['EGG'],
+            isAvailable: true,
+          },
+          {
+            optionId: 'ao_sold',
+            label: 'Ilish Slice',
+            pricePaise: 9000,
+            dietaryType: 'NON_VEG',
+            allergens: ['FISH'],
+            isAvailable: false,
+          },
+        ],
+      },
+    ],
+    createdByUserId: 'owner_cod_1',
+    updatedByUserId: 'owner_cod_1',
+    createdAt: now,
+    updatedAt: now,
+  });
+
   const app = createApp({
     config,
     identityStore,
@@ -264,6 +337,73 @@ async function run() {
       }),
     });
     assert.equal(soldRes.status, 409);
+
+    // 8. Missing required variant rejected on cart validation
+    const missingVarRes = await fetch(`${baseUrl}/cart/validate-location`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        outletId: 'out_cod_rudra',
+        lat: 21.73,
+        lng: 88.10575,
+        items: [{ itemId: 'item_cod_custom', quantity: 1 }],
+      }),
+    });
+    assert.equal(missingVarRes.status, 200);
+    const missingVar = await missingVarRes.json();
+    assert.equal(missingVar.data.valid, false);
+    assert.equal(missingVar.data.items[0].reason, 'INVALID_CUSTOMIZATION');
+
+    // 9. Unavailable add-on rejected
+    const badAddonRes = await fetch(`${baseUrl}/cart/validate-location`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        outletId: 'out_cod_rudra',
+        lat: 21.73,
+        lng: 88.10575,
+        items: [
+          {
+            itemId: 'item_cod_custom',
+            quantity: 1,
+            selectedVariantOptionIds: ['vo_reg'],
+            selectedAddonOptionIds: ['ao_sold'],
+          },
+        ],
+      }),
+    });
+    assert.equal(badAddonRes.status, 200);
+    const badAddon = await badAddonRes.json();
+    assert.equal(badAddon.data.valid, false);
+    assert.equal(badAddon.data.items[0].reason, 'INVALID_CUSTOMIZATION');
+
+    // 10. Valid variant + add-on priced server-side (ignoring spoofed pricePaise) & persisted on COD order
+    const customOrderRes = await fetch(`${baseUrl}/orders/cod`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+        'Idempotency-Key': 'cod-key-custom-0005',
+      },
+      body: JSON.stringify({
+        ...validPayload,
+        items: [
+          {
+            itemId: 'item_cod_custom',
+            quantity: 2,
+            selectedVariantOptionIds: ['vo_lrg'],
+            selectedAddonOptionIds: ['ao_egg'],
+            pricePaise: 1,
+          },
+        ],
+      }),
+    });
+    assert.equal(customOrderRes.status, 201);
+    const customOrder = await customOrderRes.json();
+    // (14000 base + 5000 Large + 2000 Boiled Egg) * 2 = 42000 + 2000 delivery = 44000
+    assert.equal(customOrder.data.order.pricingBreakdown.itemsSubtotalPaise, 42000);
+    assert.equal(customOrder.data.order.pricingBreakdown.totalPayablePaise, 44000);
+    assert.equal(customOrder.data.order.items[0].selectionSummary, 'Large · + Boiled Egg');
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }

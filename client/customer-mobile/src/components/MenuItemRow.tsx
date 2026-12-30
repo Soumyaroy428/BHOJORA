@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radii, spacing, typography } from '@/config/theme';
 import { formatRupeesFromPaise, type DietaryType } from '@/lib/discoveryApi';
 
@@ -11,6 +11,8 @@ interface MenuItemRowProps {
   subtitle?: string;
   allergenLabels?: string[];
   metaLine?: string;
+  customizable?: boolean;
+  onPress?: () => void;
   action?: React.ReactNode;
 }
 
@@ -28,13 +30,15 @@ export function MenuItemRow({
   subtitle,
   allergenLabels,
   metaLine,
+  customizable = false,
+  onPress,
   action,
 }: MenuItemRowProps) {
   const isVeg = dietaryType === 'PURE_VEG';
   const isEgg = dietaryType === 'EGG';
 
-  return (
-    <View style={styles.row}>
+  const details = (
+    <>
       <View style={styles.headerRow}>
         <Text style={[typography.label, styles.title]} numberOfLines={2}>
           {title}
@@ -53,6 +57,7 @@ export function MenuItemRow({
             {DIETARY_LABEL[dietaryType]}
           </Text>
         </View>
+        {customizable ? <Text style={styles.customizableText}>Customizable</Text> : null}
         {subtitle ? (
           <Text style={typography.caption} numberOfLines={1}>
             {subtitle}
@@ -71,6 +76,18 @@ export function MenuItemRow({
       ) : null}
 
       {metaLine ? <Text style={styles.metaText}>{metaLine}</Text> : null}
+    </>
+  );
+
+  return (
+    <View style={styles.row}>
+      {onPress ? (
+        <Pressable accessibilityRole="button" onPress={onPress} style={styles.detailsPress}>
+          {details}
+        </Pressable>
+      ) : (
+        details
+      )}
 
       {action ? <View style={styles.actionRow}>{action}</View> : null}
     </View>
@@ -135,6 +152,14 @@ const styles = StyleSheet.create({
   metaText: {
     ...typography.caption,
     color: colors.ink800,
+    fontWeight: '600',
+  },
+  detailsPress: {
+    gap: spacing.xs,
+  },
+  customizableText: {
+    ...typography.caption,
+    color: colors.primary,
     fontWeight: '600',
   },
   actionRow: {
