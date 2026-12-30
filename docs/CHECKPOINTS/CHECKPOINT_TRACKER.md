@@ -133,7 +133,8 @@
 | `CP-06.11` | Dynamic customer homepage | `APPROVED` | 2026-12-30 | Prettier, ESLint, mobile `tsc`, Android Hermes export (1172 modules) & 576-file secret scan passed | Self-reviewed | Approved | Committed | `client/customer-mobile/src/app/(tabs)/home.tsx`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Committed (`0937377`) |
 | `CP-06.12` | Location-change handling & cuisine filter link | `APPROVED` | 2026-12-30 | Prettier, ESLint, mobile `tsc`, Android Hermes export (1172 modules) & 576-file secret scan passed | Self-reviewed | Approved | Committed | `client/customer-mobile/src/{lib/locationContext.tsx,app/(tabs)/home.tsx,app/restaurants/index.tsx}`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Committed (`f726004`) |
 | `CP-06.13` | Cart location validation (backend + mobile) | `APPROVED` | 2026-12-30 | Prettier, ESLint, 6-workspace typecheck, server build, mobile `tsc`, Android Hermes export (1173 modules), 577-file secret scan & 5/5 geo/serviceability suites passed | Self-reviewed | Approved | Committed | `server/src/modules/geolocation/{serviceability.service.ts,geolocation.routes.ts}`, `server/tests/verify-serviceability-integration.test.js`, `client/customer-mobile/src/{lib/cartContext.tsx,app/_layout.tsx,components/MenuItemRow.tsx,app/restaurants/[restaurantId]/menu.tsx,app/cart.tsx}`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Pushed (`2113418`); APK built |
-| `CP-06.14` | Checkout auth & live location revalidation gate | `APPROVED` | 2026-12-30 | Prettier, ESLint, mobile `tsc` & Android Hermes export (1173 modules) passed; `security:secrets` flagged only 2 gitignored local APK files (`.env`, `android/app/debug.keystore`) | Self-reviewed | Approved | Committed | `client/customer-mobile/src/app/checkout.tsx`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Auth + live cart revalidation gate; COD order submission connects in Phase 09 |
+| `CP-06.14` | Checkout auth & live location revalidation gate | `APPROVED` | 2026-12-30 | Prettier, ESLint, mobile `tsc` & Android Hermes export (1173 modules) passed; `security:secrets` flagged only 2 gitignored local APK files (`.env`, `android/app/debug.keystore`) | Self-reviewed | Approved | Committed | `client/customer-mobile/src/app/checkout.tsx`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Committed (`b36284e`); temp `.env`/`android/` cleaned |
+| `CP-06.15` | Phase 06 Gate — Customer Mobile & Serviceability closeout | `APPROVED` | 2026-12-30 | 48/48 backend test suites & 592-file secret scan passed; final `29.74 MB` `arm64-v8a` release APK built & verified (`Desktop\Bhojora-Customer-v0.1.0-arm64.apk`) | Self-reviewed | Approved | Committed | `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Phase 06 closed; `TEST A–J, L` automated + `TEST K` race guard |
 
 ## Future Phases Summary (`02–17`)
 
@@ -143,7 +144,9 @@
 | `Phase 03` (`CP-03.01–03.15`) | Design System & Frontend Foundation | `APPROVED` | Completed & approved (`c6baff5`–`CP-03.15`) |
 | `Phase 04` (`CP-04.01–04.20`) | Gangasagar Geolocation Engine | `APPROVED` | Completed & approved (`d2aeb4e`–`CP-04.20`, 46/46 tests passing) |
 | `Phase 05` (`CP-05.01–05.15`) | Authentication & Authorization | `APPROVED` | Completed & approved (`c38fb6f`–`CP-05.15`, 47/47 tests passing) |
-| `Phase 06–08` | Customer, Restaurant & Delivery Apps | `IN_PROGRESS` | `CP-06.01` Customer Mobile App foundation started |
+| `Phase 06` (`CP-06.01–06.15`) | Customer Mobile App & Location Discovery | `APPROVED` | Completed & approved (`a188375`–`CP-06.15`, `48/48` tests, APK built) |
+| `Phase 07` | Restaurant Mobile / Partner App | `IN_PROGRESS` | `CP-07.01` repository audit & foundation plan |
+| `Phase 08` | Delivery Partner App | `NOT_STARTED` | Sequential phase approvals |
 | `Phase 09–11` | Order Engine, Dispatch & COD Finance | `NOT_STARTED` | Sequential phase approvals |
 | `Phase 12–14` | Admin Dashboard, Notifications & SEO/PWA | `NOT_STARTED` | Sequential phase approvals |
 | `Phase 15–17` | QA, End-to-End Validation & Production Launch | `NOT_STARTED` | Sequential phase approvals |
