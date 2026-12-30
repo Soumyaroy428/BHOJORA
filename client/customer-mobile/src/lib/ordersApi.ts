@@ -54,6 +54,23 @@ export interface OrderTracking {
   updatedAt: string;
 }
 
+export interface PlaceCodOrderInput {
+  outletId: string;
+  lat: number;
+  lng: number;
+  address: string;
+  locality: string;
+  postalCode?: string;
+  items: Array<{ itemId: string; quantity: number }>;
+  specialInstructions?: string;
+}
+
+export interface PlaceCodOrderResponse {
+  idempotentReplay: boolean;
+  paymentAttached: boolean;
+  order: OrderSummary & { deliveryOtp: string | null };
+}
+
 export function createOrdersApi(apiClient: BhojoraApiClient) {
   return {
     listOrders(signal?: AbortSignal): Promise<OrderListResponse> {
@@ -63,6 +80,17 @@ export function createOrdersApi(apiClient: BhojoraApiClient) {
     getOrderTracking(orderId: string, signal?: AbortSignal): Promise<OrderTracking> {
       return apiClient.request<OrderTracking>(`/orders/${encodeURIComponent(orderId)}/tracking`, {
         signal,
+      });
+    },
+
+    placeCodOrder(
+      input: PlaceCodOrderInput,
+      idempotencyKey: string,
+    ): Promise<PlaceCodOrderResponse> {
+      return apiClient.request<PlaceCodOrderResponse>('/orders/cod', {
+        method: 'POST',
+        headers: { 'Idempotency-Key': idempotencyKey },
+        body: input,
       });
     },
   };

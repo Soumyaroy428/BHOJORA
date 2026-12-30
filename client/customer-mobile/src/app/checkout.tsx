@@ -1,7 +1,8 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { AppButton } from '@/components/AppButton';
+import { AppTextInput } from '@/components/AppTextInput';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { EmptyState, ErrorBanner, LoadingState } from '@/components/StateViews';
 import { getCopy } from '@/config/i18n';
@@ -10,24 +11,49 @@ import { useAuth } from '@/lib/authContext';
 import { useCart } from '@/lib/cartContext';
 import { formatRupeesFromPaise } from '@/lib/discoveryApi';
 import { useLocationContext } from '@/lib/locationContext';
+import { createOrdersApi } from '@/lib/ordersApi';
+
+function createAttemptKey(): string {
+  return `cod_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+}
 
 /**
- * 12. Checkout screen — Auth & Live Location Revalidation Gate (CP-06.14).
- * Enforces login + fresh backend POST /api/v1/cart/validate-location check before COD checkout.
- * Order creation itself connects in Phase 09 (no fake/stubbed orders here).
+ * 12. Checkout screen — Auth, Live Location Revalidation & Real COD Order Placement (CP-09.03).
+ * Submits to POST /api/v1/orders/cod with an Idempotency-Key; clears cart on success and
+ * navigates to /orders/[orderId] live tracking.
  */
 export default function CheckoutScreen() {
   const router = useRouter();
-  const { isAuthenticated, user } = useAuth();
+  const { apiClient, isAuthenticated, user } = useAuth();
   const { selectedLocation } = useLocationContext();
-  const { outletName, items, validation, validating, validationError, revalidateNow } = useCart();
+  const {
+    outletId,
+    outletName,
+    items,
+    validation,
+    validating,
+    validationError,
+    revalidateNow,
+    clearCart,
+  } = useCart();
   const copy = getCopy(user?.languagePreference ?? 'en-IN');
+  const ordersApi = useMemo(() => createOrdersApi(apiClient), [apiClient]);
+
+  const [instructions, setInstructions] = useState('');
+  const [placing, setPlacing] = useState(false);
+  const [placeError, setPlaceError] = useState<string | null>(null);
+  const attemptKeyRef = useRef<string>(createAttemptKey());
 
   useEffect(() => {
     if (isAuthenticated && selectedLocation && items.length > 0) {
       revalidateNow();
     }
   }, [isAuthenticated, items.length, revalidateNow, selectedLocation]);
+
+  // Rotate idempotency key when cart/location context meaningfully changes.
+  useEffect(() => {
+    attemptKeyRef.current = createAttemptKey();
+  }, [outletId, items.length, selectedLocation?.lat, selectedLocation?.lng]);
 
   if (!isAuthenticated) {
     return (
@@ -68,7 +94,41 @@ export default function CheckoutScreen() {
     );
   }
 
-  const readyToPlace = Boolean(!validating && !validationError && validation?.valid);
+  const readyToPlace = Boolean(
+    outletId && !validating && !validationError && validation?.valid && !placing,
+  );
+
+  const handlePlaceCodOrder = async () => {
+    if (!readyToPlace || !outletId) return;
+    setPlacing(true);
+    setPlaceError(null);
+    try {
+      const res = await ordersApi.placeCodOrder(
+        {
+          outletId,
+          lat: selectedLocation.lat,
+          lng: selectedLocation.lng,
+          address: selectedLocation.address,
+          locality: selectedLocation.locality,
+          ...(selectedLocation.postalCode ? { postalCode: selectedLocation.postalCode } : {}),
+          items: items.map((item) => ({ itemId: item.itemId, quantity: item.quantity })),
+          ...(instructions.trim() ? { specialInstructions: instructions.trim() } : {}),
+        },
+        attemptKeyRef.current,
+      );
+      const placedOrderId = res.order.orderId;
+      clearCart();
+      attemptKeyRef.current = createAttemptKey();
+      router.replace(`/orders/${encodeURIComponent(placedOrderId)}`);
+    } catch (err) {
+      setPlaceError(
+        err instanceof Error ? err.message : 'Unable to place your Cash on Delivery order.',
+      );
+      revalidateNow();
+    } finally {
+      setPlacing(false);
+    }
+  };
 
   return (
     <ScreenContainer scrollable>
@@ -141,6 +201,16 @@ export default function CheckoutScreen() {
         ) : null}
       </View>
 
+      <View style={styles.panel}>
+        <AppTextInput
+          label="Delivery instructions (optional)"
+          placeholder="e.g. Near temple gate, call on arrival"
+          value={instructions}
+          onChangeText={setInstructions}
+          maxLength={240}
+        />
+      </View>
+
       <View style={styles.codPanel}>
         <Text style={styles.codTitle}>Payment Method: Cash on Delivery (COD)</Text>
         <Text style={typography.caption}>
@@ -148,14 +218,13 @@ export default function CheckoutScreen() {
         </Text>
       </View>
 
+      {placeError ? <ErrorBanner message={placeError} /> : null}
+
       <AppButton
-        label={
-          readyToPlace
-            ? 'Verified for COD (Order Engine connects in Phase 09)'
-            : 'Checkout unavailable'
-        }
-        disabled
-        onPress={() => undefined}
+        label={readyToPlace ? 'Place Cash on Delivery Order' : 'Checkout unavailable'}
+        disabled={!readyToPlace}
+        loading={placing}
+        onPress={() => void handlePlaceCodOrder()}
       />
       <AppButton label="Back to Cart" variant="outline" onPress={() => router.replace('/cart')} />
     </ScreenContainer>
