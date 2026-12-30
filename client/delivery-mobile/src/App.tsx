@@ -11,12 +11,10 @@ import type {
 } from '@bhojora/shared';
 import logoUrl from '../assets/logo.png';
 
-const KOLKATA_ZONES: { id: KolkataZoneId; label: string }[] = [
-  { id: 'north', label: 'North Kolkata (Shyambazar / Dum Dum)' },
-  { id: 'south', label: 'South Kolkata (Ballygunge / Jadavpur)' },
-  { id: 'salt-lake', label: 'Salt Lake (Sector I - V)' },
-  { id: 'new-town', label: 'New Town (Action Area I - III)' },
-  { id: 'central', label: 'Central Kolkata (Park St / Esplanade)' },
+const GANGASAGAR_REGIONS: { id: KolkataZoneId; label: string }[] = [
+  { id: 'south', label: 'Rudranagar Bazar (region_5_rudranagar_bazar · Hub)' },
+  { id: 'central', label: 'Krishnanagar (region_2_krishnanagar)' },
+  { id: 'north', label: 'Kalibazar (region_4_kalibazar)' },
 ];
 
 const VEHICLE_OPTIONS: { type: VehicleType; label: string }[] = [
@@ -45,7 +43,7 @@ export function App() {
   const [fullName, setFullName] = useState('Soumyadip Saha');
   const [phone, setPhone] = useState('+91 98300 12345');
   const [email, setEmail] = useState('rider@bhojora.in');
-  const [selectedZones, setSelectedZones] = useState<KolkataZoneId[]>(['central', 'salt-lake']);
+  const [selectedZones, setSelectedZones] = useState<KolkataZoneId[]>(['south', 'central']);
   const [vehicleType, setVehicleType] = useState<VehicleType>('MOTORCYCLE');
   const [vehicleModel, setVehicleModel] = useState('Hero Splendor Plus');
   const [vehicleReg, setVehicleReg] = useState('WB-02-AK-4421');
@@ -218,21 +216,21 @@ export function App() {
     if (shiftStatus !== 'ONLINE') return;
     const mockOffer: DeliveryJobOfferDto = {
       offerId: `dlo_${Date.now()}`,
-      orderId: 'ord_kolkata_9842',
+      orderId: 'ord_gangasagar_9842',
       outletId: 'out_600000000000000000000001',
       status: 'OFFERED',
       offeredToPartnerId: profile?.partnerId || 'del_mock_001',
       pickupLocation: {
-        name: 'Arsalan Restaurant (Park Circus)',
-        addressLine: '191 Park Street, 7-point crossing',
-        landmark: 'Near Quest Mall',
-        coordinates: [88.3639, 22.5412],
+        name: 'Rudranagar Spice Kitchen (Demo)',
+        addressLine: 'Main Road, Rudranagar Bazar, Gangasagar',
+        landmark: 'Near Rudranagar Bazar Hub',
+        coordinates: [88.10575, 21.73],
       },
       dropLocation: {
-        name: 'Soumya Roy',
-        addressLine: 'Flat 4B, Silver Oak, Sector V, Salt Lake',
-        landmark: 'Opposite Webel Bhavan',
-        coordinates: [88.437, 22.58],
+        name: 'Customer (COD Order)',
+        addressLine: 'Krishnanagar Main Road, Gangasagar 743373',
+        landmark: 'Near Mandirtala',
+        coordinates: [88.092519, 21.777352],
       },
       estimatedDistanceKm: 3.8,
       estimatedDurationMinutes: 24,
@@ -302,7 +300,7 @@ export function App() {
   const handleTriggerSos = () => {
     setSosTriggered(true);
     setShiftError(
-      '🚨 EMERGENCY SOS DISPATCHED: Live GPS transmitted to Kolkata Police (112) & Bhojora Safety Desk.',
+      '🚨 EMERGENCY SOS DISPATCHED: Live GPS transmitted to Emergency Helpline (112) & Bhojora Safety Desk.',
     );
   };
 
@@ -334,12 +332,12 @@ export function App() {
 
   const handleMockSubmit = () => {
     const mockPartner: DeliveryPartnerDto = {
-      partnerId: `del_kolkata_${Math.floor(1000 + Math.random() * 9000)}`,
+      partnerId: `del_gangasagar_${Math.floor(1000 + Math.random() * 9000)}`,
       userId: 'usr_new_rider',
       fullName,
       phoneMasked: phone,
       email,
-      city: 'Kolkata',
+      city: 'Kolkata', // Legacy DTO wire literal until backend delivery contract migrates to Gangasagar
       preferredZones: selectedZones,
       vehicle: {
         vehicleType,
@@ -439,7 +437,7 @@ export function App() {
             <img src={logoUrl} alt="Bhojora Fleet emblem" className="brand-logo-img" />
             <div>
               <div className="brand-title">BHOJORA FLEET</div>
-              <div className="brand-subtitle">Kolkata Delivery Courier Portal</div>
+              <div className="brand-subtitle">Gangasagar Delivery Partner Portal</div>
             </div>
           </div>
           <div className="header-auth-actions">
@@ -463,14 +461,14 @@ export function App() {
         <main className="mobile-content">
           {/* Landing Hero */}
           <section className="fleet-landing-hero">
-            <div className="fleet-hero-badge">🛵 Kolkata Delivery Partner Network</div>
+            <div className="fleet-hero-badge">🛵 Gangasagar Delivery Partner Network</div>
             <h1 className="fleet-hero-heading">
               Deliver with Dignity, Fair Pay &amp; Zero Deductions
             </h1>
             <p className="fleet-hero-sub">
-              Join Kolkata&apos;s independent delivery courier network. Deliver freshly prepared
-              meals from verified kitchens across strict 5.5–6.0 km corridors with 100% tip
-              pass-through and daily T+1 payouts.
+              Join Gangasagar&apos;s independent delivery partner network. Deliver freshly prepared
+              meals from active Phase 1 kitchens with 100% tip pass-through and Cash on Delivery
+              support.
             </p>
 
             <div className="fleet-hero-actions">
@@ -574,7 +572,7 @@ export function App() {
                 <div>
                   <strong>Collect Thermal Hot-Chain Bag</strong>
                   <div className="step-desc">
-                    Pick up your sanitized insulated bag at any Kolkata fleet hub.
+                    Pick up your sanitized insulated bag at the Rudranagar Bazar hub.
                   </div>
                 </div>
               </div>
@@ -623,7 +621,7 @@ export function App() {
                 <div>
                   <div className="fleet-footer-brand-title">BHOJORA FLEET NETWORK</div>
                   <div className="fleet-footer-brand-subtitle">
-                    Kolkata Courier Operations &amp; Partner Welfare Alliance
+                    Gangasagar Courier Operations &amp; Partner Welfare Alliance
                   </div>
                 </div>
               </div>
@@ -648,7 +646,7 @@ export function App() {
                     {activeFleetPolicyDrawer === 'PRIVACY' &&
                       'DPDP Act 2023 & Courier Data Protection Vault'}
                     {activeFleetPolicyDrawer === 'HUBS' &&
-                      'Kolkata Physical Fleet Hubs & Support Centers'}
+                      'Gangasagar Fleet Hub & Phase 1 Support Centers'}
                     {activeFleetPolicyDrawer === 'FAQS' &&
                       'Delivery Partner Frequently Asked Questions'}
                   </h4>
@@ -671,7 +669,7 @@ export function App() {
                       <thead>
                         <tr>
                           <th>Earning Component</th>
-                          <th>Kolkata Fleet Rate</th>
+                          <th>Gangasagar Fleet Rate</th>
                           <th>Settlement Schedule</th>
                         </tr>
                       </thead>
@@ -716,7 +714,7 @@ export function App() {
                     <p className="fleet-policy-desc">
                       We respect your safety and vehicle fuel. You are never assigned exhausting
                       15–20 km cross-city trips. Deliveries remain strictly bounded within your
-                      selected Kolkata cluster to preserve food heat and reduce rider fatigue.
+                      selected Gangasagar region to preserve food heat and reduce rider fatigue.
                     </p>
                     <div className="corridor-pills-row" style={{ marginTop: '8px' }}>
                       <span className="corridor-pill">📍 Krishnanagar</span>
@@ -746,8 +744,8 @@ export function App() {
                   <div>
                     <div className="weather-banner">
                       🌧️ <strong>Monsoon &amp; Heatwave Surge:</strong> Automatic extra pay during
-                      Kolkata downpours and severe summer heat. You can pause shifts during extreme
-                      weather with <strong>zero acceptance rate penalties</strong>.
+                      coastal monsoon downpours and severe summer heat. You can pause shifts during
+                      extreme weather with <strong>zero acceptance rate penalties</strong>.
                     </div>
                     <p className="fleet-policy-desc" style={{ marginTop: '8px' }}>
                       <strong>Zero Algorithmic De-platforming:</strong> No automated bot can suspend
@@ -767,8 +765,8 @@ export function App() {
                     </p>
                     <p className="fleet-policy-desc" style={{ marginTop: '8px' }}>
                       <strong>Emergency SOS:</strong> A 1-tap SOS trigger is embedded in your live
-                      dispatch console. Pressing it broadcasts live telemetry coordinates to Kolkata
-                      Police Control (112) and our 24x7 Safety Desk hotline (+91 33 2244 8800).
+                      dispatch console. Pressing it broadcasts live telemetry coordinates to local
+                      emergency services (112) and our 24x7 Safety Desk.
                     </p>
                   </div>
                 )}
@@ -826,7 +824,7 @@ export function App() {
                         </div>
                         <div className="fleet-faq-a">
                           Once your online application is verified (typically within 2 hours), visit
-                          any of our 3 Kolkata fleet hubs to pick up your sanitized thermal bag and
+                          the Rudranagar Bazar fleet hub to pick up your sanitized thermal bag and
                           reflective safety vest.
                         </div>
                       </div>
@@ -974,7 +972,7 @@ export function App() {
                     );
                   }}
                 >
-                  • 1-Tap SOS + Kolkata Police 112
+                  • 1-Tap SOS + Emergency Helpline 112
                 </button>
                 <button
                   type="button"
@@ -1026,7 +1024,7 @@ export function App() {
                     );
                   }}
                 >
-                  • Kolkata Fleet Hub Centers
+                  • Gangasagar Fleet Hub Centers
                 </button>
                 <button
                   type="button"
@@ -1321,7 +1319,7 @@ export function App() {
 
         <main className="mobile-content">
           <div className="hero-card">
-            <h2 className="hero-title">Join Bhojora Fleet (Kolkata)</h2>
+            <h2 className="hero-title">Join Bhojora Fleet (Gangasagar)</h2>
             <p className="hero-desc">
               Deliver hygienic meals within bounded 5.5–6.0 km corridors with 100% tip pass-through.
             </p>
@@ -1404,7 +1402,12 @@ export function App() {
 
               <div className="form-group">
                 <label className="form-label">City of Operations</label>
-                <input type="text" className="form-input" value="Kolkata (West Bengal)" disabled />
+                <input
+                  type="text"
+                  className="form-input"
+                  value="Gangasagar, South 24 Parganas (West Bengal)"
+                  disabled
+                />
               </div>
 
               <div className="form-group">
@@ -1412,7 +1415,7 @@ export function App() {
                   Preferred Delivery Corridors (Select 1 or more)
                 </label>
                 <div className="chips-grid">
-                  {KOLKATA_ZONES.map((zone) => {
+                  {GANGASAGAR_REGIONS.map((zone) => {
                     const isSel = selectedZones.includes(zone.id);
                     return (
                       <div
@@ -1856,8 +1859,8 @@ export function App() {
 
               {shiftStatus === 'ONLINE' && (
                 <div className="info-alert success" style={{ width: '100%' }}>
-                  ✓ GPS Active: Central Kolkata (88.3639° E, 22.5726° N) • Battery 88% • Ready for
-                  dispatches.
+                  ✓ GPS Active: Rudranagar Bazar, Gangasagar (88.1058° E, 21.7300° N) • Battery 88%
+                  • Ready for dispatches.
                 </div>
               )}
             </div>
@@ -2371,7 +2374,7 @@ export function App() {
             <div className="section-card">
               <div className="section-title">Earned Fleet Badges</div>
               <div className="badge-pills-wrap">
-                <div className="badge-pill">🏆 Kolkata Corridor Champion</div>
+                <div className="badge-pill">🏆 Gangasagar Region Champion</div>
                 <div className="badge-pill">🛡️ Food Safety &amp; Hot-Bag Certified</div>
                 <div className="badge-pill">⚡ Fast Dispatch Responder</div>
                 <div className="badge-pill">🌙 Night Shift Specialist</div>
@@ -2484,7 +2487,7 @@ export function App() {
                 </h3>
                 <p style={{ margin: '4px 0 0', fontSize: '0.82rem', color: '#fed7aa' }}>
                   Tap below in case of medical emergency, accident, or threat. Live GPS coordinates
-                  are instantly routed to Kolkata Police and Bhojora Safety Desk.
+                  are instantly routed to Emergency Helpline (112) and Bhojora Safety Desk.
                 </p>
               </div>
             </div>
