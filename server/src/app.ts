@@ -328,6 +328,7 @@ export function createApp(options: CreateAppOptions): Express {
       pricingService,
       cartService,
       restaurantStore,
+      catalogStore,
       paymentStore,
       rbacStore,
       logger,

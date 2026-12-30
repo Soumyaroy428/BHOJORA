@@ -92,6 +92,21 @@ export function createOrdersRouter(params: {
     }),
   );
 
+  router.post(
+    '/orders/cod',
+    requireAuth,
+    requirePerm('order:own:create'),
+    wrapAsync(async (req, res) => {
+      const ctx = getRbacContext(res);
+      const { httpStatus, result } = await orderService.createCodOrder(
+        ctx.userId,
+        req.headers['idempotency-key'],
+        req.body,
+      );
+      sendSuccess(res, httpStatus, result);
+    }),
+  );
+
   router.get(
     '/orders',
     requireAuth,

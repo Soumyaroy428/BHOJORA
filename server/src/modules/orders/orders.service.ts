@@ -20,6 +20,8 @@ import type {
 import { z } from 'zod';
 import type { Logger } from '../../config/logger';
 import { AppError } from '../../middleware/error-handler';
+import type { CatalogStore } from '../catalog/catalog.types';
+import { validateDeliveryAddressAtCheckout } from '../geolocation/serviceability.service';
 import type { CartService } from '../cart/cart.service';
 import { formatInrFromPaise } from '../catalog/catalog.types';
 import { SYSTEM_CLOCK, type Clock } from '../identity/identity.types';
@@ -53,6 +55,25 @@ const createOrderSchema = z
     specialInstructions: z.string().trim().max(240).optional(),
   })
   .strict();
+
+const createCodOrderSchema = z.object({
+  outletId: z.string().trim().min(2).max(80),
+  lat: z.number().finite().min(-90).max(90),
+  lng: z.number().finite().min(-180).max(180),
+  address: z.string().trim().min(3).max(240),
+  locality: z.string().trim().min(2).max(120),
+  postalCode: z.string().trim().max(10).optional(),
+  items: z
+    .array(
+      z.object({
+        itemId: z.string().trim().min(1).max(80),
+        quantity: z.number().int().min(1).max(50),
+      }),
+    )
+    .min(1)
+    .max(25),
+  specialInstructions: z.string().trim().max(240).optional(),
+});
 
 const cancelOrderSchema = z
   .object({
@@ -250,6 +271,7 @@ export interface OrderServiceOptions {
   pricingService: PricingService;
   cartService: CartService;
   restaurantStore: RestaurantStore;
+  catalogStore?: CatalogStore;
   paymentStore?: PaymentStore;
   rbacStore?: RbacStore;
   logger: Logger;
@@ -261,6 +283,7 @@ export class OrderService {
   private readonly pricingService: PricingService;
   private readonly cartService: CartService;
   private readonly restaurantStore: RestaurantStore;
+  private readonly catalogStore?: CatalogStore;
   private readonly paymentStore?: PaymentStore;
   private readonly rbacStore?: RbacStore;
   private readonly logger: Logger;
@@ -271,6 +294,7 @@ export class OrderService {
     this.pricingService = options.pricingService;
     this.cartService = options.cartService;
     this.restaurantStore = options.restaurantStore;
+    this.catalogStore = options.catalogStore;
     this.paymentStore = options.paymentStore;
     this.rbacStore = options.rbacStore;
     this.logger = options.logger;
@@ -681,6 +705,247 @@ export class OrderService {
       result: {
         idempotentReplay: false,
         paymentAttached: Boolean(linkedPaymentId),
+        order: await this.hydrateOrderDto(createResult.order, true),
+        events: events.map((e) => this.toEventDto(e)),
+      },
+    };
+  }
+
+  async createCodOrder(
+    customerId: string,
+    idempotencyKeyHeader: string | string[] | undefined,
+    rawBody: unknown,
+  ): Promise<{ httpStatus: 200 | 201; result: CreateOrderResultDto }> {
+    if (!this.catalogStore) {
+      throw new AppError(503, 'SERVICE_UNAVAILABLE', 'Catalog store unavailable for COD checkout');
+    }
+    const idempotencyKey = normalizeIdempotencyKey(idempotencyKeyHeader);
+    const parsed = createCodOrderSchema.parse(rawBody);
+    const now = this.clock.now();
+    const requestHash = crypto
+      .createHash('sha256')
+      .update(
+        JSON.stringify({
+          outletId: parsed.outletId,
+          lat: parsed.lat,
+          lng: parsed.lng,
+          address: parsed.address,
+          locality: parsed.locality,
+          items: [...parsed.items].sort((a, b) => a.itemId.localeCompare(b.itemId)),
+          specialInstructions: parsed.specialInstructions ?? '',
+        }),
+      )
+      .digest('hex');
+
+    const existingKey = await this.orderStore.findIdempotencyKey(
+      'orders.create_cod',
+      idempotencyKey,
+    );
+    if (existingKey && existingKey.expiresAt.getTime() > now.getTime()) {
+      if (existingKey.actorId !== customerId || existingKey.requestHash !== requestHash) {
+        throw new AppError(
+          409,
+          'IDEMPOTENCY_CONFLICT',
+          'Idempotency-Key was already used with a different COD order payload or actor',
+        );
+      }
+      const existingOrder = await this.orderStore.getOrderById(existingKey.orderId);
+      if (existingOrder) {
+        const existingEvents = await this.orderStore.listOrderEvents(existingOrder.orderId);
+        return {
+          httpStatus: 200,
+          result: {
+            idempotentReplay: true,
+            paymentAttached: false,
+            order: await this.hydrateOrderDto(existingOrder, true),
+            events: existingEvents.map((e) => this.toEventDto(e)),
+          },
+        };
+      }
+    }
+
+    // Never trust client prices, regionId, or serviceability status.
+    const check = await validateDeliveryAddressAtCheckout(
+      {
+        lat: parsed.lat,
+        lng: parsed.lng,
+        outletId: parsed.outletId,
+        items: parsed.items,
+      },
+      { restaurantStore: this.restaurantStore, catalogStore: this.catalogStore },
+    );
+    if (!check.valid || !check.coverage?.serviceable) {
+      throw new AppError(409, 'CONFLICT', check.message, [
+        { field: 'location', issue: check.reason },
+      ]);
+    }
+
+    const outlet = await this.restaurantStore.getOutletById(check.outletId);
+    if (!outlet) {
+      throw new AppError(404, 'NOT_FOUND', `Outlet "${check.outletId}" not found`);
+    }
+
+    const orderId = `ord_${crypto.randomUUID()}`;
+    const orderNumber = generateOrderNumber(now);
+    const quoteId = `cod_${orderId}`;
+    const travelMinutes = Math.max(8, Math.round((check.coverage.distanceKm ?? 0) * 4));
+    const deliveryBaseFeePaise = Math.min(2000, check.deliveryFeePaise);
+    const deliveryDistanceFeePaise = Math.max(0, check.deliveryFeePaise - deliveryBaseFeePaise);
+
+    const orderRecord: OrderRecord = {
+      orderId,
+      orderNumber,
+      customerId,
+      quoteId,
+      paymentId: null,
+      restaurantId: outlet.restaurantId,
+      outletId: outlet.outletId,
+      outletName: outlet.name,
+      brandName: outlet.brandName,
+      outletInspectionStatus: outlet.platformInspectionStatus,
+      outletSafetyScore: outlet.publishedSafetyScore,
+      status: 'CONFIRMED',
+      version: 1,
+      currency: 'INR',
+      pricingBreakdown: {
+        itemsSubtotalPaise: check.subtotalPaise,
+        discountPaise: 0,
+        discountedSubtotalPaise: check.subtotalPaise,
+        packagingChargePaise: 0,
+        deliveryBaseFeePaise,
+        deliveryDistanceFeePaise,
+        deliveryFeePaise: check.deliveryFeePaise,
+        platformFeePaise: 0,
+        taxableSubtotalPaise: check.subtotalPaise,
+        gstTaxPaise: 0,
+        cgstPaise: 0,
+        sgstPaise: 0,
+        tipPaise: 0,
+        totalPayablePaise: check.totalPaise,
+        formattedTotalPayableInr: formatInrFromPaise(check.totalPaise),
+      },
+      couponCode: null,
+      addressSnapshot: {
+        addressId: null,
+        label: 'Gangasagar COD',
+        streetAddress: parsed.address,
+        locality: parsed.locality,
+        city: 'Gangasagar',
+        zoneId: null,
+        coordinates: [parsed.lng, parsed.lat],
+      },
+      estimatedDeliveryMinutes: outlet.prepTimeMinutes + travelMinutes,
+      prepTimeMinutes: outlet.prepTimeMinutes,
+      specialInstructions: parsed.specialInstructions ?? null,
+      deliveryOtp: generateDeliveryOtp(),
+      cancellation: null,
+      confirmedAt: now,
+      preparingAt: null,
+      readyForPickupAt: null,
+      outForDeliveryAt: null,
+      deliveredAt: null,
+      cancelledAt: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    const items: OrderItemRecord[] = [];
+    for (const line of check.items) {
+      const menuItem = await this.catalogStore.getMenuItemById(line.itemId);
+      items.push({
+        orderItemId: `oitm_${crypto.randomUUID()}`,
+        orderId,
+        menuItemId: line.itemId,
+        title: line.title,
+        dietaryType: menuItem?.dietaryType ?? 'PURE_VEG',
+        allergens: menuItem ? [...menuItem.allergens] : [],
+        gstTaxSlab: menuItem?.gstTaxSlab ?? 'RESTAURANT_5_PCT',
+        quantity: line.quantity,
+        unitPricePaise: line.unitPricePaise,
+        lineTotalPaise: line.lineTotalPaise,
+        selectionSummary: 'Cash on Delivery',
+        createdAt: now,
+      });
+    }
+
+    const events: OrderEventRecord[] = [
+      {
+        eventId: `oevt_${crypto.randomUUID()}`,
+        orderId,
+        eventType: 'ORDER_CREATED',
+        fromStatus: null,
+        toStatus: 'CONFIRMED',
+        actorId: customerId,
+        actorRole: 'CUSTOMER',
+        note: `Created COD order ${orderNumber} (${formatInrFromPaise(check.totalPaise)})`,
+        occurredAt: now,
+      },
+      {
+        eventId: `oevt_${crypto.randomUUID()}`,
+        orderId,
+        eventType: 'ORDER_CONFIRMED',
+        fromStatus: 'AWAITING_PAYMENT',
+        toStatus: 'CONFIRMED',
+        actorId: 'SYSTEM',
+        actorRole: 'SYSTEM',
+        note: `Cash on Delivery confirmed (${formatInrFromPaise(check.totalPaise)} due at handover)`,
+        occurredAt: new Date(now.getTime() + 1),
+      },
+    ];
+
+    const outboxEvents: OutboxEventRecord[] = [
+      {
+        outboxEventId: `obx_${crypto.randomUUID()}`,
+        eventType: 'ORDER_CONFIRMED',
+        aggregateType: 'ORDER',
+        aggregateId: orderId,
+        payload: {
+          orderId,
+          orderNumber,
+          customerId,
+          outletId: outlet.outletId,
+          paymentMethod: 'COD',
+          totalAmountPaise: check.totalPaise,
+        },
+        status: 'PENDING',
+        occurredAt: new Date(now.getTime() + 1),
+      },
+    ];
+
+    const createResult = await this.orderStore.createOrderBundleAtomically({
+      order: orderRecord,
+      items,
+      events,
+      outboxEvents,
+    });
+    if (!createResult.created) {
+      throw new AppError(409, 'CONFLICT', 'Order creation conflicted, please retry');
+    }
+
+    await this.orderStore.saveIdempotencyKeyIfAbsent({
+      operation: 'orders.create_cod',
+      key: idempotencyKey,
+      actorId: customerId,
+      requestHash,
+      responseStatus: 201,
+      orderId: createResult.order.orderId,
+      createdAt: now,
+      expiresAt: new Date(now.getTime() + ORDER_IDEMPOTENCY_TTL_SECONDS * 1000),
+    });
+
+    this.logger.info('orders.cod_created', {
+      orderId: createResult.order.orderId,
+      orderNumber: createResult.order.orderNumber,
+      customerId,
+      outletId: outlet.outletId,
+      totalPayablePaise: createResult.order.pricingBreakdown.totalPayablePaise,
+    });
+
+    return {
+      httpStatus: 201,
+      result: {
+        idempotentReplay: false,
+        paymentAttached: false,
         order: await this.hydrateOrderDto(createResult.order, true),
         events: events.map((e) => this.toEventDto(e)),
       },
