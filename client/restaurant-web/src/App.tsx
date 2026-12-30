@@ -17,36 +17,36 @@ export interface PartnerOutletView {
   zone: string;
   fssaiExpiresOn: string;
   prepSlaMinutes: number;
-  dailyEvidenceSubmitted: boolean;
+  menuHoursReviewed: boolean;
   readinessState: 'OPEN_FOR_ORDERS' | 'ACTION_REQUIRED';
 }
 
 const INITIAL_SAMPLE_OUTLETS: PartnerOutletView[] = [
   {
-    outletId: 'outlet_arsalan_pc',
-    name: 'Arsalan — Park Circus Flagship',
-    zone: 'Park Circus',
+    outletId: 'outlet_rudranagar_demo',
+    name: 'Rudranagar Spice Kitchen (Demo)',
+    zone: 'Rudranagar Bazar (region_5_rudranagar_bazar)',
     fssaiExpiresOn: '2027-08-19',
     prepSlaMinutes: 22,
-    dailyEvidenceSubmitted: true,
+    menuHoursReviewed: true,
     readinessState: 'OPEN_FOR_ORDERS',
   },
   {
-    outletId: 'outlet_balaram_bg',
-    name: 'Balaram Mullick & Radharaman Mullick — Ballygunge',
-    zone: 'Ballygunge',
+    outletId: 'outlet_krishnanagar_demo',
+    name: 'Krishnanagar Coastal Meals (Demo)',
+    zone: 'Krishnanagar (region_2_krishnanagar)',
     fssaiExpiresOn: '2027-11-04',
-    prepSlaMinutes: 15,
-    dailyEvidenceSubmitted: true,
+    prepSlaMinutes: 18,
+    menuHoursReviewed: true,
     readinessState: 'OPEN_FOR_ORDERS',
   },
   {
-    outletId: 'outlet_saltlake_test',
-    name: 'Salt Lake Central Cloud Kitchen — Sector V',
-    zone: 'Salt Lake',
+    outletId: 'outlet_kalibazar_demo',
+    name: 'Kalibazar Veg Rasoi (Demo)',
+    zone: 'Kalibazar (region_4_kalibazar)',
     fssaiExpiresOn: '2026-12-15',
-    prepSlaMinutes: 28,
-    dailyEvidenceSubmitted: false,
+    prepSlaMinutes: 25,
+    menuHoursReviewed: false,
     readinessState: 'ACTION_REQUIRED',
   },
 ];
@@ -87,7 +87,7 @@ export function App() {
   const [onboardEmail, setOnboardEmail] = useState('');
   const [onboardPhone, setOnboardPhone] = useState('');
   const [onboardPassword, setOnboardPassword] = useState('');
-  const [onboardZone, setOnboardZone] = useState('Salt Lake Sector V');
+  const [onboardZone, setOnboardZone] = useState('Rudranagar Bazar');
   const [fssaiNumber, setFssaiNumber] = useState('');
   const [gstin, setGstin] = useState('');
   const [addressLine, setAddressLine] = useState('');
@@ -320,7 +320,7 @@ export function App() {
       zone: onboardZone,
       fssaiExpiresOn: '2028-12-31',
       prepSlaMinutes: 20,
-      dailyEvidenceSubmitted: true,
+      menuHoursReviewed: true,
       readinessState: 'OPEN_FOR_ORDERS',
     };
 
@@ -392,7 +392,7 @@ export function App() {
               <img src="./logo.png" alt="BHOJORA emblem" width={40} height={40} />
               <div>
                 <p className="brand-name">BHOJORA Partner Portal</p>
-                <p className="brand-sub">Kolkata Kitchen Discovery &amp; Verification Network</p>
+                <p className="brand-sub">Gangasagar Kitchen &amp; Partner Delivery Network</p>
               </div>
             </div>
 
@@ -722,21 +722,17 @@ export function App() {
                       </div>
 
                       <div className="field">
-                        <label htmlFor="onboardZone">Service Corridor / Zone *</label>
+                        <label htmlFor="onboardZone">Gangasagar Phase 1 Service Region *</label>
                         <select
                           id="onboardZone"
                           value={onboardZone}
                           onChange={(e) => setOnboardZone(e.target.value)}
                         >
-                          <option value="Salt Lake Sector V">Salt Lake Sector V</option>
-                          <option value="Park Street & Camac Street">
-                            Park Street &amp; Camac Street
+                          <option value="Rudranagar Bazar">
+                            Rudranagar Bazar (region_5_rudranagar_bazar)
                           </option>
-                          <option value="Ballygunge & Gariahat">Ballygunge &amp; Gariahat</option>
-                          <option value="Bhowanipore / South Kolkata">
-                            Bhowanipore / South Kolkata
-                          </option>
-                          <option value="New Town Action Area I">New Town Action Area I</option>
+                          <option value="Krishnanagar">Krishnanagar (region_2_krishnanagar)</option>
+                          <option value="Kalibazar">Kalibazar (region_4_kalibazar)</option>
                         </select>
                       </div>
 
@@ -794,7 +790,7 @@ export function App() {
                           required
                           value={addressLine}
                           onChange={(e) => setAddressLine(e.target.value)}
-                          placeholder="Plot 12, Block EP & GP, Sector V, Bidhannagar, Kolkata 700091"
+                          placeholder="Main Road, Rudranagar Bazar, Gangasagar, South 24 Parganas 743373"
                         />
                       </div>
                     </div>
@@ -916,9 +912,7 @@ export function App() {
                 <img src="./logo.png" alt="BHOJORA emblem" width={44} height={44} />
                 <div>
                   <p className="brand-name">BHOJORA Partner Network</p>
-                  <p className="brand-sub">
-                    Kolkata Restaurant &amp; Cloud Kitchen Operating Alliance
-                  </p>
+                  <p className="brand-sub">Gangasagar Restaurant &amp; Kitchen Partner Network</p>
                 </div>
               </div>
               <div className="footer-quick-actions">
@@ -1179,9 +1173,8 @@ export function App() {
                         <div className="policy-card-icon">📞</div>
                         <h4 className="policy-card-title">2-Hour Kitchen Dispute SLA</h4>
                         <p className="policy-card-desc">
-                          Direct hotline (+91 33 2244 8800) to our Kolkata Partner Support desk.
-                          Dedicated human case managers resolve order disputes or rider issues
-                          within 2 hours.
+                          Direct support desk for Gangasagar restaurant partners. Dedicated human
+                          case managers resolve order disputes or rider issues promptly.
                         </p>
                       </div>
                     </div>
@@ -1594,8 +1587,8 @@ export function App() {
 
             <div className="footer-statutory-row">
               <div>
-                <strong>Bhojora Technologies Pvt. Ltd.</strong> · Registered Office: Ground Floor,
-                Webel IT Park, Sector V, Bidhannagar, Kolkata 700091, WB.
+                <strong>Bhojora Food Delivery</strong> · Service Area: Rudranagar Bazar,
+                Krishnanagar &amp; Kalibazar, Gangasagar, South 24 Parganas 743373, WB.
               </div>
               <div>
                 FSSAI Central Lic. No: <strong>12826001000123</strong> · Grievance Officer:
@@ -1726,10 +1719,8 @@ export function App() {
               </li>
               <li>
                 <span>Menu stock &amp; hours reviewed</span>
-                <span
-                  className={`badge ${selectedOutlet.dailyEvidenceSubmitted ? '' : 'badge-warn'}`}
-                >
-                  {selectedOutlet.dailyEvidenceSubmitted ? 'Confirmed' : 'Due Now'}
+                <span className={`badge ${selectedOutlet.menuHoursReviewed ? '' : 'badge-warn'}`}>
+                  {selectedOutlet.menuHoursReviewed ? 'Confirmed' : 'Due Now'}
                 </span>
               </li>
               <li>
@@ -1794,8 +1785,8 @@ export function App() {
 
       <footer className="footer">
         <div className="topbar-inner">
-          <span>BHOJORA Partner Operations — Independent Kitchen Verification Network</span>
-          <span>Kolkata Launch Grid · Session Active</span>
+          <span>BHOJORA Partner Operations — Gangasagar Food Delivery Network</span>
+          <span>Gangasagar Phase 1 Grid · Session Active</span>
         </div>
       </footer>
     </>
