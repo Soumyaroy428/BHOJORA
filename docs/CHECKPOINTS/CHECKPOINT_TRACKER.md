@@ -142,7 +142,8 @@
 | `CP-07.05` | Transform `RestaurantOnboardingPanel.tsx` to Gangasagar | `APPROVED` | 2026-12-30 | Prettier, ESLint, `@bhojora/restaurant-web` build (`tsc` + Vite), 595-file secret scan & residual UI scan (0 hits) passed | Self-reviewed | Approved | Committed | `client/restaurant-web/src/components/RestaurantOnboardingPanel.tsx`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Committed (`172141e`) |
 | `CP-07.06` | Phase 07 Gate — Restaurant Partner Portal closeout | `APPROVED` | 2026-12-30 | Prettier, ESLint, 6/6 workspace `typecheck`, 6/6 workspace builds, 48/48 backend test suites & 595-file secret scan passed | Self-reviewed | Approved | Committed | `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Pushed (`93c69a3`); Phase 07 closed |
 | `CP-08.01` | Audit `delivery-mobile` & plan Gangasagar upgrade | `APPROVED` | 2026-12-30 | Read-only audit (35 legacy hits, 22 backend delivery routes) | Self-reviewed | Approved | Committed | `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Approved by owner |
-| `CP-08.02` | Transform `delivery-mobile/src/App.tsx` to Gangasagar | `APPROVED` | 2026-12-30 | Prettier, ESLint, `@bhojora/delivery-mobile` build (`tsc` + Vite), 595-file secret scan & residual scan (0 UI hits; 5 wire-compat refs) passed | Self-reviewed | Approved | Committed | `client/delivery-mobile/src/App.tsx`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Phase 1 regions, Gangasagar demo order, SOS/hub copy; backend `zoneId`/`city` compat preserved |
+| `CP-08.02` | Transform `delivery-mobile/src/App.tsx` to Gangasagar | `APPROVED` | 2026-12-30 | Prettier, ESLint, `@bhojora/delivery-mobile` build (`tsc` + Vite), 595-file secret scan & residual scan (0 UI hits; 5 wire-compat refs) passed | Self-reviewed | Approved | Committed | `client/delivery-mobile/src/App.tsx`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Committed (`1964b59`) |
+| `CP-08.03` | Phase 08 Gate — Delivery Partner App closeout | `APPROVED` | 2026-12-30 | Prettier, ESLint, 6/6 workspace `typecheck`, 6/6 workspace builds, 48/48 backend test suites & 595-file secret scan passed | Self-reviewed | Approved | Committed | `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Phase 08 closed; 0 residual UI hits in `delivery-mobile` |
 
 ## Future Phases Summary (`02–17`)
 
@@ -154,7 +155,8 @@
 | `Phase 05` (`CP-05.01–05.15`) | Authentication & Authorization | `APPROVED` | Completed & approved (`c38fb6f`–`CP-05.15`, 47/47 tests passing) |
 | `Phase 06` (`CP-06.01–06.15`) | Customer Mobile App & Location Discovery | `APPROVED` | Completed & approved (`a188375`–`CP-06.15`, `48/48` tests, APK built) |
 | `Phase 07` (`CP-07.01–07.06`) | Restaurant Partner Portal (`restaurant-web`) | `APPROVED` | Completed & approved (`a1ad2f4`–`CP-07.06`, `48/48` tests, `0` residual hits) |
-| `Phase 08` | Delivery Partner App (`delivery-mobile`) | `IN_PROGRESS` | `CP-08.01` audit & Gangasagar upgrade plan |
-| `Phase 09–11` | Order Engine, Dispatch & COD Finance | `NOT_STARTED` | Sequential phase approvals |
+| `Phase 08` (`CP-08.01–08.03`) | Delivery Partner App (`delivery-mobile`) | `APPROVED` | Completed & approved (`CP-08.01`–`CP-08.03`, `48/48` tests, `0` UI hits) |
+| `Phase 09` | Order Engine (Gangasagar COD & Checkout) | `IN_PROGRESS` | `CP-09.01` audit & COD checkout plan |
+| `Phase 10–11` | Dispatch & COD Finance | `NOT_STARTED` | Sequential phase approvals |
 | `Phase 12–14` | Admin Dashboard, Notifications & SEO/PWA | `NOT_STARTED` | Sequential phase approvals |
 | `Phase 15–17` | QA, End-to-End Validation & Production Launch | `NOT_STARTED` | Sequential phase approvals |
