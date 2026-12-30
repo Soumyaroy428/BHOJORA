@@ -373,6 +373,86 @@ async function run() {
       ).status,
       400,
     );
+
+    // TEST H: Valid cart inside Region 5 computes authoritative server totals (ignoring spoofed price)
+    const cartOkRes = await fetch(`${baseUrl}/cart/validate-location`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        lat: 21.73,
+        lng: 88.10575,
+        outletId: 'out_rudra_active',
+        regionId: 'region_4_kalibazar',
+        serviceable: false,
+        items: [{ itemId: 'item_biryani_rudra', quantity: 2, pricePaise: 1 }],
+      }),
+    });
+    assert.equal(cartOkRes.status, 200);
+    const cartOk = await cartOkRes.json();
+    assert.equal(cartOk.data.valid, true);
+    assert.equal(cartOk.data.reason, 'VALID');
+    assert.equal(cartOk.data.subtotalPaise, 36000);
+    assert.equal(cartOk.data.deliveryFeePaise, 2000);
+    assert.equal(cartOk.data.totalPaise, 38000);
+
+    // TEST H: Moving customer address to Region 2 (outside Rudranagar 5 km radius) blocks cart
+    const cartMovedRes = await fetch(`${baseUrl}/cart/validate-location`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        lat: 21.777352,
+        lng: 88.092519,
+        outletId: 'out_rudra_active',
+        items: [{ itemId: 'item_biryani_rudra', quantity: 1 }],
+      }),
+    });
+    assert.equal(cartMovedRes.status, 200);
+    const cartMoved = await cartMovedRes.json();
+    assert.equal(cartMoved.data.valid, false);
+    assert.equal(cartMoved.data.reason, 'OUTSIDE_DELIVERY_RADIUS');
+
+    // TEST H: Moving customer address outside Gangasagar returns exact out-of-service message
+    const cartOutRes = await fetch(`${baseUrl}/cart/validate-location`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        lat: 22.5806,
+        lng: 88.4317,
+        outletId: 'out_rudra_active',
+        items: [{ itemId: 'item_biryani_rudra', quantity: 1 }],
+      }),
+    });
+    assert.equal(cartOutRes.status, 200);
+    const cartOut = await cartOutRes.json();
+    assert.equal(cartOut.data.valid, false);
+    assert.equal(cartOut.data.reason, 'CUSTOMER_OUT_OF_AREA');
+    assert.equal(cartOut.data.message, OUT_OF_SERVICE_MESSAGE);
+
+    // TEST I + single-restaurant rule: unavailable/zero-stock/wrong-restaurant items flagged
+    const cartBadItemsRes = await fetch(`${baseUrl}/cart/validate-location`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        lat: 21.73,
+        lng: 88.10575,
+        outletId: 'out_rudra_active',
+        items: [
+          { itemId: 'item_biryani_rudra', quantity: 1 },
+          { itemId: 'item_biryani_soldout', quantity: 1 },
+          { itemId: 'item_unavailable', quantity: 1 },
+          { itemId: 'item_veg_kali', quantity: 1 },
+        ],
+      }),
+    });
+    assert.equal(cartBadItemsRes.status, 200);
+    const cartBadItems = await cartBadItemsRes.json();
+    assert.equal(cartBadItems.data.valid, false);
+    assert.equal(cartBadItems.data.reason, 'ITEMS_UNAVAILABLE');
+    assert.deepEqual(cartBadItems.data.unavailableItemIds, [
+      'item_biryani_soldout',
+      'item_unavailable',
+      'item_veg_kali',
+    ]);
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }

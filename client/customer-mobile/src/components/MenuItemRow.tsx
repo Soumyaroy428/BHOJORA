@@ -11,6 +11,7 @@ interface MenuItemRowProps {
   subtitle?: string;
   allergenLabels?: string[];
   metaLine?: string;
+  action?: React.ReactNode;
 }
 
 const DIETARY_LABEL: Record<DietaryType, string> = {
@@ -27,6 +28,7 @@ export function MenuItemRow({
   subtitle,
   allergenLabels,
   metaLine,
+  action,
 }: MenuItemRowProps) {
   const isVeg = dietaryType === 'PURE_VEG';
   const isEgg = dietaryType === 'EGG';
@@ -69,6 +71,8 @@ export function MenuItemRow({
       ) : null}
 
       {metaLine ? <Text style={styles.metaText}>{metaLine}</Text> : null}
+
+      {action ? <View style={styles.actionRow}>{action}</View> : null}
     </View>
   );
 }
@@ -132,5 +136,10 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.ink800,
     fontWeight: '600',
+  },
+  actionRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    marginTop: spacing.xs,
   },
 });

@@ -141,7 +141,8 @@ export async function validateCustomerLocation(
   } = {},
 ): Promise<ValidatedLocationResult> {
   const config = options.config ?? loadDefaultGangasagarGeoConfig();
-  const geocodingProvider = options.geocodingProvider ?? new LocalGangasagarGeocodingProvider(config);
+  const geocodingProvider =
+    options.geocodingProvider ?? new LocalGangasagarGeocodingProvider(config);
   const matchMode: RegionMatchMode = input.matchMode ?? 'RADIUS';
   const hasLat = input.lat !== undefined;
   const hasLng = input.lng !== undefined;
@@ -399,7 +400,8 @@ export async function getServiceableRestaurants(
 }> {
   const config = deps.config ?? loadDefaultGangasagarGeoConfig();
   const rawLimit = params.limit !== undefined && Number.isFinite(params.limit) ? params.limit : 20;
-  const rawOffset = params.offset !== undefined && Number.isFinite(params.offset) ? params.offset : 0;
+  const rawOffset =
+    params.offset !== undefined && Number.isFinite(params.offset) ? params.offset : 0;
   const limit = Math.min(Math.max(Math.round(rawLimit), 1), 50);
   const offset = Math.max(Math.round(rawOffset), 0);
   const openOnly = params.openOnly ?? true;
@@ -514,7 +516,8 @@ export async function getAvailableMenuItems(
   offset: number;
 }> {
   const rawLimit = params.limit !== undefined && Number.isFinite(params.limit) ? params.limit : 20;
-  const rawOffset = params.offset !== undefined && Number.isFinite(params.offset) ? params.offset : 0;
+  const rawOffset =
+    params.offset !== undefined && Number.isFinite(params.offset) ? params.offset : 0;
   const limit = Math.min(Math.max(Math.round(rawLimit), 1), 50);
   const offset = Math.max(Math.round(rawOffset), 0);
   const { serviceability, restaurants } = await getServiceableRestaurants(
@@ -597,5 +600,259 @@ export async function getAvailableMenuItems(
     totalCount: available.length,
     limit,
     offset,
+  };
+}
+
+export interface CartValidationItemInput {
+  itemId: string;
+  quantity: number;
+  // Explicitly ignored — never trust client-submitted prices.
+  pricePaise?: unknown;
+}
+
+export interface CartValidatedItemDto {
+  itemId: string;
+  title: string;
+  quantity: number;
+  unitPricePaise: number;
+  lineTotalPaise: number;
+  available: boolean;
+  reason: 'AVAILABLE' | 'NOT_FOUND' | 'WRONG_RESTAURANT' | 'UNAVAILABLE' | 'OUT_OF_STOCK';
+}
+
+export interface CheckoutLocationValidationResult {
+  valid: boolean;
+  reason:
+    | 'VALID'
+    | 'CUSTOMER_OUT_OF_AREA'
+    | 'OUTLET_NOT_FOUND'
+    | 'OUTLET_NOT_ACTIVE'
+    | 'OUTLET_CLOSED'
+    | 'OUTLET_OUTSIDE_ACTIVE_REGION'
+    | 'OUTSIDE_DELIVERY_RADIUS'
+    | 'EMPTY_CART'
+    | 'ITEMS_UNAVAILABLE';
+  message: string;
+  outletId: string;
+  serviceability: ValidatedLocationResult;
+  coverage: RestaurantCoverageResult | null;
+  items: CartValidatedItemDto[];
+  unavailableItemIds: string[];
+  subtotalPaise: number;
+  deliveryFeePaise: number;
+  totalPaise: number;
+}
+
+export async function validateDeliveryAddressAtCheckout(
+  input: {
+    lat: number;
+    lng: number;
+    outletId: string;
+    items: CartValidationItemInput[];
+    matchMode?: RegionMatchMode;
+    enforceHours?: boolean;
+    atDate?: Date;
+  },
+  deps: {
+    restaurantStore: RestaurantStore;
+    catalogStore: CatalogStore;
+    config?: GangasagarGeoConfig;
+  },
+): Promise<CheckoutLocationValidationResult> {
+  const config = deps.config ?? loadDefaultGangasagarGeoConfig();
+  const outletId = input.outletId.trim();
+  if (!outletId) {
+    throw new AppError(400, 'VALIDATION_ERROR', 'outletId is required');
+  }
+  if (!Array.isArray(input.items) || input.items.length === 0) {
+    const serviceability = await validateCustomerLocation(
+      { lat: input.lat, lng: input.lng, matchMode: input.matchMode },
+      { config },
+    );
+    return {
+      valid: false,
+      reason: 'EMPTY_CART',
+      message: 'Your cart is empty.',
+      outletId,
+      serviceability,
+      coverage: null,
+      items: [],
+      unavailableItemIds: [],
+      subtotalPaise: 0,
+      deliveryFeePaise: 0,
+      totalPaise: 0,
+    };
+  }
+
+  const serviceability = await validateCustomerLocation(
+    { lat: input.lat, lng: input.lng, matchMode: input.matchMode },
+    { config },
+  );
+
+  const allOutlets = await deps.restaurantStore.listAllOutlets();
+  const outlet = allOutlets.find((o) => o.outletId === outletId || o.restaurantId === outletId);
+  if (!outlet) {
+    return {
+      valid: false,
+      reason: 'OUTLET_NOT_FOUND',
+      message: 'The selected restaurant could not be found.',
+      outletId,
+      serviceability,
+      coverage: null,
+      items: [],
+      unavailableItemIds: input.items.map((i) => i.itemId),
+      subtotalPaise: 0,
+      deliveryFeePaise: 0,
+      totalPaise: 0,
+    };
+  }
+
+  const coverage = validateRestaurantCoverage(outlet, input.lat, input.lng, {
+    config,
+    matchMode: input.matchMode,
+    atDate: input.atDate,
+    enforceHours: input.enforceHours,
+  });
+
+  const validatedItems: CartValidatedItemDto[] = [];
+  const unavailableItemIds: string[] = [];
+  let subtotalPaise = 0;
+
+  for (const rawItem of input.items) {
+    const itemId = String(rawItem.itemId ?? '').trim();
+    const quantity = Number(rawItem.quantity);
+    if (!itemId || !Number.isInteger(quantity) || quantity < 1 || quantity > 50) {
+      throw new AppError(
+        400,
+        'VALIDATION_ERROR',
+        'Each cart item must have a non-empty itemId and integer quantity between 1 and 50',
+      );
+    }
+
+    const record = await deps.catalogStore.getMenuItemById(itemId);
+    if (!record) {
+      unavailableItemIds.push(itemId);
+      validatedItems.push({
+        itemId,
+        title: 'Unknown item',
+        quantity,
+        unitPricePaise: 0,
+        lineTotalPaise: 0,
+        available: false,
+        reason: 'NOT_FOUND',
+      });
+      continue;
+    }
+
+    if (record.outletId !== outlet.outletId) {
+      unavailableItemIds.push(itemId);
+      validatedItems.push({
+        itemId,
+        title: record.title,
+        quantity,
+        unitPricePaise: record.pricePaise,
+        lineTotalPaise: 0,
+        available: false,
+        reason: 'WRONG_RESTAURANT',
+      });
+      continue;
+    }
+
+    if (!record.isAvailable || !Number.isFinite(record.pricePaise) || record.pricePaise <= 0) {
+      unavailableItemIds.push(itemId);
+      validatedItems.push({
+        itemId,
+        title: record.title,
+        quantity,
+        unitPricePaise: Math.max(0, record.pricePaise),
+        lineTotalPaise: 0,
+        available: false,
+        reason: 'UNAVAILABLE',
+      });
+      continue;
+    }
+
+    if (record.dailyStockRemaining !== null && record.dailyStockRemaining < quantity) {
+      unavailableItemIds.push(itemId);
+      validatedItems.push({
+        itemId,
+        title: record.title,
+        quantity,
+        unitPricePaise: record.pricePaise,
+        lineTotalPaise: 0,
+        available: false,
+        reason: 'OUT_OF_STOCK',
+      });
+      continue;
+    }
+
+    const lineTotalPaise = record.pricePaise * quantity;
+    subtotalPaise += lineTotalPaise;
+    validatedItems.push({
+      itemId,
+      title: record.title,
+      quantity,
+      unitPricePaise: record.pricePaise,
+      lineTotalPaise,
+      available: true,
+      reason: 'AVAILABLE',
+    });
+  }
+
+  const deliveryFeePaise =
+    coverage.serviceable && coverage.distanceKm !== null
+      ? computeDeliveryFeePaise(coverage.distanceKm)
+      : 0;
+
+  if (!coverage.serviceable) {
+    const failureReason = coverage.reason === 'SERVICEABLE' ? 'OUTLET_NOT_ACTIVE' : coverage.reason;
+    const message =
+      failureReason === 'CUSTOMER_OUT_OF_AREA'
+        ? OUT_OF_SERVICE_MESSAGE
+        : `${outlet.name} cannot deliver to your selected address.`;
+    return {
+      valid: false,
+      reason: failureReason,
+      message,
+      outletId: outlet.outletId,
+      serviceability,
+      coverage,
+      items: validatedItems,
+      unavailableItemIds,
+      subtotalPaise,
+      deliveryFeePaise: 0,
+      totalPaise: subtotalPaise,
+    };
+  }
+
+  if (unavailableItemIds.length > 0) {
+    return {
+      valid: false,
+      reason: 'ITEMS_UNAVAILABLE',
+      message:
+        'Some items in your cart are unavailable, out of stock, or belong to another restaurant.',
+      outletId: outlet.outletId,
+      serviceability,
+      coverage,
+      items: validatedItems,
+      unavailableItemIds,
+      subtotalPaise,
+      deliveryFeePaise,
+      totalPaise: subtotalPaise + deliveryFeePaise,
+    };
+  }
+
+  return {
+    valid: true,
+    reason: 'VALID',
+    message: `${outlet.name} can deliver your cart to the selected address.`,
+    outletId: outlet.outletId,
+    serviceability,
+    coverage,
+    items: validatedItems,
+    unavailableItemIds: [],
+    subtotalPaise,
+    deliveryFeePaise,
+    totalPaise: subtotalPaise + deliveryFeePaise,
   };
 }

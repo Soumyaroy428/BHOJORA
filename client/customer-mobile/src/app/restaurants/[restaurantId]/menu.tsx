@@ -9,6 +9,7 @@ import { getCopy } from '@/config/i18n';
 import { colors, radii, spacing, typography } from '@/config/theme';
 import { MobileApiError } from '@/lib/apiClient';
 import { useAuth } from '@/lib/authContext';
+import { useCart } from '@/lib/cartContext';
 import {
   createDiscoveryApi,
   type DietaryType,
@@ -34,6 +35,14 @@ export default function RestaurantMenuScreen() {
   const outletId = typeof restaurantId === 'string' ? restaurantId : '';
   const router = useRouter();
   const { apiClient, user } = useAuth();
+  const {
+    items: cartItems,
+    totalItemCount,
+    outletName: cartOutletName,
+    addItem,
+    updateQuantity,
+    clearCart,
+  } = useCart();
   const { selectedLocation } = useLocationContext();
   const copy = getCopy(user?.languagePreference ?? 'en-IN');
 
@@ -44,6 +53,7 @@ export default function RestaurantMenuScreen() {
   const [coverage, setCoverage] = useState<RestaurantCoverageResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [cartNotice, setCartNotice] = useState<string | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
   const seqRef = useRef(0);
@@ -190,26 +200,99 @@ export default function RestaurantMenuScreen() {
             </View>
           ) : null}
 
+          {cartNotice ? (
+            <View style={styles.conflictBox} accessibilityRole="alert">
+              <Text style={styles.conflictText}>{cartNotice}</Text>
+              <View style={styles.conflictActions}>
+                <AppButton
+                  label="Clear cart"
+                  variant="secondary"
+                  onPress={() => {
+                    clearCart();
+                    setCartNotice(null);
+                  }}
+                />
+                <AppButton label="Dismiss" variant="outline" onPress={() => setCartNotice(null)} />
+              </View>
+            </View>
+          ) : null}
+
           {groupedSections.map(({ category, items }) => (
             <View key={category.categoryId} style={styles.panel}>
               <Text style={typography.heading}>{category.name}</Text>
               {category.description ? (
                 <Text style={typography.caption}>{category.description}</Text>
               ) : null}
-              {items.map((item) => (
-                <MenuItemRow
-                  key={item.itemId}
-                  title={item.title}
-                  description={item.description}
-                  pricePaise={item.pricePaise}
-                  dietaryType={item.dietaryType}
-                  allergenLabels={item.allergenLabels}
-                />
-              ))}
+              {items.map((item) => {
+                const inCart = cartItems.find((c) => c.itemId === item.itemId);
+                return (
+                  <MenuItemRow
+                    key={item.itemId}
+                    title={item.title}
+                    description={item.description}
+                    pricePaise={item.pricePaise}
+                    dietaryType={item.dietaryType}
+                    allergenLabels={item.allergenLabels}
+                    action={
+                      inCart ? (
+                        <View style={styles.qtyControl}>
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={`Decrease ${item.title}`}
+                            onPress={() => updateQuantity(item.itemId, inCart.quantity - 1)}
+                            style={styles.qtyBtn}
+                          >
+                            <Text style={styles.qtyText}>−</Text>
+                          </Pressable>
+                          <Text style={styles.qtyCount}>{inCart.quantity}</Text>
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={`Increase ${item.title}`}
+                            onPress={() => updateQuantity(item.itemId, inCart.quantity + 1)}
+                            style={styles.qtyBtn}
+                          >
+                            <Text style={styles.qtyText}>+</Text>
+                          </Pressable>
+                        </View>
+                      ) : (
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Add ${item.title}`}
+                          onPress={() => {
+                            if (!catalog) return;
+                            const status = addItem(
+                              { outletId: catalog.outletId, outletName: catalog.outletName },
+                              {
+                                itemId: item.itemId,
+                                title: item.title,
+                                pricePaise: item.pricePaise,
+                              },
+                            );
+                            if (status === 'DIFFERENT_RESTAURANT') {
+                              setCartNotice(
+                                `Your cart already has items from ${cartOutletName ?? 'another restaurant'}. Clear your cart to order from ${catalog.outletName}.`,
+                              );
+                            } else {
+                              setCartNotice(null);
+                            }
+                          }}
+                          style={styles.addBtn}
+                        >
+                          <Text style={styles.addBtnText}>Add</Text>
+                        </Pressable>
+                      )
+                    }
+                  />
+                );
+              })}
             </View>
           ))}
 
-          <AppButton label="Go to Cart" variant="outline" onPress={() => router.push('/cart')} />
+          <AppButton
+            label={totalItemCount > 0 ? `View Cart (${totalItemCount})` : 'Go to Cart'}
+            variant={totalItemCount > 0 ? 'primary' : 'outline'}
+            onPress={() => router.push('/cart')}
+          />
         </>
       )}
     </ScreenContainer>
@@ -255,5 +338,60 @@ const styles = StyleSheet.create({
     paddingTop: spacing.lg,
     paddingBottom: spacing.xs,
     gap: spacing.xs,
+  },
+  conflictBox: {
+    backgroundColor: colors.dangerSoft,
+    borderWidth: 1,
+    borderColor: colors.danger,
+    borderRadius: radii.card,
+    padding: spacing.md,
+    gap: spacing.sm,
+  },
+  conflictText: {
+    ...typography.label,
+    color: colors.danger,
+  },
+  conflictActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  addBtn: {
+    minHeight: 36,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radii.input,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    backgroundColor: colors.surface,
+    justifyContent: 'center',
+  },
+  addBtnText: {
+    ...typography.label,
+    color: colors.primary,
+    fontWeight: '700',
+  },
+  qtyControl: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.primary,
+    borderRadius: radii.input,
+    backgroundColor: colors.primarySoft,
+  },
+  qtyBtn: {
+    minWidth: 36,
+    minHeight: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qtyText: {
+    ...typography.label,
+    color: colors.primary,
+    fontWeight: '700',
+  },
+  qtyCount: {
+    ...typography.label,
+    color: colors.ink950,
+    minWidth: 24,
+    textAlign: 'center',
   },
 });

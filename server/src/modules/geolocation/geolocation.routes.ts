@@ -18,6 +18,7 @@ import {
   getAvailableMenuItems,
   getServiceableRestaurants,
   validateCustomerLocation,
+  validateDeliveryAddressAtCheckout,
   validateRestaurantCoverage,
 } from './serviceability.service';
 
@@ -241,7 +242,11 @@ export function createGeolocationRouter(options: GeolocationRouterOptions = {}):
       const latRaw = getQueryString(req.query.lat);
       const lngRaw = getQueryString(req.query.lng);
       if (!latRaw || !lngRaw) {
-        throw new AppError(400, 'VALIDATION_ERROR', 'Both lat and lng query parameters are required');
+        throw new AppError(
+          400,
+          'VALIDATION_ERROR',
+          'Both lat and lng query parameters are required',
+        );
       }
       const lat = parseFiniteCoord(latRaw, 'lat');
       const lng = parseFiniteCoord(lngRaw, 'lng');
@@ -278,7 +283,11 @@ export function createGeolocationRouter(options: GeolocationRouterOptions = {}):
       const latRaw = getQueryString(req.query.lat);
       const lngRaw = getQueryString(req.query.lng);
       if (!latRaw || !lngRaw) {
-        throw new AppError(400, 'VALIDATION_ERROR', 'Both lat and lng query parameters are required');
+        throw new AppError(
+          400,
+          'VALIDATION_ERROR',
+          'Both lat and lng query parameters are required',
+        );
       }
       const lat = parseFiniteCoord(latRaw, 'lat');
       const lng = parseFiniteCoord(lngRaw, 'lng');
@@ -351,6 +360,45 @@ export function createGeolocationRouter(options: GeolocationRouterOptions = {}):
 
   router.get('/menu/available', handleAvailableFood);
   router.get('/food/search', handleAvailableFood);
+
+  router.post(
+    '/cart/validate-location',
+    wrapAsync(async (req: Request, res: Response) => {
+      if (!options.restaurantStore || !options.catalogStore) {
+        throw new AppError(503, 'SERVICE_UNAVAILABLE', 'Cart validation stores are not configured');
+      }
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      if (typeof body.lat !== 'number' || typeof body.lng !== 'number') {
+        throw new AppError(400, 'VALIDATION_ERROR', 'lat and lng must be valid finite numbers');
+      }
+      const lat = parseFiniteCoord(String(body.lat), 'lat');
+      const lng = parseFiniteCoord(String(body.lng), 'lng');
+      const outletId = typeof body.outletId === 'string' ? body.outletId.trim() : '';
+      if (!outletId) {
+        throw new AppError(400, 'VALIDATION_ERROR', 'outletId is required');
+      }
+      const rawItems = Array.isArray(body.items) ? body.items : null;
+      if (!rawItems) {
+        throw new AppError(400, 'VALIDATION_ERROR', 'items must be an array');
+      }
+      const items = rawItems.map((entry) => {
+        const obj = (entry ?? {}) as Record<string, unknown>;
+        return {
+          itemId: typeof obj.itemId === 'string' ? obj.itemId : '',
+          quantity: typeof obj.quantity === 'number' ? obj.quantity : Number.NaN,
+        };
+      });
+      const matchMode = parseMatchMode(body.matchMode);
+      const enforceHours = body.enforceHours === true;
+
+      // Client-submitted pricePaise / regionId / serviceable fields are deliberately ignored.
+      const result = await validateDeliveryAddressAtCheckout(
+        { lat, lng, outletId, items, matchMode, enforceHours },
+        { restaurantStore: options.restaurantStore, catalogStore: options.catalogStore, config },
+      );
+      sendSuccess(res, 200, result);
+    }),
+  );
 
   return router;
 }
