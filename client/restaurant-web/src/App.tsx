@@ -10,6 +10,7 @@ import { MenuCatalogPanel } from './components/MenuCatalogPanel';
 import { OutletZonesPanel } from './components/OutletZonesPanel';
 import { RestaurantOnboardingPanel } from './components/RestaurantOnboardingPanel';
 import { KitchenOrderDashboardPanel } from './components/KitchenOrderDashboardPanel';
+import { SalesSettlementPanel } from './components/SalesSettlementPanel';
 
 export interface PartnerOutletView {
   outletId: string;
@@ -52,7 +53,7 @@ const INITIAL_SAMPLE_OUTLETS: PartnerOutletView[] = [
 ];
 
 type PartnerAuthMode = 'SIGNIN' | 'ONBOARDING';
-type PartnerNavTab = 'KDS' | 'ONBOARDING' | 'ZONES' | 'CATALOG' | 'ALL';
+type PartnerNavTab = 'KDS' | 'SALES' | 'ONBOARDING' | 'ZONES' | 'CATALOG' | 'ALL';
 
 function getApiBase(): string {
   const configured = window.BHOJORA_API_BASE?.trim();
@@ -1639,6 +1640,7 @@ export function App() {
           {(
             [
               { key: 'KDS', label: '🛎️ Live Orders (KDS)' },
+              { key: 'SALES', label: '📊 Sales & Settlements' },
               { key: 'ONBOARDING', label: '📋 Statutory KYC & Onboarding' },
               { key: 'ZONES', label: '📍 Service Zones & Hours' },
               { key: 'CATALOG', label: '🍽️ Menu & Pricing' },
@@ -1747,6 +1749,17 @@ export function App() {
             apiBase={getApiBase()}
             accessToken={accessToken}
             activeRole={partnerActiveRole}
+            selectedOutletId={selectedOutlet.outletId}
+            selectedOutletName={selectedOutlet.name}
+            onStatusUpdate={setStatusMessage}
+          />
+        ) : null}
+
+        {/* 5. Sales, Commission & Settlements */}
+        {activeTab === 'SALES' || activeTab === 'ALL' ? (
+          <SalesSettlementPanel
+            apiBase={getApiBase()}
+            accessToken={accessToken}
             selectedOutletId={selectedOutlet.outletId}
             selectedOutletName={selectedOutlet.name}
             onStatusUpdate={setStatusMessage}

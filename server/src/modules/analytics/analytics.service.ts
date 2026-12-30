@@ -152,7 +152,7 @@ export class AnalyticsService {
       .sort((a, b) => b.quantitySold - a.quantitySold)
       .slice(0, 5);
 
-    const outletName = orders[0]?.outletName || 'Kolkata Kitchen Outlet';
+    const outletName = orders[0]?.outletName || 'Gangasagar Kitchen Outlet';
 
     return {
       outletId,
