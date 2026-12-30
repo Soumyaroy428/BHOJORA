@@ -22,14 +22,22 @@ export interface OutletZonesPanelProps {
   onStatusUpdate?: (message: string) => void;
 }
 
-const ZONE_PIN_PRESETS: Readonly<
-  Record<KolkataZoneId, { label: string; coords: [number, number] }>
-> = {
-  'salt-lake': { label: 'Salt Lake Sec V', coords: [88.4317, 22.5806] },
-  central: { label: 'Park Street', coords: [88.3526, 22.5535] },
-  south: { label: 'Ballygunge', coords: [88.3665, 22.5262] },
-  'new-town': { label: 'New Town AA-I', coords: [88.4655, 22.5922] },
-  north: { label: 'Shyambazar', coords: [88.3735, 22.6012] },
+const GANGASAGAR_PIN_PRESETS: ReadonlyArray<{
+  regionId: string;
+  label: string;
+  coords: [number, number];
+}> = [
+  { regionId: 'region_5_rudranagar_bazar', label: 'Rudranagar Bazar', coords: [88.10575, 21.73] },
+  { regionId: 'region_2_krishnanagar', label: 'Krishnanagar', coords: [88.092519, 21.777352] },
+  { regionId: 'region_4_kalibazar', label: 'Kalibazar', coords: [88.078756, 21.670843] },
+];
+
+const ZONE_LABELS: Readonly<Record<KolkataZoneId, string>> = {
+  'salt-lake': 'Legacy Zone: salt-lake',
+  central: 'Legacy Zone: central',
+  south: 'Legacy Zone: south (Gangasagar South 24 Parganas)',
+  'new-town': 'Legacy Zone: new-town',
+  north: 'Legacy Zone: north',
 };
 
 const DEFAULT_SLOTS: OperatingSlotDto[] = OPERATING_DAY_CODES.map((dayOfWeek) => ({
@@ -47,23 +55,23 @@ function validatePinField(
 ): string | null {
   const num = Number(values[field]);
   if (field === 'pinLng') {
-    if (!Number.isFinite(num)) return 'Error: Enter numeric GeoJSON longitude (e.g. 88.4317).';
+    if (!Number.isFinite(num)) return 'Error: Enter numeric GeoJSON longitude (e.g. 88.10575).';
     const lat = Number(values.pinLat);
     if (num >= 18 && num <= 27 && Number.isFinite(lat) && lat >= 85 && lat <= 91) {
-      return 'Error: Coordinates look swapped ([lat, lng]). Enter longitude (~88.10–88.70) first.';
+      return 'Error: Coordinates look swapped ([lat, lng]). Enter longitude (~88.00–88.20) first.';
     }
-    if (num < 88.1 || num > 88.7) {
-      return 'Error: Longitude must stay inside Kolkata service bounds (88.10 to 88.70).';
+    if (num < 88.0 || num > 88.7) {
+      return 'Error: Longitude must stay inside West Bengal service bounds (88.00 to 88.70).';
     }
   }
   if (field === 'pinLat') {
-    if (!Number.isFinite(num)) return 'Error: Enter numeric GeoJSON latitude (e.g. 22.5806).';
+    if (!Number.isFinite(num)) return 'Error: Enter numeric GeoJSON latitude (e.g. 21.73000).';
     const lng = Number(values.pinLng);
     if (Number.isFinite(lng) && lng >= 18 && lng <= 27 && num >= 85 && num <= 91) {
-      return 'Error: Coordinates look swapped ([lat, lng]). Enter latitude (~22.30–22.85) second.';
+      return 'Error: Coordinates look swapped ([lat, lng]). Enter latitude (~21.60–21.85) second.';
     }
-    if (num < 22.3 || num > 22.85) {
-      return 'Error: Latitude must stay inside Kolkata service bounds (22.30 to 22.85).';
+    if (num < 21.6 || num > 22.85) {
+      return 'Error: Latitude must stay inside Gangasagar/WB service bounds (21.60 to 22.85).';
     }
   }
   if (field === 'radiusMeters') {
@@ -86,9 +94,9 @@ export function OutletZonesPanel({
 }: OutletZonesPanelProps) {
   const [outlets, setOutlets] = useState<OutletDetailDto[]>([]);
   const [selectedOutletId, setSelectedOutletId] = useState<string>('');
-  const [zoneId, setZoneId] = useState<KolkataZoneId>('salt-lake');
-  const [pinLng, setPinLng] = useState('88.4317');
-  const [pinLat, setPinLat] = useState('22.5806');
+  const [zoneId, setZoneId] = useState<KolkataZoneId>('south');
+  const [pinLng, setPinLng] = useState('88.10575');
+  const [pinLat, setPinLat] = useState('21.73');
   const [radiusMeters, setRadiusMeters] = useState(String(DEFAULT_OUTLET_DELIVERY_RADIUS_METERS));
   const [outletStatus, setOutletStatus] = useState<'ACTIVE' | 'TEMPORARILY_CLOSED'>('ACTIVE');
   const [slots, setSlots] = useState<OperatingSlotDto[]>(DEFAULT_SLOTS);
@@ -106,7 +114,7 @@ export function OutletZonesPanel({
   const [branchLandmark, setBranchLandmark] = useState('');
   const [branchLocality, setBranchLocality] = useState('');
   const [branchWard, setBranchWard] = useState('');
-  const [branchPostal, setBranchPostal] = useState('700091');
+  const [branchPostal, setBranchPostal] = useState('743373');
   const [branchCuisines, setBranchCuisines] = useState('Bengali, Mughlai');
 
   const [panelStatus, setPanelStatus] = useState(
@@ -409,7 +417,7 @@ export function OutletZonesPanel({
           aria-controls="branch-outlet-create-form"
           onClick={() => setShowBranchCreate((prev) => !prev)}
         >
-          {showBranchCreate ? 'Close New Branch Form' : 'Add Kolkata Branch'}
+          {showBranchCreate ? 'Close New Branch Form' : 'Add Gangasagar Branch'}
         </button>
       </div>
 
@@ -474,20 +482,16 @@ export function OutletZonesPanel({
             <div
               className="action-row"
               role="group"
-              aria-label="Kolkata corridor pin presets"
+              aria-label="Gangasagar Phase 1 pin presets"
               style={{ marginBottom: '0.85rem' }}
             >
-              {(
-                Object.entries(ZONE_PIN_PRESETS) as Array<
-                  [KolkataZoneId, { label: string; coords: [number, number] }]
-                >
-              ).map(([key, preset]) => (
+              {GANGASAGAR_PIN_PRESETS.map((preset) => (
                 <button
-                  key={key}
+                  key={preset.regionId}
                   type="button"
                   className="btn-ghost"
                   onClick={() => {
-                    setZoneId(key);
+                    setZoneId('south');
                     setPinLng(String(preset.coords[0]));
                     setPinLat(String(preset.coords[1]));
                     setPinErrors({});
@@ -502,7 +506,7 @@ export function OutletZonesPanel({
               <div className="field">
                 <label htmlFor="outletPinLng">Longitude (first in GeoJSON)</label>
                 <span id="outletPinLng-hint" className="field-hint">
-                  Kolkata East longitude ~88.10–88.70 (e.g. 88.4317)
+                  Gangasagar East longitude ~88.00–88.20 (e.g. 88.10575)
                 </span>
                 <input
                   ref={pinLngRef}
@@ -537,7 +541,7 @@ export function OutletZonesPanel({
               <div className="field">
                 <label htmlFor="outletPinLat">Latitude (second in GeoJSON)</label>
                 <span id="outletPinLat-hint" className="field-hint">
-                  Kolkata North latitude ~22.30–22.85 (e.g. 22.5806)
+                  Gangasagar North latitude ~21.60–21.85 (e.g. 21.73000)
                 </span>
                 <input
                   ref={pinLatRef}
@@ -607,7 +611,7 @@ export function OutletZonesPanel({
               </div>
 
               <div className="field">
-                <label htmlFor="outletZoneSelect">Kolkata Service Corridor</label>
+                <label htmlFor="outletZoneSelect">Backend Zone Key (Compat)</label>
                 <select
                   id="outletZoneSelect"
                   name="zoneId"
@@ -616,7 +620,7 @@ export function OutletZonesPanel({
                 >
                   {KOLKATA_ZONE_IDS.map((id) => (
                     <option key={id} value={id}>
-                      {ZONE_PIN_PRESETS[id].label}
+                      {ZONE_LABELS[id]}
                     </option>
                   ))}
                 </select>

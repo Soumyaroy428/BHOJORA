@@ -426,9 +426,7 @@ export function MenuCatalogPanel({
           </h3>
           <div className="field">
             <label htmlFor="catName">Category Title</label>
-            <p className="field-hint">
-              E.g. Kolkata Royal Biryani, Mughlai Kebabs, Heritage Vegetarian
-            </p>
+            <p className="field-hint">E.g. Chicken Biryani, Coastal Thalis, Pure Veg Mains</p>
             <input
               ref={catNameRef}
               id="catName"
