@@ -139,7 +139,8 @@
 | `CP-07.02` | Transform `restaurant-web/src/App.tsx` to Gangasagar | `APPROVED` | 2026-12-30 | Prettier, ESLint, `@bhojora/restaurant-web` build (`tsc` + Vite) & 593-file secret scan passed | Self-reviewed | Approved | Committed | `client/restaurant-web/src/App.tsx`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Committed (`4add4c5`) |
 | `CP-07.03` | Transform `KitchenOrderDashboardPanel.tsx` to Gangasagar | `APPROVED` | 2026-12-30 | Prettier, ESLint, `@bhojora/restaurant-web` build (`tsc` + Vite) & 595-file secret scan passed | Self-reviewed | Approved | Committed | `client/restaurant-web/src/components/KitchenOrderDashboardPanel.tsx`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Replaced Arsalan/Kolkata sample presets with Gangasagar Phase 1 & COD labels |
 | `CP-07.04` | Transform `MenuCatalogPanel` & `OutletZonesPanel` to Gangasagar | `APPROVED` | 2026-12-30 | Prettier, ESLint, `@bhojora/restaurant-web` build (`tsc` + Vite) & 595-file secret scan passed | Self-reviewed | Approved | Committed | `client/restaurant-web/src/components/{MenuCatalogPanel,OutletZonesPanel}.tsx`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Committed (`73cb8f1`) |
-| `CP-07.05` | Transform `RestaurantOnboardingPanel.tsx` to Gangasagar | `APPROVED` | 2026-12-30 | Prettier, ESLint, `@bhojora/restaurant-web` build (`tsc` + Vite), 595-file secret scan & residual UI scan (0 hits) passed | Self-reviewed | Approved | Committed | `client/restaurant-web/src/components/RestaurantOnboardingPanel.tsx`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Gangasagar city, `743373` PIN, Panchayat/Block label, preserved backend `zoneId` compat |
+| `CP-07.05` | Transform `RestaurantOnboardingPanel.tsx` to Gangasagar | `APPROVED` | 2026-12-30 | Prettier, ESLint, `@bhojora/restaurant-web` build (`tsc` + Vite), 595-file secret scan & residual UI scan (0 hits) passed | Self-reviewed | Approved | Committed | `client/restaurant-web/src/components/RestaurantOnboardingPanel.tsx`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Committed (`172141e`) |
+| `CP-07.06` | Phase 07 Gate — Restaurant Partner Portal closeout | `APPROVED` | 2026-12-30 | Prettier, ESLint, 6/6 workspace `typecheck`, 6/6 workspace builds, 48/48 backend test suites & 595-file secret scan passed | Self-reviewed | Approved | Committed | `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Phase 07 closed; 0 residual UI hits in `restaurant-web` |
 
 ## Future Phases Summary (`02–17`)
 
@@ -150,8 +151,8 @@
 | `Phase 04` (`CP-04.01–04.20`) | Gangasagar Geolocation Engine | `APPROVED` | Completed & approved (`d2aeb4e`–`CP-04.20`, 46/46 tests passing) |
 | `Phase 05` (`CP-05.01–05.15`) | Authentication & Authorization | `APPROVED` | Completed & approved (`c38fb6f`–`CP-05.15`, 47/47 tests passing) |
 | `Phase 06` (`CP-06.01–06.15`) | Customer Mobile App & Location Discovery | `APPROVED` | Completed & approved (`a188375`–`CP-06.15`, `48/48` tests, APK built) |
-| `Phase 07` | Restaurant Mobile / Partner App | `IN_PROGRESS` | `CP-07.01` repository audit & foundation plan |
-| `Phase 08` | Delivery Partner App | `NOT_STARTED` | Sequential phase approvals |
+| `Phase 07` (`CP-07.01–07.06`) | Restaurant Partner Portal (`restaurant-web`) | `APPROVED` | Completed & approved (`a1ad2f4`–`CP-07.06`, `48/48` tests, `0` residual hits) |
+| `Phase 08` | Delivery Partner App (`delivery-mobile`) | `IN_PROGRESS` | `CP-08.01` audit & Gangasagar upgrade plan |
 | `Phase 09–11` | Order Engine, Dispatch & COD Finance | `NOT_STARTED` | Sequential phase approvals |
 | `Phase 12–14` | Admin Dashboard, Notifications & SEO/PWA | `NOT_STARTED` | Sequential phase approvals |
 | `Phase 15–17` | QA, End-to-End Validation & Production Launch | `NOT_STARTED` | Sequential phase approvals |
