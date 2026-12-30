@@ -55,7 +55,7 @@ const INITIAL_FORM_STATE: OnboardingFormState = {
   locality: '',
   wardOrBorough: '',
   postalCode: '',
-  zoneId: 'salt-lake',
+  zoneId: 'south',
   cuisinesText: 'Bengali, Mughlai',
   prepTimeMinutes: '30',
   accountHolderName: '',
@@ -64,11 +64,11 @@ const INITIAL_FORM_STATE: OnboardingFormState = {
 };
 
 const ZONE_LABELS: Record<KolkataZoneId, string> = {
-  'salt-lake': 'Salt Lake Sector V & Bidhannagar',
-  central: 'Park Street, Park Circus & Esplanade',
-  'new-town': 'New Town Action Area I-III',
-  south: 'Ballygunge, Jadavpur & Kasba',
-  north: 'Shyambazar & Dum Dum',
+  'salt-lake': 'Legacy Zone: salt-lake',
+  central: 'Legacy Zone: central',
+  'new-town': 'Legacy Zone: new-town',
+  south: 'Gangasagar / South 24 Parganas (region_2 / 4 / 5)',
+  north: 'Legacy Zone: north',
 };
 
 const DOC_LABELS: Record<RestaurantDocumentType, string> = {
@@ -76,7 +76,7 @@ const DOC_LABELS: Record<RestaurantDocumentType, string> = {
   PAN_CARD: 'Entity PAN Card',
   GSTIN_CERTIFICATE: 'GSTIN Registration Certificate',
   BANK_CANCELLED_CHEQUE: 'Bank Cancelled Cheque',
-  MUNICIPAL_TRADE_LICENSE: 'KMC Municipal Trade License',
+  MUNICIPAL_TRADE_LICENSE: 'Panchayat / Municipal Trade License',
   KITCHEN_PREMISES_PROOF: 'Kitchen Premises Ownership / Lease',
 };
 
@@ -115,7 +115,7 @@ function validateField(name: ValidatableField, form: OnboardingFormState): strin
     case 'streetAddress':
       return val.length >= 5 ? null : 'Enter street, building, and floor details (min 5 chars)';
     case 'landmark':
-      return val.length >= 2 ? null : 'Enter a nearby Kolkata landmark';
+      return val.length >= 2 ? null : 'Enter a nearby Gangasagar landmark';
     case 'ownerPhone':
       return /^(?:\+91|91)?[6-9]\d{9}$/.test(val.replace(/[\s-]/g, ''))
         ? null
@@ -138,7 +138,7 @@ function validateField(name: ValidatableField, form: OnboardingFormState): strin
     case 'fssaiExpiresOn':
       return /^\d{4}-\d{2}-\d{2}$/.test(val) ? null : 'Select expiry date (YYYY-MM-DD)';
     case 'postalCode':
-      return /^[1-9]\d{5}$/.test(val) ? null : 'Enter a valid 6-digit Kolkata PIN code';
+      return /^[1-9]\d{5}$/.test(val) ? null : 'Enter a valid 6-digit PIN code (e.g. 743373)';
     case 'cuisinesText': {
       const cuisines = val
         .split(',')
@@ -306,7 +306,7 @@ export function RestaurantOnboardingPanel({
           landmark: form.landmark.trim(),
           locality: form.locality.trim(),
           wardOrBorough: form.wardOrBorough.trim(),
-          city: 'Kolkata',
+          city: 'Gangasagar',
           postalCode: form.postalCode.trim(),
           zoneId: form.zoneId,
           cuisines,
@@ -761,7 +761,7 @@ export function RestaurantOnboardingPanel({
         </fieldset>
 
         <fieldset className="fieldset-group">
-          <legend>2. Kolkata Outlet Configuration</legend>
+          <legend>2. Gangasagar Outlet Configuration</legend>
           <div className="form-grid-2">
             <div className="field">
               <label htmlFor="onb-brandName">Restaurant Brand Name</label>
@@ -800,7 +800,7 @@ export function RestaurantOnboardingPanel({
             </div>
 
             <div className="field">
-              <label htmlFor="onb-zoneId">Kolkata Service Zone</label>
+              <label htmlFor="onb-zoneId">Backend Zone Key (Phase 1 Compat)</label>
               <select
                 id="onb-zoneId"
                 value={form.zoneId}
@@ -815,7 +815,7 @@ export function RestaurantOnboardingPanel({
             </div>
 
             <div className="field">
-              <label htmlFor="onb-wardOrBorough">KMC / Bidhannagar Ward or Borough</label>
+              <label htmlFor="onb-wardOrBorough">Gram Panchayat / Block or Ward</label>
               <input
                 id="onb-wardOrBorough"
                 type="text"
@@ -888,9 +888,9 @@ export function RestaurantOnboardingPanel({
             </div>
 
             <div className="field">
-              <label htmlFor="onb-postalCode">Kolkata PIN Code</label>
+              <label htmlFor="onb-postalCode">Gangasagar PIN Code</label>
               <p id="hint-postalCode" className="field-hint">
-                6-digit postal code (e.g. 700091)
+                6-digit postal code (e.g. 743373)
               </p>
               <input
                 id="onb-postalCode"
