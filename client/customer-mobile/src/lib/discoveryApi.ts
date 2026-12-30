@@ -63,6 +63,34 @@ export interface AvailableMenuItem {
   estimatedMinutes: number;
 }
 
+export interface OperatingSlot {
+  dayOfWeek: 'MON' | 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT' | 'SUN';
+  openTime: string;
+  closeTime: string;
+  isClosed: boolean;
+}
+
+export interface OutletDetail {
+  outletId: string;
+  restaurantId: string;
+  brandName: string;
+  outletName: string;
+  slug: string;
+  streetAddress: string;
+  landmark: string;
+  locality: string;
+  city: string;
+  postalCode: string;
+  deliveryRadiusMeters: number;
+  cuisines: string[];
+  prepTimeMinutes: number;
+  status: 'PENDING_APPROVAL' | 'ACTIVE' | 'TEMPORARILY_CLOSED' | 'SUSPENDED';
+  operatingSlots: OperatingSlot[];
+  fssaiLicenseNumber: string;
+  fssaiExpiresOn: string;
+  fssaiVerificationStatus: string;
+}
+
 export interface AvailableRestaurantsResponse {
   serviceability: ValidatedLocationResponse;
   restaurants: ServiceableRestaurant[];
@@ -121,6 +149,13 @@ export function createDiscoveryApi(apiClient: BhojoraApiClient) {
         skipAuth: true,
         signal,
       });
+    },
+
+    getOutletDetail(outletId: string, signal?: AbortSignal): Promise<{ outlet: OutletDetail }> {
+      return apiClient.request<{ outlet: OutletDetail }>(
+        `/outlets/${encodeURIComponent(outletId)}`,
+        { skipAuth: true, signal },
+      );
     },
 
     getRestaurantAvailability(

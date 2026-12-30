@@ -1,25 +1,294 @@
-import React from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { PlaceholderScreen } from '@/components/PlaceholderScreen';
+import { AppButton } from '@/components/AppButton';
+import { ScreenContainer } from '@/components/ScreenContainer';
+import { EmptyState, ErrorBanner, LoadingState } from '@/components/StateViews';
+import { getCopy } from '@/config/i18n';
+import { colors, radii, spacing, typography } from '@/config/theme';
+import { MobileApiError } from '@/lib/apiClient';
+import { useAuth } from '@/lib/authContext';
+import {
+  createDiscoveryApi,
+  type OutletDetail,
+  type RestaurantCoverageResponse,
+} from '@/lib/discoveryApi';
+import { useLocationContext } from '@/lib/locationContext';
+
+const COVERAGE_REASON_COPY: Record<RestaurantCoverageResponse['reason'], string> = {
+  SERVICEABLE: 'Delivers to your selected location.',
+  CUSTOMER_OUT_OF_AREA: 'Sorry! Bhojora is not delivering to this location yet.',
+  OUTLET_NOT_ACTIVE: 'This restaurant is currently unavailable or not accepting orders.',
+  OUTLET_CLOSED: 'This restaurant is currently closed for orders.',
+  OUTLET_OUTSIDE_ACTIVE_REGION: 'This restaurant is outside Bhojora Phase 1 delivery regions.',
+  OUTSIDE_DELIVERY_RADIUS:
+    'This restaurant cannot deliver to your selected address (outside radius).',
+};
 
 /**
- * 9. Restaurant Details screen.
+ * 9. Location-Aware Restaurant Details screen (CP-06.08).
+ * Never trusts legacy Kolkata zoneId or OutletDetailDto.serviceable; uses Gangasagar
+ * GET /api/v1/restaurants/:restaurantId/availability exclusively for coverage checks.
  */
 export default function RestaurantDetailsScreen() {
   const { restaurantId } = useLocalSearchParams<{ restaurantId: string }>();
+  const outletId = typeof restaurantId === 'string' ? restaurantId : '';
   const router = useRouter();
+  const { apiClient, user } = useAuth();
+  const { selectedLocation } = useLocationContext();
+  const copy = getCopy(user?.languagePreference ?? 'en-IN');
+
+  const discoveryApi = useMemo(() => createDiscoveryApi(apiClient), [apiClient]);
+
+  const [outlet, setOutlet] = useState<OutletDetail | null>(null);
+  const [coverage, setCoverage] = useState<RestaurantCoverageResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const abortRef = useRef<AbortController | null>(null);
+  const seqRef = useRef(0);
+
+  const loadDetail = useCallback(async () => {
+    if (!outletId) {
+      setError('Missing restaurant identifier.');
+      setLoading(false);
+      return;
+    }
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const seq = ++seqRef.current;
+
+    setLoading(true);
+    setError(null);
+    setCoverage(null);
+
+    try {
+      const detailPromise = discoveryApi.getOutletDetail(outletId, controller.signal);
+      const coveragePromise = selectedLocation
+        ? discoveryApi.getRestaurantAvailability(
+            outletId,
+            selectedLocation.lat,
+            selectedLocation.lng,
+            controller.signal,
+          )
+        : Promise.resolve(null);
+
+      const [detailRes, coverageRes] = await Promise.all([detailPromise, coveragePromise]);
+      if (seq !== seqRef.current) return;
+
+      setOutlet(detailRes.outlet);
+      setCoverage(coverageRes);
+    } catch (err) {
+      if (seq !== seqRef.current) return;
+      if (err instanceof MobileApiError && err.code === 'REQUEST_TIMEOUT') return;
+      setOutlet(null);
+      setError(err instanceof Error ? err.message : 'Unable to load restaurant details.');
+    } finally {
+      if (seq === seqRef.current) {
+        setLoading(false);
+      }
+    }
+  }, [discoveryApi, outletId, selectedLocation]);
+
+  useEffect(() => {
+    void loadDetail();
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, [loadDetail]);
+
+  if (loading) {
+    return (
+      <ScreenContainer>
+        <LoadingState message="Loading restaurant details..." />
+      </ScreenContainer>
+    );
+  }
+
+  if (error || !outlet) {
+    return (
+      <ScreenContainer>
+        <ErrorBanner message={error ?? 'Restaurant not found.'} onRetry={() => void loadDetail()} />
+        <AppButton
+          label="Back to Restaurants"
+          variant="secondary"
+          onPress={() => router.replace('/restaurants')}
+          style={styles.backBtn}
+        />
+      </ScreenContainer>
+    );
+  }
+
+  const canOpenMenu = Boolean(selectedLocation && coverage?.serviceable);
+  const coverageBannerText = !selectedLocation
+    ? 'Select a delivery location to verify whether this restaurant delivers to you.'
+    : coverage
+      ? coverage.reason === 'CUSTOMER_OUT_OF_AREA'
+        ? copy.outOfServiceMessage
+        : COVERAGE_REASON_COPY[coverage.reason]
+      : 'Checking delivery coverage…';
 
   return (
-    <PlaceholderScreen
-      badge="Restaurant Foundation"
-      title={`Restaurant Details`}
-      description={`Route param restaurantId: ${restaurantId ?? 'none'}. Availability, FSSAI registration info, delivery charge, and ETA will load from backend APIs.`}
-      actions={[
-        {
-          label: 'Open Menu',
-          onPress: () => router.push(`/restaurants/${restaurantId ?? 'sample-outlet'}/menu`),
-        },
-      ]}
-    />
+    <ScreenContainer scrollable>
+      <View style={styles.headerPanel}>
+        <Text style={typography.title}>{outlet.outletName}</Text>
+        <Text style={typography.body}>
+          {outlet.cuisines.length > 0 ? outlet.cuisines.join(' · ') : 'Local kitchen'}
+        </Text>
+        <Text style={typography.caption}>
+          {outlet.streetAddress}, {outlet.landmark}, {outlet.locality}, {outlet.city}{' '}
+          {outlet.postalCode}
+        </Text>
+        <View style={styles.metaRow}>
+          <Text style={typography.label}>Prep ~{outlet.prepTimeMinutes} min</Text>
+          <Text style={typography.caption}>•</Text>
+          <Text style={typography.label}>
+            Radius {(outlet.deliveryRadiusMeters / 1000).toFixed(1)} km
+          </Text>
+          {coverage?.distanceKm !== null && coverage?.distanceKm !== undefined ? (
+            <>
+              <Text style={typography.caption}>•</Text>
+              <Text style={typography.label}>{coverage.distanceKm.toFixed(1)} km away</Text>
+            </>
+          ) : null}
+        </View>
+      </View>
+
+      <View
+        style={[
+          styles.coverageBox,
+          !selectedLocation
+            ? styles.coverageNeutral
+            : coverage?.serviceable
+              ? styles.coverageOk
+              : styles.coverageBlocked,
+        ]}
+        accessibilityRole="alert"
+      >
+        <Text
+          style={[
+            typography.label,
+            !selectedLocation
+              ? styles.coverageNeutralText
+              : coverage?.serviceable
+                ? styles.coverageOkText
+                : styles.coverageBlockedText,
+          ]}
+        >
+          {coverageBannerText}
+        </Text>
+        {selectedLocation ? (
+          <Text style={typography.caption}>Selected: {selectedLocation.address}</Text>
+        ) : null}
+      </View>
+
+      {canOpenMenu ? (
+        <AppButton
+          label="Open Menu"
+          onPress={() => router.push(`/restaurants/${encodeURIComponent(outlet.outletId)}/menu`)}
+        />
+      ) : (
+        <AppButton
+          label={selectedLocation ? copy.selectAnotherLocation : 'Select Delivery Location'}
+          variant="outline"
+          onPress={() => router.push('/location-select')}
+        />
+      )}
+
+      <View style={styles.panel}>
+        <Text style={typography.heading}>Operating Hours</Text>
+        {outlet.operatingSlots.length === 0 ? (
+          <EmptyState
+            title="Hours not listed"
+            description="Check delivery availability after selecting your location."
+          />
+        ) : (
+          outlet.operatingSlots.map((slot) => (
+            <View key={slot.dayOfWeek} style={styles.slotRow}>
+              <Text style={typography.label}>{slot.dayOfWeek}</Text>
+              <Text style={typography.body}>
+                {slot.isClosed ? 'Closed' : `${slot.openTime} – ${slot.closeTime}`}
+              </Text>
+            </View>
+          ))
+        )}
+      </View>
+
+      <View style={styles.panel}>
+        <Text style={typography.heading}>Food Business Registration</Text>
+        <Text style={typography.body}>FSSAI License: {outlet.fssaiLicenseNumber}</Text>
+        <Text style={typography.caption}>
+          Status: {outlet.fssaiVerificationStatus} · Valid through {outlet.fssaiExpiresOn}
+        </Text>
+      </View>
+    </ScreenContainer>
   );
 }
+
+const styles = StyleSheet.create({
+  backBtn: {
+    marginTop: spacing.md,
+  },
+  headerPanel: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.panel,
+    padding: spacing.lg,
+    gap: spacing.xs,
+  },
+  metaRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: spacing.xs,
+    paddingTop: spacing.xs,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  coverageBox: {
+    borderWidth: 1,
+    borderRadius: radii.card,
+    padding: spacing.md,
+    gap: 2,
+  },
+  coverageOk: {
+    backgroundColor: colors.successSoft,
+    borderColor: colors.success,
+  },
+  coverageOkText: {
+    color: colors.successInk,
+  },
+  coverageBlocked: {
+    backgroundColor: colors.dangerSoft,
+    borderColor: colors.danger,
+  },
+  coverageBlockedText: {
+    color: colors.danger,
+  },
+  coverageNeutral: {
+    backgroundColor: colors.surfaceAlt,
+    borderColor: colors.border,
+  },
+  coverageNeutralText: {
+    color: colors.ink800,
+  },
+  panel: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.panel,
+    padding: spacing.lg,
+    gap: spacing.xs,
+  },
+  slotRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: spacing.xs,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+});
