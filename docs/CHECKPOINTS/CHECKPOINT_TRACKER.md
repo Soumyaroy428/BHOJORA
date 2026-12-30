@@ -146,7 +146,8 @@
 | `CP-08.03` | Phase 08 Gate — Delivery Partner App closeout | `APPROVED` | 2026-12-30 | Prettier, ESLint, 6/6 workspace `typecheck`, 6/6 workspace builds, 48/48 backend test suites & 595-file secret scan passed | Self-reviewed | Approved | Committed | `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Pushed (`9db85b2`); Phase 08 closed |
 | `CP-09.01` | Audit Order Engine & plan Gangasagar COD checkout | `APPROVED` | 2026-12-30 | Read-only audit of `orders.service.ts` / `orders.routes.ts` | Self-reviewed | Approved | Committed | `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Approved by owner |
 | `CP-09.02` | Backend `POST /api/v1/orders/cod` + integration suite | `APPROVED` | 2026-12-30 | Prettier, ESLint, server build, `verify-cod-orders.test.js`, `verify-serviceability-integration.test.js` & 596-file secret scan passed | Self-reviewed | Approved | Committed | `server/src/app.ts`, `server/src/modules/orders/{orders.service.ts,orders.routes.ts}`, `server/tests/verify-cod-orders.test.js`, `server/package.json`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Atomic COD order creation with `Idempotency-Key`, 4-digit OTP & serviceability check |
-| `CP-09.03` | Wire Customer Mobile `checkout.tsx` to `POST /orders/cod` | `APPROVED` | 2026-12-30 | Prettier, ESLint, mobile `tsc`, Android Hermes export (1174 modules) & 596-file secret scan passed | Self-reviewed | Approved | Committed | `client/customer-mobile/src/{lib/ordersApi.ts,app/checkout.tsx}`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Idempotent COD submission, clears cart, navigates to `/orders/[orderId]` |
+| `CP-09.03` | Wire Customer Mobile `checkout.tsx` to `POST /orders/cod` | `APPROVED` | 2026-12-30 | Prettier, ESLint, mobile `tsc`, Android Hermes export (1174 modules) & 596-file secret scan passed | Self-reviewed | Approved | Committed | `client/customer-mobile/src/{lib/ordersApi.ts,app/checkout.tsx}`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Committed (`71cddcc`) |
+| `CP-09.04` | Phase 09 Gate — Gangasagar COD Order Engine closeout | `APPROVED` | 2026-12-30 | Prettier, 6/6 workspace `typecheck`, 6/6 workspace builds, **49/49** backend test suites & 596-file secret scan passed | Self-reviewed | Approved | Committed | `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Phase 09 closed; end-to-end COD backend + mobile checkout complete |
 
 ## Future Phases Summary (`02–17`)
 
@@ -159,7 +160,8 @@
 | `Phase 06` (`CP-06.01–06.15`) | Customer Mobile App & Location Discovery | `APPROVED` | Completed & approved (`a188375`–`CP-06.15`, `48/48` tests, APK built) |
 | `Phase 07` (`CP-07.01–07.06`) | Restaurant Partner Portal (`restaurant-web`) | `APPROVED` | Completed & approved (`a1ad2f4`–`CP-07.06`, `48/48` tests, `0` residual hits) |
 | `Phase 08` (`CP-08.01–08.03`) | Delivery Partner App (`delivery-mobile`) | `APPROVED` | Completed & approved (`CP-08.01`–`CP-08.03`, `48/48` tests, `0` UI hits) |
-| `Phase 09` | Order Engine (Gangasagar COD & Checkout) | `IN_PROGRESS` | `CP-09.01` audit & COD checkout plan |
-| `Phase 10–11` | Dispatch & COD Finance | `NOT_STARTED` | Sequential phase approvals |
+| `Phase 09` (`CP-09.01–09.04`) | Order Engine (Gangasagar COD & Checkout) | `APPROVED` | Completed & approved (`ca3b997`–`CP-09.04`, `49/49` tests, `6/6` builds) |
+| `Phase 10` | Gangasagar Dispatch Integration | `IN_PROGRESS` | `CP-10.01` audit & standalone doc |
+| `Phase 11` | COD Finance & Reconciliation | `NOT_STARTED` | Sequential phase approvals |
 | `Phase 12–14` | Admin Dashboard, Notifications & SEO/PWA | `NOT_STARTED` | Sequential phase approvals |
 | `Phase 15–17` | QA, End-to-End Validation & Production Launch | `NOT_STARTED` | Sequential phase approvals |
