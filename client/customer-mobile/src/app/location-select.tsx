@@ -248,36 +248,47 @@ export default function LocationSelectScreen() {
         />
       </View>
 
-      {isAuthenticated && savedAddresses.length > 0 ? (
+      {isAuthenticated ? (
         <View style={styles.panel}>
           <Text style={typography.heading}>{copy.savedAddressesHeading}</Text>
-          {savedAddresses.map((addr) => {
-            const [lng, lat] = addr.location.coordinates;
-            return (
-              <Pressable
-                key={addr.addressId}
-                accessibilityRole="button"
-                disabled={validating}
-                onPress={() =>
-                  void runValidation(
-                    { lat, lng },
-                    {
-                      address: `${addr.streetAddress}, ${addr.locality}`,
-                      locality: addr.locality,
-                      cityDistrict: addr.city,
-                      postalCode: addr.postalCode,
-                    },
-                  )
-                }
-                style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-              >
-                <Text style={typography.label}>
-                  {addr.label} — {addr.locality}
-                </Text>
-                <Text style={typography.caption}>{addr.streetAddress}</Text>
-              </Pressable>
-            );
-          })}
+          {savedAddresses.length === 0 ? (
+            <Text style={typography.caption}>
+              No saved addresses yet. Save your Gangasagar delivery spot for faster checkout.
+            </Text>
+          ) : (
+            savedAddresses.map((addr) => {
+              const [lng, lat] = addr.location.coordinates;
+              return (
+                <Pressable
+                  key={addr.addressId}
+                  accessibilityRole="button"
+                  disabled={validating}
+                  onPress={() =>
+                    void runValidation(
+                      { lat, lng },
+                      {
+                        address: `${addr.streetAddress}, ${addr.locality}`,
+                        locality: addr.locality,
+                        cityDistrict: addr.city,
+                        postalCode: addr.postalCode,
+                      },
+                    )
+                  }
+                  style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+                >
+                  <Text style={typography.label}>
+                    {addr.label} — {addr.locality}
+                  </Text>
+                  <Text style={typography.caption}>{addr.streetAddress}</Text>
+                </Pressable>
+              );
+            })
+          )}
+          <AppButton
+            label="Manage saved addresses"
+            variant="secondary"
+            onPress={() => router.push('/addresses')}
+          />
         </View>
       ) : null}
 

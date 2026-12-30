@@ -27,6 +27,7 @@ export default function RootLayout() {
               <Stack.Screen name="(auth)" options={{ headerShown: false }} />
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
               <Stack.Screen name="location-select" options={{ title: 'Delivery Location' }} />
+              <Stack.Screen name="addresses" options={{ title: 'Saved Addresses' }} />
               <Stack.Screen name="restaurants/index" options={{ title: 'Restaurants' }} />
               <Stack.Screen
                 name="restaurants/[restaurantId]/index"

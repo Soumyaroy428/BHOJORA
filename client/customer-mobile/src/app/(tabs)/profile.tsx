@@ -207,6 +207,11 @@ export default function ProfileScreen() {
 
       <View style={styles.actions}>
         <AppButton
+          label="Saved Addresses"
+          variant="secondary"
+          onPress={() => router.push('/addresses')}
+        />
+        <AppButton
           label="Help & Support"
           variant="secondary"
           onPress={() => router.push('/support')}

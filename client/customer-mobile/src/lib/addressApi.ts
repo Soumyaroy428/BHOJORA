@@ -19,31 +19,31 @@ export interface SavedAddress {
   locality: string;
   city: string;
   postalCode: string;
+  zoneId?: string | null;
   deliveryInstructions?: string | null;
   location: {
     type: 'Point';
     coordinates: [number, number]; // [lng, lat]
   };
   isDefault: boolean;
+  selectionCount?: number;
+  lastSelectedAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
 export interface CreateAddressInput {
   label: AddressLabel;
-  customLabel?: string;
+  customLabel?: string | null;
   recipientName: string;
-  contactPhone?: string;
+  contactPhone?: string | null;
   streetAddress: string;
   landmark: string;
   locality: string;
   city: string;
   postalCode: string;
-  deliveryInstructions?: string;
-  location: {
-    type: 'Point';
-    coordinates: [number, number]; // [lng, lat]
-  };
+  deliveryInstructions?: string | null;
+  coordinates: [number, number]; // [lng, lat] — matches server createAddressSchema
   isDefault?: boolean;
 }
 
