@@ -31,6 +31,50 @@ export interface CreateSupportTicketInput {
   orderId?: string;
 }
 
+export interface PublicReview {
+  reviewId: string;
+  outletId: string;
+  customerDisplayName: string;
+  foodRating: number;
+  restaurantRating: number;
+  deliveryRating: number | null;
+  overallRating: number;
+  comment: string;
+  restaurantResponse?: {
+    responseText: string;
+    respondedAt: string;
+  };
+  createdAt: string;
+}
+
+export interface OutletReviewsSummary {
+  outletId: string;
+  averageFoodRating: number;
+  averageRestaurantRating: number;
+  averageDeliveryRating: number | null;
+  overallAverageRating: number;
+  totalReviews: number;
+  ratingDistribution: Record<1 | 2 | 3 | 4 | 5, number>;
+  reviews: PublicReview[];
+}
+
+export interface CreateOrderReviewInput {
+  orderId: string;
+  foodRating: number;
+  restaurantRating: number;
+  deliveryRating?: number;
+  comment: string;
+  customerDisplayName?: string;
+}
+
+export interface OrderReviewResult {
+  reviewId: string;
+  orderId: string;
+  status: 'PENDING_MODERATION' | 'APPROVED' | 'FLAGGED' | 'REJECTED';
+  overallRating: number;
+  createdAt: string;
+}
+
 export function createSupportApi(apiClient: BhojoraApiClient) {
   return {
     listTickets(
@@ -44,6 +88,24 @@ export function createSupportApi(apiClient: BhojoraApiClient) {
 
     createTicket(input: CreateSupportTicketInput): Promise<{ ticket: SupportTicketSummary }> {
       return apiClient.request<{ ticket: SupportTicketSummary }>('/support/tickets', {
+        method: 'POST',
+        body: input,
+      });
+    },
+
+    getOutletReviews(
+      outletId: string,
+      limit = 20,
+      signal?: AbortSignal,
+    ): Promise<{ summary: OutletReviewsSummary }> {
+      return apiClient.request<{ summary: OutletReviewsSummary }>(
+        `/support/outlets/${encodeURIComponent(outletId)}/reviews?limit=${encodeURIComponent(String(limit))}`,
+        { skipAuth: true, signal },
+      );
+    },
+
+    submitOrderReview(input: CreateOrderReviewInput): Promise<{ review: OrderReviewResult }> {
+      return apiClient.request<{ review: OrderReviewResult }>('/support/reviews', {
         method: 'POST',
         body: input,
       });

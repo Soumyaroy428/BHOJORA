@@ -1,13 +1,55 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AppButton } from '@/components/AppButton';
+import { AppTextInput } from '@/components/AppTextInput';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { EmptyState, ErrorBanner, LoadingState } from '@/components/StateViews';
-import { colors, radii, spacing, typography } from '@/config/theme';
+import { colors, radii, spacing, touchTarget, typography } from '@/config/theme';
 import { MobileApiError } from '@/lib/apiClient';
 import { useAuth } from '@/lib/authContext';
 import { createOrdersApi, type OrderTracking } from '@/lib/ordersApi';
+import { createSupportApi } from '@/lib/supportApi';
+
+const RATINGS = [1, 2, 3, 4, 5] as const;
+
+function RatingSelector({
+  label,
+  value,
+  onChange,
+  optional = false,
+}: {
+  label: string;
+  value: number | null;
+  onChange: (rating: number | null) => void;
+  optional?: boolean;
+}) {
+  return (
+    <View style={styles.ratingField}>
+      <Text style={typography.label}>
+        {label}
+        {optional ? <Text style={typography.caption}> (optional)</Text> : null}
+      </Text>
+      <View style={styles.ratingRow}>
+        {RATINGS.map((star) => {
+          const active = value === star;
+          return (
+            <Pressable
+              key={star}
+              accessibilityRole="button"
+              accessibilityLabel={`${label} ${star} star${star === 1 ? '' : 's'}`}
+              accessibilityState={{ selected: active }}
+              onPress={() => onChange(optional && active ? null : star)}
+              style={[styles.ratingPill, active && styles.ratingPillActive]}
+            >
+              <Text style={[styles.ratingText, active && styles.ratingTextActive]}>{star}★</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
 
 /**
  * 13. Order Tracking screen — wired to GET /api/v1/orders/:orderId/tracking.
@@ -16,13 +58,60 @@ export default function OrderTrackingScreen() {
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
   const resolvedOrderId = typeof orderId === 'string' ? orderId : '';
   const router = useRouter();
-  const { apiClient, isAuthenticated } = useAuth();
+  const { apiClient, isAuthenticated, user } = useAuth();
   const ordersApi = useMemo(() => createOrdersApi(apiClient), [apiClient]);
+  const supportApi = useMemo(() => createSupportApi(apiClient), [apiClient]);
 
   const [tracking, setTracking] = useState<OrderTracking | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+
+  const [foodRating, setFoodRating] = useState<number>(5);
+  const [restaurantRating, setRestaurantRating] = useState<number>(5);
+  const [deliveryRating, setDeliveryRating] = useState<number | null>(null);
+  const [comment, setComment] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [reviewMessage, setReviewMessage] = useState<string | null>(null);
+  const [reviewDone, setReviewDone] = useState(false);
+
+  const handleSubmitReview = async () => {
+    if (!tracking) return;
+    const trimmed = comment.trim();
+    if (!trimmed) {
+      setReviewError('Please add a short comment about your order.');
+      return;
+    }
+    setSubmittingReview(true);
+    setReviewError(null);
+    setReviewMessage(null);
+    try {
+      const res = await supportApi.submitOrderReview({
+        orderId: tracking.orderId,
+        foodRating,
+        restaurantRating,
+        ...(deliveryRating !== null ? { deliveryRating } : {}),
+        comment: trimmed,
+        ...(user?.name ? { customerDisplayName: user.name } : {}),
+      });
+      setReviewDone(true);
+      setReviewMessage(
+        res.review.status === 'FLAGGED'
+          ? 'Thank you! Your review has been submitted and is pending moderation.'
+          : 'Thank you! Your verified review is now published.',
+      );
+    } catch (err) {
+      if (err instanceof MobileApiError && err.status === 409) {
+        setReviewDone(true);
+        setReviewMessage('You have already submitted a review for this order.');
+      } else {
+        setReviewError(err instanceof Error ? err.message : 'Unable to submit review.');
+      }
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
 
   const loadTracking = useCallback(async () => {
     if (!isAuthenticated || !resolvedOrderId) return;
@@ -134,6 +223,51 @@ export default function OrderTrackingScreen() {
             ))}
           </View>
 
+          {tracking.status === 'DELIVERED' ? (
+            <View style={styles.panel}>
+              <Text style={typography.heading}>Rate this Order</Text>
+              {reviewMessage ? (
+                <View style={styles.reviewSuccessBox}>
+                  <Text style={styles.reviewSuccessText}>{reviewMessage}</Text>
+                </View>
+              ) : null}
+              {!reviewDone ? (
+                <>
+                  {reviewError ? <ErrorBanner message={reviewError} /> : null}
+                  <RatingSelector
+                    label="Food"
+                    value={foodRating}
+                    onChange={(v) => setFoodRating(v ?? 5)}
+                  />
+                  <RatingSelector
+                    label="Restaurant"
+                    value={restaurantRating}
+                    onChange={(v) => setRestaurantRating(v ?? 5)}
+                  />
+                  <RatingSelector
+                    label="Delivery"
+                    value={deliveryRating}
+                    onChange={setDeliveryRating}
+                    optional
+                  />
+                  <AppTextInput
+                    label="Your review"
+                    placeholder="Share how the food and delivery were…"
+                    value={comment}
+                    onChangeText={setComment}
+                    multiline
+                    maxLength={1000}
+                  />
+                  <AppButton
+                    label="Submit review"
+                    loading={submittingReview}
+                    onPress={() => void handleSubmitReview()}
+                  />
+                </>
+              ) : null}
+            </View>
+          ) : null}
+
           <AppButton label="Refresh status" variant="outline" onPress={() => void loadTracking()} />
           <AppButton
             label="Need help?"
@@ -196,5 +330,45 @@ const styles = StyleSheet.create({
   stepCurrent: {
     color: colors.primary,
     fontWeight: '700',
+  },
+  ratingField: {
+    gap: spacing.xs,
+  },
+  ratingRow: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+  },
+  ratingPill: {
+    flex: 1,
+    minHeight: touchTarget.min,
+    borderRadius: radii.input,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceAlt,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ratingPillActive: {
+    borderColor: colors.accent,
+    backgroundColor: colors.accentSoft,
+  },
+  ratingText: {
+    ...typography.label,
+    color: colors.ink600,
+  },
+  ratingTextActive: {
+    color: colors.ink950,
+    fontWeight: '700',
+  },
+  reviewSuccessBox: {
+    backgroundColor: colors.successSoft,
+    borderWidth: 1,
+    borderColor: colors.success,
+    borderRadius: radii.card,
+    padding: spacing.md,
+  },
+  reviewSuccessText: {
+    ...typography.label,
+    color: colors.successInk,
   },
 });

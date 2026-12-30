@@ -14,6 +14,7 @@ import {
   type RestaurantCoverageResponse,
 } from '@/lib/discoveryApi';
 import { useLocationContext } from '@/lib/locationContext';
+import { createSupportApi, type OutletReviewsSummary } from '@/lib/supportApi';
 
 const COVERAGE_REASON_COPY: Record<RestaurantCoverageResponse['reason'], string> = {
   SERVICEABLE: 'Delivers to your selected location.',
@@ -39,9 +40,12 @@ export default function RestaurantDetailsScreen() {
   const copy = getCopy(user?.languagePreference ?? 'en-IN');
 
   const discoveryApi = useMemo(() => createDiscoveryApi(apiClient), [apiClient]);
+  const supportApi = useMemo(() => createSupportApi(apiClient), [apiClient]);
 
   const [outlet, setOutlet] = useState<OutletDetail | null>(null);
   const [coverage, setCoverage] = useState<RestaurantCoverageResponse | null>(null);
+  const [reviewsSummary, setReviewsSummary] = useState<OutletReviewsSummary | null>(null);
+  const [reviewsError, setReviewsError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -63,6 +67,8 @@ export default function RestaurantDetailsScreen() {
     setLoading(true);
     setError(null);
     setCoverage(null);
+    setReviewsSummary(null);
+    setReviewsError(null);
 
     try {
       const detailPromise = discoveryApi.getOutletDetail(outletId, controller.signal);
@@ -74,12 +80,28 @@ export default function RestaurantDetailsScreen() {
             controller.signal,
           )
         : Promise.resolve(null);
+      const reviewsPromise = supportApi
+        .getOutletReviews(outletId, 20, controller.signal)
+        .then((res) => ({ ok: true as const, summary: res.summary }))
+        .catch((err) => ({
+          ok: false as const,
+          message: err instanceof Error ? err.message : 'Unable to load customer reviews.',
+        }));
 
-      const [detailRes, coverageRes] = await Promise.all([detailPromise, coveragePromise]);
+      const [detailRes, coverageRes, reviewsRes] = await Promise.all([
+        detailPromise,
+        coveragePromise,
+        reviewsPromise,
+      ]);
       if (seq !== seqRef.current) return;
 
       setOutlet(detailRes.outlet);
       setCoverage(coverageRes);
+      if (reviewsRes.ok) {
+        setReviewsSummary(reviewsRes.summary);
+      } else {
+        setReviewsError(reviewsRes.message);
+      }
     } catch (err) {
       if (seq !== seqRef.current) return;
       if (err instanceof MobileApiError && err.code === 'REQUEST_TIMEOUT') return;
@@ -90,7 +112,7 @@ export default function RestaurantDetailsScreen() {
         setLoading(false);
       }
     }
-  }, [discoveryApi, outletId, selectedLocation]);
+  }, [discoveryApi, outletId, selectedLocation, supportApi]);
 
   useEffect(() => {
     void loadDetail();
@@ -223,6 +245,78 @@ export default function RestaurantDetailsScreen() {
           Status: {outlet.fssaiVerificationStatus} · Valid through {outlet.fssaiExpiresOn}
         </Text>
       </View>
+
+      <View style={styles.panel}>
+        <Text style={typography.heading}>Customer Reviews</Text>
+        {reviewsError ? (
+          <Text style={typography.caption}>{reviewsError}</Text>
+        ) : !reviewsSummary || reviewsSummary.totalReviews === 0 ? (
+          <Text style={typography.caption}>
+            No verified customer reviews yet. Rate this restaurant from a delivered order.
+          </Text>
+        ) : (
+          <>
+            <View style={styles.reviewSummaryRow}>
+              <View style={styles.ratingBadge}>
+                <Text style={styles.ratingBadgeText}>
+                  ★ {reviewsSummary.overallAverageRating.toFixed(1)}
+                </Text>
+              </View>
+              <View style={styles.reviewSummaryMeta}>
+                <Text style={typography.label}>
+                  {reviewsSummary.totalReviews} verified review
+                  {reviewsSummary.totalReviews === 1 ? '' : 's'}
+                </Text>
+                <Text style={typography.caption}>
+                  Food {reviewsSummary.averageFoodRating.toFixed(1)} · Restaurant{' '}
+                  {reviewsSummary.averageRestaurantRating.toFixed(1)}
+                  {reviewsSummary.averageDeliveryRating !== null
+                    ? ` · Delivery ${reviewsSummary.averageDeliveryRating.toFixed(1)}`
+                    : ''}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.distBlock}>
+              {([5, 4, 3, 2, 1] as const).map((star) => {
+                const count = reviewsSummary.ratingDistribution[star] ?? 0;
+                const pct =
+                  reviewsSummary.totalReviews > 0
+                    ? Math.round((count / reviewsSummary.totalReviews) * 100)
+                    : 0;
+                return (
+                  <View key={star} style={styles.distRow}>
+                    <Text style={styles.distLabel}>{star}★</Text>
+                    <View style={styles.distTrack}>
+                      <View style={[styles.distFill, { width: `${pct}%` }]} />
+                    </View>
+                    <Text style={styles.distCount}>{count}</Text>
+                  </View>
+                );
+              })}
+            </View>
+
+            {reviewsSummary.reviews.map((review) => (
+              <View key={review.reviewId} style={styles.reviewCard}>
+                <View style={styles.reviewHeader}>
+                  <Text style={typography.label}>{review.customerDisplayName}</Text>
+                  <Text style={styles.reviewScore}>★ {review.overallRating.toFixed(1)}</Text>
+                </View>
+                <Text style={typography.body}>{review.comment}</Text>
+                <Text style={typography.caption}>
+                  {new Date(review.createdAt).toLocaleDateString()}
+                </Text>
+                {review.restaurantResponse ? (
+                  <View style={styles.responseBox}>
+                    <Text style={typography.caption}>Restaurant reply</Text>
+                    <Text style={typography.body}>{review.restaurantResponse.responseText}</Text>
+                  </View>
+                ) : null}
+              </View>
+            ))}
+          </>
+        )}
+      </View>
     </ScreenContainer>
   );
 }
@@ -290,5 +384,85 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
+  },
+  reviewSummaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  ratingBadge: {
+    backgroundColor: colors.accentSoft,
+    borderWidth: 1,
+    borderColor: colors.accent,
+    borderRadius: radii.card,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  ratingBadgeText: {
+    ...typography.heading,
+    color: colors.ink950,
+  },
+  reviewSummaryMeta: {
+    flex: 1,
+    gap: 2,
+  },
+  distBlock: {
+    gap: 4,
+    paddingBottom: spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  distRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  distLabel: {
+    ...typography.caption,
+    width: 24,
+    color: colors.ink800,
+  },
+  distTrack: {
+    flex: 1,
+    height: 6,
+    borderRadius: radii.pill,
+    backgroundColor: colors.surfaceAlt,
+    overflow: 'hidden',
+  },
+  distFill: {
+    height: 6,
+    borderRadius: radii.pill,
+    backgroundColor: colors.accent,
+  },
+  distCount: {
+    ...typography.caption,
+    width: 24,
+    textAlign: 'right',
+    color: colors.ink600,
+  },
+  reviewCard: {
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    gap: 4,
+  },
+  reviewHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  reviewScore: {
+    ...typography.label,
+    color: colors.primary,
+  },
+  responseBox: {
+    marginTop: spacing.xs,
+    padding: spacing.sm,
+    borderRadius: radii.input,
+    backgroundColor: colors.surfaceAlt,
+    borderLeftWidth: 2,
+    borderLeftColor: colors.primary,
+    gap: 2,
   },
 });
