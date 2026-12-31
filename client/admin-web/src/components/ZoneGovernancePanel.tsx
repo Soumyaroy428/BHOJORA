@@ -1,10 +1,30 @@
-import { FormEvent, useEffect, useRef, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import {
   KOLKATA_ZONE_IDS,
   type ApiResponse,
   type DeliveryZoneDto,
   type KolkataZoneId,
 } from '@bhojora/shared';
+
+interface GangasagarRegionSummary {
+  regionId: string;
+  displayName: string;
+  centerLat: number;
+  centerLng: number;
+  radiusKm: number;
+  isCentralHub: boolean;
+  isActive: boolean;
+  overlapPriority: number;
+  localities: string[];
+}
+
+interface GangasagarRegionsPayload {
+  cityCode: string;
+  crs: string;
+  overlapStrategy: string;
+  regions: GangasagarRegionSummary[];
+  inactiveRegionIds: string[];
+}
 
 export interface ZoneGovernancePanelProps {
   apiBase: string;
@@ -22,6 +42,8 @@ export function ZoneGovernancePanel({
   mfaVerified,
   onStatusUpdate,
 }: ZoneGovernancePanelProps) {
+  const [regionsData, setRegionsData] = useState<GangasagarRegionsPayload | null>(null);
+  const [regionsError, setRegionsError] = useState<string | null>(null);
   const [zones, setZones] = useState<DeliveryZoneDto[]>([]);
   const [zoneCode, setZoneCode] = useState('SALT_LAKE_SEC_V');
   const [zoneId, setZoneId] = useState<KolkataZoneId>('salt-lake');
@@ -36,7 +58,7 @@ export function ZoneGovernancePanel({
   const [ringError, setRingError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [statusMessage, setStatusMessage] = useState(
-    'MFA-verified Ops Admins manage GeoJSON Polygon boundaries and INR paise fee policies for Kolkata zones.',
+    'Live Gangasagar Phase 1 delivery regions from /api/v1/geolocation/regions (read-only). Legacy corridor polygon overrides require MFA-verified Ops Admin access.',
   );
   const ringInputRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -92,7 +114,27 @@ export function ZoneGovernancePanel({
     }
   }
 
-  async function loadZones() {
+  const loadRegions = useCallback(async () => {
+    if (!apiBase) return;
+    setRegionsError(null);
+    try {
+      const res = await fetch(`${apiBase}/api/v1/geolocation/regions?includeInactive=true`);
+      const payload = (await res.json()) as ApiResponse<GangasagarRegionsPayload>;
+      if (!res.ok || !payload.success) {
+        setRegionsError(
+          payload.success
+            ? `Failed to load Gangasagar regions (HTTP ${res.status}).`
+            : `${payload.error.code}: ${payload.error.message}`,
+        );
+        return;
+      }
+      setRegionsData(payload.data);
+    } catch {
+      setRegionsError('Unable to reach /api/v1/geolocation/regions.');
+    }
+  }, [apiBase]);
+
+  const loadZones = useCallback(async () => {
     if (!apiBase) return;
     try {
       const res = await fetch(`${apiBase}/api/v1/zones?includeInactive=true`);
@@ -103,13 +145,14 @@ export function ZoneGovernancePanel({
     } catch {
       // ignore initial offline load
     }
-  }
+  }, [apiBase]);
 
   useEffect(() => {
+    void loadRegions();
     if (accessToken) {
       void loadZones();
     }
-  }, [apiBase, accessToken]);
+  }, [accessToken, loadRegions, loadZones]);
 
   async function handleToggleZone(zone: DeliveryZoneDto) {
     if (!apiBase || !accessToken || !mfaVerified) {
@@ -214,21 +257,112 @@ export function ZoneGovernancePanel({
     <section className="panel" aria-labelledby="zone-governance-heading">
       <div className="topbar-inner" style={{ marginBottom: '0.75rem' }}>
         <div>
-          <span className="badge">Geospatial Delivery Zones &amp; Service Corridors</span>
+          <span className="badge">Gangasagar Phase 1 &amp; Serviceability Regions</span>
           <h2 id="zone-governance-heading" style={{ marginTop: '0.5rem', marginBottom: '0.25rem' }}>
-            Kolkata Delivery Zone Polygons &amp; Serviceability Policies
+            Delivery Regions &amp; Serviceability Governance
           </h2>
           <p className="brand-sub">{statusMessage}</p>
         </div>
-        <button type="button" className="btn-secondary" onClick={() => void loadZones()}>
-          Refresh Zones
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={() => {
+            void loadRegions();
+            void loadZones();
+          }}
+        >
+          Refresh Regions &amp; Zones
         </button>
+      </div>
+
+      {/* Live Gangasagar Phase 1 Regions (CP-12.04) */}
+      <div className="panel panel-alt" style={{ marginBottom: '1.25rem' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '0.5rem',
+            flexWrap: 'wrap',
+          }}
+        >
+          <h3 style={{ margin: 0 }}>Gangasagar Phase 1 Active Regions (Read-Only Config)</h3>
+          {regionsData ? (
+            <span className="pill">
+              {regionsData.crs} · {regionsData.overlapStrategy}
+            </span>
+          ) : null}
+        </div>
+        <p className="brand-sub" style={{ marginTop: '0.35rem' }}>
+          Coordinates and radii are loaded directly from the authoritative server configuration.
+          Region edits remain locked behind controlled config updates until an admin mutation API is
+          approved.
+        </p>
+
+        {regionsError ? (
+          <p className="status-note" role="alert">
+            {regionsError}
+          </p>
+        ) : !regionsData ? (
+          <p className="status-note">Connect to Bhojora API to inspect live Gangasagar regions.</p>
+        ) : (
+          <>
+            <div className="table-scroll" style={{ marginTop: '0.75rem' }}>
+              <table className="queue-table">
+                <caption>Active Gangasagar Phase 1 Regions ({regionsData.regions.length})</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Region ID</th>
+                    <th scope="col">Display Name</th>
+                    <th scope="col">Center [Lat, Lng]</th>
+                    <th scope="col">Radius</th>
+                    <th scope="col">Localities</th>
+                    <th scope="col">Priority / Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {regionsData.regions.map((region) => (
+                    <tr key={region.regionId}>
+                      <th scope="row">{region.regionId}</th>
+                      <td>
+                        {region.displayName}{' '}
+                        {region.isCentralHub ? <span className="pill">Hub</span> : null}
+                      </td>
+                      <td>
+                        {region.centerLat.toFixed(6)}, {region.centerLng.toFixed(6)}
+                      </td>
+                      <td>{region.radiusKm} km</td>
+                      <td>{region.localities.join(', ')}</td>
+                      <td>
+                        P{region.overlapPriority} ·{' '}
+                        <span className="pill">{region.isActive ? 'ACTIVE' : 'INACTIVE'}</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {regionsData.inactiveRegionIds.length > 0 ? (
+              <div style={{ marginTop: '0.75rem' }}>
+                <strong style={{ fontSize: '0.88rem' }}>
+                  Inactive Future Expansion Regions (Do Not Activate Without Approval):
+                </strong>{' '}
+                {regionsData.inactiveRegionIds.map((id) => (
+                  <span key={id} className="pill pill-warn" style={{ marginLeft: '0.35rem' }}>
+                    {id} · INACTIVE
+                  </span>
+                ))}
+              </div>
+            ) : null}
+          </>
+        )}
       </div>
 
       {zones.length > 0 ? (
         <div className="table-scroll" style={{ marginBottom: '1rem' }}>
           <table className="queue-table">
-            <caption>Active &amp; paused Kolkata GeoJSON Polygon corridors</caption>
+            <caption>Legacy Corridor GeoJSON Polygon Overrides</caption>
             <thead>
               <tr>
                 <th scope="col">Zone Code</th>
@@ -270,7 +404,7 @@ export function ZoneGovernancePanel({
       ) : null}
 
       <form aria-labelledby="zone-upsert-form-heading" onSubmit={(e) => void handleUpsertZone(e)}>
-        <h3 id="zone-upsert-form-heading">Upsert GeoJSON Polygon Service Zone</h3>
+        <h3 id="zone-upsert-form-heading">Legacy Corridor GeoJSON Polygon Override</h3>
         <div className="detail-grid">
           <div className="field">
             <label htmlFor="adminZoneCode">Zone Code</label>
@@ -407,7 +541,7 @@ export function ZoneGovernancePanel({
         </div>
 
         <button type="submit" className="btn-primary" disabled={busy || !mfaVerified}>
-          Save Kolkata GeoJSON Zone Polygon
+          Save Legacy GeoJSON Zone Polygon
         </button>
       </form>
     </section>
