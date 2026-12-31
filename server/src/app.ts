@@ -318,6 +318,23 @@ export function createApp(options: CreateAppOptions): Express {
       logger,
       ...(options.clock ? { clock: options.clock } : {}),
     });
+  const notificationStore =
+    options.notificationStore ??
+    (isInMemoryMode
+      ? new InMemoryNotificationStore()
+      : new MongooseNotificationStore(mongoose.connection));
+  const smsAdapter = options.smsAdapter ?? new InMemorySmsAdapter();
+  const emailAdapter = options.emailAdapter ?? new InMemoryEmailAdapter();
+  const pushAdapter = options.pushAdapter ?? new InMemoryPushAdapter();
+  const notificationService =
+    options.notificationService ??
+    new NotificationService({
+      notificationStore,
+      smsAdapter,
+      emailAdapter,
+      pushAdapter,
+      ...(options.clock ? { clock: { now: () => options.clock!.now() } } : {}),
+    });
   const orderStore =
     options.orderStore ??
     (isInMemoryMode ? new InMemoryOrderStore() : new MongooseOrderStore(mongoose.connection));
@@ -331,6 +348,7 @@ export function createApp(options: CreateAppOptions): Express {
       catalogStore,
       paymentStore,
       rbacStore,
+      notificationService,
       logger,
       ...(options.clock ? { clock: options.clock } : {}),
     });
@@ -484,23 +502,6 @@ export function createApp(options: CreateAppOptions): Express {
     config,
   });
 
-  const notificationStore =
-    options.notificationStore ??
-    (isInMemoryMode
-      ? new InMemoryNotificationStore()
-      : new MongooseNotificationStore(mongoose.connection));
-  const smsAdapter = options.smsAdapter ?? new InMemorySmsAdapter();
-  const emailAdapter = options.emailAdapter ?? new InMemoryEmailAdapter();
-  const pushAdapter = options.pushAdapter ?? new InMemoryPushAdapter();
-  const notificationService =
-    options.notificationService ??
-    new NotificationService({
-      notificationStore,
-      smsAdapter,
-      emailAdapter,
-      pushAdapter,
-      ...(options.clock ? { clock: { now: () => options.clock!.now() } } : {}),
-    });
   const notificationRouter = createNotificationRouter({
     identityService,
     notificationService,

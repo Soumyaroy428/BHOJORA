@@ -25,6 +25,7 @@ import { validateDeliveryAddressAtCheckout } from '../geolocation/serviceability
 import type { CartService } from '../cart/cart.service';
 import { formatInrFromPaise } from '../catalog/catalog.types';
 import { SYSTEM_CLOCK, type Clock } from '../identity/identity.types';
+import type { NotificationService } from '../notifications/notifications.service';
 import type { PaymentStore } from '../payments/payments.types';
 import type { PricingService } from '../pricing/pricing.service';
 import { hasOutletMembership, hasPermissionForRole } from '../rbac/rbac.policy';
@@ -276,6 +277,7 @@ export interface OrderServiceOptions {
   catalogStore?: CatalogStore;
   paymentStore?: PaymentStore;
   rbacStore?: RbacStore;
+  notificationService?: NotificationService;
   logger: Logger;
   clock?: Clock;
 }
@@ -288,6 +290,7 @@ export class OrderService {
   private readonly catalogStore?: CatalogStore;
   private readonly paymentStore?: PaymentStore;
   private readonly rbacStore?: RbacStore;
+  private readonly notificationService?: NotificationService;
   private readonly logger: Logger;
   private readonly clock: Clock;
 
@@ -299,8 +302,38 @@ export class OrderService {
     this.catalogStore = options.catalogStore;
     this.paymentStore = options.paymentStore;
     this.rbacStore = options.rbacStore;
+    this.notificationService = options.notificationService;
     this.logger = options.logger;
     this.clock = options.clock ?? SYSTEM_CLOCK;
+  }
+
+  private async emitOrderNotification(params: {
+    userId: string;
+    templateKey: 'ORDER_CONFIRMED' | 'ORDER_CANCELLED';
+    templateVariables: Record<string, string | number>;
+    idempotencyKey: string;
+    orderId: string;
+  }): Promise<void> {
+    if (!this.notificationService) {
+      return;
+    }
+    try {
+      await this.notificationService.dispatch({
+        userId: params.userId,
+        channels: ['IN_APP'],
+        category: 'TRANSACTIONAL',
+        templateKey: params.templateKey,
+        templateVariables: params.templateVariables,
+        idempotencyKey: params.idempotencyKey,
+        metadata: { orderId: params.orderId },
+      });
+    } catch (err) {
+      this.logger.warn('orders.notification_dispatch_failed', {
+        orderId: params.orderId,
+        templateKey: params.templateKey,
+        error: err instanceof Error ? err.message : 'Unknown notification error',
+      });
+    }
   }
 
   private toItemDto(record: OrderItemRecord): OrderItemSnapshotDto {
@@ -954,6 +987,18 @@ export class OrderService {
       totalPayablePaise: createResult.order.pricingBreakdown.totalPayablePaise,
     });
 
+    await this.emitOrderNotification({
+      userId: customerId,
+      templateKey: 'ORDER_CONFIRMED',
+      templateVariables: {
+        orderRef: createResult.order.orderNumber,
+        outletName: outlet.name,
+        etaMinutes: createResult.order.estimatedDeliveryMinutes,
+      },
+      idempotencyKey: `order_confirmed:${createResult.order.orderId}`,
+      orderId: createResult.order.orderId,
+    });
+
     return {
       httpStatus: 201,
       result: {
@@ -1349,6 +1394,17 @@ export class OrderService {
       reasonCode: parsed.reasonCode,
       actorRole,
       refundStatus,
+    });
+
+    await this.emitOrderNotification({
+      userId: order.customerId,
+      templateKey: 'ORDER_CANCELLED',
+      templateVariables: {
+        orderRef: order.orderNumber,
+        reason: parsed.reasonCode,
+      },
+      idempotencyKey: `order_cancelled:${order.orderId}`,
+      orderId: order.orderId,
     });
 
     return {
