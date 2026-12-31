@@ -165,6 +165,7 @@
 | `CP-11.02` | COD Cash Ledger, handover & reconciliation engine + 52nd suite | `APPROVED` | 2026-12-31 | Prettier, ESLint, server build, `verify-cod-finance.test.js` & 605-file secret scan passed | Self-reviewed | Approved | Committed | `server/src/modules/finance/{finance.types.ts,finance.store.ts,finance.service.ts}`, `server/tests/verify-cod-finance.test.js`, `server/package.json`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Fixed unawaited `PAYOUT` ledger write + idempotent COD collection |
 | `CP-11.03` | Wire COD Finance HTTP routes with strict RBAC & order verification | `APPROVED` | 2026-12-31 | Prettier, ESLint, server build, `verify-cod-finance.test.js`, `verify-restaurant-isolation.test.js` & 605-file secret scan passed | Self-reviewed | Approved | Committed | `server/src/modules/finance/finance.routes.ts`, `server/src/app.ts`, `server/tests/verify-cod-finance.test.js`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Authoritative `orderStore` checks + rider/outlet isolation |
 | `CP-11.04` | Wire COD Ledger & Outlet Settlements UI in `delivery-mobile` and `restaurant-web` | `APPROVED` | 2026-12-31 | Prettier, ESLint, `delivery-mobile` & `restaurant-web` builds (`tsc` + Vite) & 605-file secret scan passed | Self-reviewed | Approved | Committed | `client/delivery-mobile/src/App.tsx`, `client/restaurant-web/src/components/SalesSettlementPanel.tsx`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Live integer-paise COD ledger & settlement history; zero mock rows |
+| `CP-11.05` | Phase 11 Gate — COD Cash Ledger & Financial Reconciliation closeout | `APPROVED` | 2026-12-31 | 6/6 workspace `typecheck`, 6/6 workspace builds, standalone `customer-mobile` `tsc`, **52/52** backend test suites & 605-file secret scan passed | Self-reviewed | Approved | Committed | `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Phase 11 closed; next phase: Phase 12 Admin Dashboard |
 
 ## Future Phases Summary (`02–17`)
 
@@ -179,6 +180,6 @@
 | `Phase 08` (`CP-08.01–08.03`) | Delivery Partner App (`delivery-mobile`) | `APPROVED` | Completed & approved (`CP-08.01`–`CP-08.03`, `48/48` tests, `0` UI hits) |
 | `Phase 09` (`CP-09.01–09.04`) | Order Engine (Gangasagar COD & Checkout) | `APPROVED` | Completed & approved (`ca3b997`–`CP-09.04`, `49/49` tests, `6/6` builds) |
 | `Phase 10` | Gangasagar Dispatch Integration | `APPROVED` | `CP-10.01`–`CP-10.04` (`51/51` suites green, `6/6` builds) |
-| `Phase 11` | COD Finance & Reconciliation | `IN_PROGRESS` | `CP-11.01` read-only audit |
+| `Phase 11` | COD Finance & Reconciliation | `APPROVED` | `CP-11.01`–`CP-11.05` (`52/52` suites green, `6/6` builds, `customer-mobile` `tsc` green) |
 | `Phase 12–14` | Admin Dashboard, Notifications & SEO/PWA | `NOT_STARTED` | Sequential phase approvals |
 | `Phase 15–17` | QA, End-to-End Validation & Production Launch | `NOT_STARTED` | Sequential phase approvals |
