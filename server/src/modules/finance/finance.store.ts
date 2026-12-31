@@ -69,6 +69,30 @@ export interface PayoutReconciliationRecord {
   resolvedAtIso?: string | null;
 }
 
+export interface CodCollectionRecord {
+  collectionId: string;
+  orderId: string;
+  partnerId: string;
+  outletId: string | null;
+  amountPaise: number;
+  collectedAtIso: string;
+  collectedByUserId: string;
+  note: string | null;
+}
+
+export interface CodHandoverRecord {
+  handoverId: string;
+  partnerId: string;
+  expectedPaise: number;
+  actualPaise: number;
+  discrepancyPaise: number;
+  status: 'MATCHED' | 'DISCREPANT';
+  receivedByUserId: string;
+  hubRegionId: string | null;
+  note: string | null;
+  handedOverAtIso: string;
+}
+
 export interface FinanceStore {
   createRefund(record: RefundRecord): Promise<RefundRecord>;
   getRefundById(refundId: string): Promise<RefundRecord | null>;
@@ -78,6 +102,7 @@ export interface FinanceStore {
 
   createSettlementBatch(record: SettlementBatchRecord): Promise<SettlementBatchRecord>;
   listSettlementBatches(): Promise<SettlementBatchRecord[]>;
+  listSettlementBatchesByOutletId(outletId: string): Promise<SettlementBatchRecord[]>;
   getSettlementBatchById(batchId: string): Promise<SettlementBatchRecord | null>;
 
   createPartnerEarnings(record: PartnerEarningsRecord): Promise<PartnerEarningsRecord>;
@@ -88,6 +113,13 @@ export interface FinanceStore {
 
   createReconciliation(record: PayoutReconciliationRecord): Promise<PayoutReconciliationRecord>;
   listReconciliations(): Promise<PayoutReconciliationRecord[]>;
+
+  createCodCollection(record: CodCollectionRecord): Promise<CodCollectionRecord>;
+  getCodCollectionByOrderId(orderId: string): Promise<CodCollectionRecord | null>;
+  listCodCollections(partnerId?: string): Promise<CodCollectionRecord[]>;
+
+  createCodHandover(record: CodHandoverRecord): Promise<CodHandoverRecord>;
+  listCodHandovers(partnerId?: string): Promise<CodHandoverRecord[]>;
 }
 
 export class InMemoryFinanceStore implements FinanceStore {
@@ -96,6 +128,8 @@ export class InMemoryFinanceStore implements FinanceStore {
   private readonly partnerEarnings = new Map<string, PartnerEarningsRecord>();
   private readonly ledgerEntries = new Map<string, LedgerEntryRecord>();
   private readonly reconciliations = new Map<string, PayoutReconciliationRecord>();
+  private readonly codCollectionsByOrderId = new Map<string, CodCollectionRecord>();
+  private readonly codHandovers = new Map<string, CodHandoverRecord>();
 
   async createRefund(record: RefundRecord): Promise<RefundRecord> {
     this.refunds.set(record.refundId, { ...record });
@@ -139,6 +173,15 @@ export class InMemoryFinanceStore implements FinanceStore {
     return Array.from(this.settlementBatches.values()).map((batch) => ({ ...batch }));
   }
 
+  async listSettlementBatchesByOutletId(outletId: string): Promise<SettlementBatchRecord[]> {
+    return Array.from(this.settlementBatches.values())
+      .filter((batch) => batch.payoutRecords.some((p) => p.outletId === outletId))
+      .map((batch) => ({
+        ...batch,
+        payoutRecords: batch.payoutRecords.filter((p) => p.outletId === outletId),
+      }));
+  }
+
   async getSettlementBatchById(batchId: string): Promise<SettlementBatchRecord | null> {
     const found = this.settlementBatches.get(batchId);
     return found ? { ...found } : null;
@@ -172,6 +215,36 @@ export class InMemoryFinanceStore implements FinanceStore {
   async listReconciliations(): Promise<PayoutReconciliationRecord[]> {
     return Array.from(this.reconciliations.values()).map((record) => ({ ...record }));
   }
+
+  async createCodCollection(record: CodCollectionRecord): Promise<CodCollectionRecord> {
+    if (this.codCollectionsByOrderId.has(record.orderId)) {
+      throw new Error(`DUPLICATE_COD_COLLECTION:${record.orderId}`);
+    }
+    this.codCollectionsByOrderId.set(record.orderId, { ...record });
+    return { ...record };
+  }
+
+  async getCodCollectionByOrderId(orderId: string): Promise<CodCollectionRecord | null> {
+    const found = this.codCollectionsByOrderId.get(orderId);
+    return found ? { ...found } : null;
+  }
+
+  async listCodCollections(partnerId?: string): Promise<CodCollectionRecord[]> {
+    return Array.from(this.codCollectionsByOrderId.values())
+      .filter((c) => !partnerId || c.partnerId === partnerId)
+      .map((c) => ({ ...c }));
+  }
+
+  async createCodHandover(record: CodHandoverRecord): Promise<CodHandoverRecord> {
+    this.codHandovers.set(record.handoverId, { ...record });
+    return { ...record };
+  }
+
+  async listCodHandovers(partnerId?: string): Promise<CodHandoverRecord[]> {
+    return Array.from(this.codHandovers.values())
+      .filter((h) => !partnerId || h.partnerId === partnerId)
+      .map((h) => ({ ...h }));
+  }
 }
 
 type FinanceRefundDocument = RefundRecord & { _id?: unknown };
@@ -179,6 +252,8 @@ type FinanceSettlementBatchDocument = SettlementBatchRecord & { _id?: unknown };
 type FinancePartnerEarningsDocument = PartnerEarningsRecord & { _id?: unknown };
 type FinanceLedgerEntryDocument = LedgerEntryRecord & { _id?: unknown };
 type FinanceReconciliationDocument = PayoutReconciliationRecord & { _id?: unknown };
+type FinanceCodCollectionDocument = CodCollectionRecord & { _id?: unknown };
+type FinanceCodHandoverDocument = CodHandoverRecord & { _id?: unknown };
 
 export class MongooseFinanceStore implements FinanceStore {
   private readonly refundModel: Model<FinanceRefundDocument>;
@@ -186,6 +261,8 @@ export class MongooseFinanceStore implements FinanceStore {
   private readonly partnerEarningsModel: Model<FinancePartnerEarningsDocument>;
   private readonly ledgerEntryModel: Model<FinanceLedgerEntryDocument>;
   private readonly reconciliationModel: Model<FinanceReconciliationDocument>;
+  private readonly codCollectionModel: Model<FinanceCodCollectionDocument>;
+  private readonly codHandoverModel: Model<FinanceCodHandoverDocument>;
 
   constructor(_connection: Connection) {
     const refundSchema = new Schema(
@@ -270,6 +347,36 @@ export class MongooseFinanceStore implements FinanceStore {
       { collection: 'finance_payout_reconciliations' },
     );
 
+    const codCollectionSchema = new Schema(
+      {
+        collectionId: { type: String, required: true },
+        orderId: { type: String, required: true, unique: true },
+        partnerId: { type: String, required: true },
+        outletId: { type: String, default: null },
+        amountPaise: { type: Number, required: true },
+        collectedAtIso: { type: String, required: true },
+        collectedByUserId: { type: String, required: true },
+        note: { type: String, default: null },
+      },
+      { collection: 'finance_cod_collections' },
+    );
+
+    const codHandoverSchema = new Schema(
+      {
+        handoverId: { type: String, required: true },
+        partnerId: { type: String, required: true },
+        expectedPaise: { type: Number, required: true },
+        actualPaise: { type: Number, required: true },
+        discrepancyPaise: { type: Number, required: true },
+        status: { type: String, required: true },
+        receivedByUserId: { type: String, required: true },
+        hubRegionId: { type: String, default: null },
+        note: { type: String, default: null },
+        handedOverAtIso: { type: String, required: true },
+      },
+      { collection: 'finance_cod_handovers' },
+    );
+
     this.refundModel =
       (models.FinanceRefund as Model<FinanceRefundDocument> | undefined) ??
       model<FinanceRefundDocument>('FinanceRefund', refundSchema);
@@ -285,6 +392,12 @@ export class MongooseFinanceStore implements FinanceStore {
     this.reconciliationModel =
       (models.FinancePayoutReconciliation as Model<FinanceReconciliationDocument> | undefined) ??
       model<FinanceReconciliationDocument>('FinancePayoutReconciliation', reconciliationSchema);
+    this.codCollectionModel =
+      (models.FinanceCodCollection as Model<FinanceCodCollectionDocument> | undefined) ??
+      model<FinanceCodCollectionDocument>('FinanceCodCollection', codCollectionSchema);
+    this.codHandoverModel =
+      (models.FinanceCodHandover as Model<FinanceCodHandoverDocument> | undefined) ??
+      model<FinanceCodHandoverDocument>('FinanceCodHandover', codHandoverSchema);
   }
 
   async createRefund(record: RefundRecord): Promise<RefundRecord> {
@@ -322,6 +435,16 @@ export class MongooseFinanceStore implements FinanceStore {
     return docs as SettlementBatchRecord[];
   }
 
+  async listSettlementBatchesByOutletId(outletId: string): Promise<SettlementBatchRecord[]> {
+    const docs = await this.settlementBatchModel
+      .find({ 'payoutRecords.outletId': outletId })
+      .lean();
+    return (docs as SettlementBatchRecord[]).map((batch) => ({
+      ...batch,
+      payoutRecords: batch.payoutRecords.filter((p) => p.outletId === outletId),
+    }));
+  }
+
   async getSettlementBatchById(batchId: string): Promise<SettlementBatchRecord | null> {
     const found = await this.settlementBatchModel.findOne({ batchId }).lean();
     return found ? (found as SettlementBatchRecord) : null;
@@ -357,5 +480,30 @@ export class MongooseFinanceStore implements FinanceStore {
   async listReconciliations(): Promise<PayoutReconciliationRecord[]> {
     const docs = await this.reconciliationModel.find({}).lean();
     return docs as PayoutReconciliationRecord[];
+  }
+
+  async createCodCollection(record: CodCollectionRecord): Promise<CodCollectionRecord> {
+    const created = await this.codCollectionModel.create(record);
+    return created.toObject() as CodCollectionRecord;
+  }
+
+  async getCodCollectionByOrderId(orderId: string): Promise<CodCollectionRecord | null> {
+    const found = await this.codCollectionModel.findOne({ orderId }).lean();
+    return found ? (found as CodCollectionRecord) : null;
+  }
+
+  async listCodCollections(partnerId?: string): Promise<CodCollectionRecord[]> {
+    const docs = await this.codCollectionModel.find(partnerId ? { partnerId } : {}).lean();
+    return docs as CodCollectionRecord[];
+  }
+
+  async createCodHandover(record: CodHandoverRecord): Promise<CodHandoverRecord> {
+    const created = await this.codHandoverModel.create(record);
+    return created.toObject() as CodHandoverRecord;
+  }
+
+  async listCodHandovers(partnerId?: string): Promise<CodHandoverRecord[]> {
+    const docs = await this.codHandoverModel.find(partnerId ? { partnerId } : {}).lean();
+    return docs as CodHandoverRecord[];
   }
 }

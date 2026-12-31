@@ -2,13 +2,18 @@ import crypto from 'node:crypto';
 import type { UserRole } from '../identity/identity.types';
 import { AppError } from '../../middleware/error-handler';
 import { assertMfaSatisfiedForRole, hasPermissionForRole } from '../rbac/rbac.policy';
+import type { OrderStore } from '../orders/orders.types';
 import type {
   ApproveRefundInput,
+  CodSummaryDto,
   CreateLedgerEntryInput,
   CreatePartnerEarningsInput,
   CreatePayoutReconciliationInput,
   CreateRefundRequestInput,
   CreateSettlementBatchInput,
+  RecordCodCollectionInput,
+  RecordCodHandoverInput,
+  RiderCodBalanceDto,
 } from './finance.types';
 import {
   approveRefundSchema,
@@ -17,8 +22,12 @@ import {
   createPayoutReconciliationSchema,
   createRefundRequestSchema,
   createSettlementBatchSchema,
+  recordCodCollectionSchema,
+  recordCodHandoverSchema,
 } from './finance.types';
 import type {
+  CodCollectionRecord,
+  CodHandoverRecord,
   FinanceStore,
   LedgerEntryRecord,
   PartnerEarningsRecord,
@@ -29,15 +38,18 @@ import type {
 
 export interface FinanceServiceOptions {
   financeStore: FinanceStore;
+  orderStore?: OrderStore;
   clock?: { now(): Date };
 }
 
 export class FinanceService {
   private readonly financeStore: FinanceStore;
+  private readonly orderStore?: OrderStore;
   private readonly clock: { now(): Date };
 
   constructor(options: FinanceServiceOptions) {
     this.financeStore = options.financeStore;
+    this.orderStore = options.orderStore;
     this.clock = options.clock ?? { now: () => new Date() };
   }
 
@@ -239,13 +251,12 @@ export class FinanceService {
     };
 
     const saved = await this.financeStore.createSettlementBatch(batch);
-    const ledger = this.createLedgerEntryRecord({
+    await this.createLedgerEntryRecord({
       entryType: 'PAYOUT',
       entityId: saved.batchId,
       amountPaise: saved.totalPaise,
       description: `Settlement batch ${saved.batchName} dispatched to ${saved.provider}`,
     });
-    void ledger;
     return saved;
   }
 
@@ -312,5 +323,169 @@ export class FinanceService {
     return refunds.filter(
       (refund) => refund.status === 'REQUESTED' || refund.status === 'UNDER_REVIEW',
     );
+  }
+
+  async recordCodCollection(
+    actorUserId: string,
+    rawInput: unknown,
+  ): Promise<{ collection: CodCollectionRecord; idempotentReplay: boolean }> {
+    const input = recordCodCollectionSchema.parse(rawInput) as RecordCodCollectionInput;
+    FinanceService.assertPaiseCurrency(input.amountPaise, 'amountPaise');
+
+    const existing = await this.financeStore.getCodCollectionByOrderId(input.orderId);
+    if (existing) {
+      if (existing.partnerId !== input.partnerId || existing.amountPaise !== input.amountPaise) {
+        throw new AppError(
+          409,
+          'CONFLICT',
+          `COD collection already recorded for order ${input.orderId} with different partner or amount`,
+        );
+      }
+      return { collection: existing, idempotentReplay: true };
+    }
+
+    let outletId: string | null = null;
+    if (this.orderStore) {
+      const order = await this.orderStore.getOrderById(input.orderId);
+      if (!order) {
+        throw new AppError(404, 'NOT_FOUND', `Order ${input.orderId} not found`);
+      }
+      if (order.status !== 'DELIVERED') {
+        throw new AppError(
+          409,
+          'CONFLICT',
+          `COD can only be collected for DELIVERED orders (current status: ${order.status})`,
+        );
+      }
+      if (order.pricingBreakdown.totalPayablePaise !== input.amountPaise) {
+        throw new AppError(
+          409,
+          'CONFLICT',
+          `COD amount mismatch: expected ${order.pricingBreakdown.totalPayablePaise} paise, got ${input.amountPaise} paise`,
+        );
+      }
+      outletId = order.outletId;
+    }
+
+    const nowIso = this.clock.now().toISOString();
+    const record: CodCollectionRecord = {
+      collectionId: crypto.randomUUID(),
+      orderId: input.orderId,
+      partnerId: input.partnerId,
+      outletId,
+      amountPaise: input.amountPaise,
+      collectedAtIso: nowIso,
+      collectedByUserId: actorUserId,
+      note: input.note ?? null,
+    };
+    const saved = await this.financeStore.createCodCollection(record);
+    await this.createLedgerEntryRecord({
+      entryType: 'COD_COLLECTED',
+      entityId: saved.orderId,
+      amountPaise: saved.amountPaise,
+      description: `COD cash collected for order ${saved.orderId} by rider ${saved.partnerId}`,
+    });
+    return { collection: saved, idempotentReplay: false };
+  }
+
+  async recordCodHandover(actorUserId: string, rawInput: unknown): Promise<CodHandoverRecord> {
+    const input = recordCodHandoverSchema.parse(rawInput) as RecordCodHandoverInput;
+    FinanceService.assertPaiseCurrency(input.expectedPaise, 'expectedPaise');
+    FinanceService.assertPaiseCurrency(input.actualPaise, 'actualPaise');
+
+    const discrepancyPaise = FinanceService.calculateDiscrepancyPaise(
+      input.expectedPaise,
+      input.actualPaise,
+    );
+    const record: CodHandoverRecord = {
+      handoverId: crypto.randomUUID(),
+      partnerId: input.partnerId,
+      expectedPaise: input.expectedPaise,
+      actualPaise: input.actualPaise,
+      discrepancyPaise,
+      status: discrepancyPaise === 0 ? 'MATCHED' : 'DISCREPANT',
+      receivedByUserId: input.receivedByUserId ?? actorUserId,
+      hubRegionId: input.hubRegionId ?? null,
+      note: input.note ?? null,
+      handedOverAtIso: this.clock.now().toISOString(),
+    };
+    const saved = await this.financeStore.createCodHandover(record);
+    await this.createLedgerEntryRecord({
+      entryType: 'COD_HANDOVER',
+      entityId: saved.handoverId,
+      amountPaise: saved.actualPaise,
+      description: `COD cash handover by rider ${saved.partnerId} (${saved.status})`,
+    });
+    return saved;
+  }
+
+  async getRiderCodBalance(partnerId: string): Promise<{
+    balance: RiderCodBalanceDto;
+    collections: CodCollectionRecord[];
+    handovers: CodHandoverRecord[];
+  }> {
+    const [collections, handovers] = await Promise.all([
+      this.financeStore.listCodCollections(partnerId),
+      this.financeStore.listCodHandovers(partnerId),
+    ]);
+    const totalCollectedPaise = collections.reduce((sum, c) => sum + c.amountPaise, 0);
+    const totalHandedOverPaise = handovers.reduce((sum, h) => sum + h.actualPaise, 0);
+    return {
+      balance: {
+        partnerId,
+        totalCollectedPaise,
+        totalHandedOverPaise,
+        outstandingPaise: totalCollectedPaise - totalHandedOverPaise,
+        collectionsCount: collections.length,
+        handoversCount: handovers.length,
+      },
+      collections,
+      handovers,
+    };
+  }
+
+  async getCodSummary(): Promise<CodSummaryDto> {
+    const [collections, handovers] = await Promise.all([
+      this.financeStore.listCodCollections(),
+      this.financeStore.listCodHandovers(),
+    ]);
+    const partnerIds = new Set<string>([
+      ...collections.map((c) => c.partnerId),
+      ...handovers.map((h) => h.partnerId),
+    ]);
+
+    const riders: RiderCodBalanceDto[] = [];
+    let totalCollectedPaise = 0;
+    let totalHandedOverPaise = 0;
+    for (const partnerId of partnerIds) {
+      const pCols = collections.filter((c) => c.partnerId === partnerId);
+      const pHands = handovers.filter((h) => h.partnerId === partnerId);
+      const collected = pCols.reduce((sum, c) => sum + c.amountPaise, 0);
+      const handed = pHands.reduce((sum, h) => sum + h.actualPaise, 0);
+      totalCollectedPaise += collected;
+      totalHandedOverPaise += handed;
+      riders.push({
+        partnerId,
+        totalCollectedPaise: collected,
+        totalHandedOverPaise: handed,
+        outstandingPaise: collected - handed,
+        collectionsCount: pCols.length,
+        handoversCount: pHands.length,
+      });
+    }
+    const totalDiscrepancyPaise = handovers.reduce((sum, h) => sum + h.discrepancyPaise, 0);
+    return {
+      totalCollectedPaise,
+      totalHandedOverPaise,
+      totalOutstandingPaise: totalCollectedPaise - totalHandedOverPaise,
+      totalDiscrepancyPaise,
+      collectionsCount: collections.length,
+      handoversCount: handovers.length,
+      riders,
+    };
+  }
+
+  async listOutletSettlements(outletId: string): Promise<SettlementBatchRecord[]> {
+    return this.financeStore.listSettlementBatchesByOutletId(outletId);
   }
 }

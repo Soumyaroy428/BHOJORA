@@ -28,6 +28,8 @@ export const LEDGER_ENTRY_TYPES = [
   'PAYOUT',
   'TAX',
   'DISCOUNT',
+  'COD_COLLECTED',
+  'COD_HANDOVER',
 ] as const;
 
 export type LedgerEntryType = (typeof LEDGER_ENTRY_TYPES)[number];
@@ -101,9 +103,50 @@ export const createLedgerEntrySchema = z
   })
   .strict();
 
+export const recordCodCollectionSchema = z
+  .object({
+    orderId: z.string().trim().min(1, 'Order ID is required'),
+    partnerId: z.string().trim().min(1, 'Partner ID is required'),
+    amountPaise: z.number().int().positive('amountPaise must be a positive integer'),
+    note: z.string().trim().max(300).optional(),
+  })
+  .strict();
+
+export const recordCodHandoverSchema = z
+  .object({
+    partnerId: z.string().trim().min(1, 'Partner ID is required'),
+    expectedPaise: z.number().int().nonnegative('expectedPaise must be a non-negative integer'),
+    actualPaise: z.number().int().nonnegative('actualPaise must be a non-negative integer'),
+    receivedByUserId: z.string().trim().min(1).optional(),
+    hubRegionId: z.string().trim().min(1).max(80).optional(),
+    note: z.string().trim().max(300).optional(),
+  })
+  .strict();
+
 export type CreateRefundRequestInput = z.infer<typeof createRefundRequestSchema>;
 export type ApproveRefundInput = z.infer<typeof approveRefundSchema>;
 export type CreateSettlementBatchInput = z.infer<typeof createSettlementBatchSchema>;
 export type CreatePartnerEarningsInput = z.infer<typeof createPartnerEarningsSchema>;
 export type CreatePayoutReconciliationInput = z.infer<typeof createPayoutReconciliationSchema>;
 export type CreateLedgerEntryInput = z.infer<typeof createLedgerEntrySchema>;
+export type RecordCodCollectionInput = z.infer<typeof recordCodCollectionSchema>;
+export type RecordCodHandoverInput = z.infer<typeof recordCodHandoverSchema>;
+
+export interface RiderCodBalanceDto {
+  partnerId: string;
+  totalCollectedPaise: number;
+  totalHandedOverPaise: number;
+  outstandingPaise: number;
+  collectionsCount: number;
+  handoversCount: number;
+}
+
+export interface CodSummaryDto {
+  totalCollectedPaise: number;
+  totalHandedOverPaise: number;
+  totalOutstandingPaise: number;
+  totalDiscrepancyPaise: number;
+  collectionsCount: number;
+  handoversCount: number;
+  riders: RiderCodBalanceDto[];
+}
