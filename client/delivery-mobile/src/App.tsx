@@ -484,9 +484,8 @@ export function App() {
 
   const handleTriggerInstantCashout = () => {
     setCashoutNotice(
-      '✓ Instant Payout Executed: ₹844.00 transferred via IMPS to HDFC Bank (A/C: XXXXXXXX1012). UTR: HDFC202611228812',
+      'Automated payouts and COD cash reconciliation are not yet live. Rider settlements will activate with the COD Cash Ledger in Phase 11.',
     );
-    setTimeout(() => setCashoutNotice(null), 6000);
   };
 
   // -------------------------------------------------------------
@@ -2423,89 +2422,77 @@ export function App() {
           </>
         )}
 
-        {/* TAB 2: EARNINGS & PAYOUTS */}
+        {/* TAB 2: COD CASH LEDGER & EARNINGS */}
         {activeTab === 'EARNINGS' && (
           <>
             <div className="section-card">
               <div className="section-title">
-                <span>Today&apos;s Earnings</span>
-                <span className="payout-badge" style={{ fontSize: '1.25rem' }}>
-                  ₹844.00
+                <span>COD Cash Ledger &amp; Earnings</span>
+                <span className="payout-badge" style={{ fontSize: '0.95rem' }}>
+                  Pending Phase 11
                 </span>
               </div>
               <p className="hero-desc">
-                8 deliveries completed · 5.2 hours online · 100% tip pass-through
+                {activePartner.totalDeliveries} completed deliver
+                {activePartner.totalDeliveries === 1 ? 'y' : 'ies'} recorded on your profile. Live
+                COD cash-collected, outstanding handover balance, and payouts connect once the COD
+                Financial Engine (Phase 11) is enabled.
               </p>
 
               {cashoutNotice && (
-                <div className="info-alert success" style={{ marginTop: '8px' }}>
+                <div className="info-alert" style={{ marginTop: '8px' }} role="status">
                   {cashoutNotice}
                 </div>
               )}
 
-              {/* Earnings Breakdown */}
               <div className="earnings-breakdown-list">
                 <div className="earnings-item-row">
-                  <span>Base Pickup Pay (8 × ₹40.00)</span>
-                  <strong>₹320.00</strong>
+                  <span>COD Cash Collected</span>
+                  <strong>Pending ledger API</strong>
                 </div>
                 <div className="earnings-item-row">
-                  <span>Corridor Distance Pay (24.0 km @ ₹12/km)</span>
-                  <strong>₹288.00</strong>
+                  <span>Cash Handover Outstanding</span>
+                  <strong>Pending ledger API</strong>
                 </div>
                 <div className="earnings-item-row">
-                  <span>Peak Lunch/Dinner Corridor Surge</span>
-                  <strong>₹96.00</strong>
+                  <span>Verified Delivery Earnings</span>
+                  <strong>Pending ledger API</strong>
                 </div>
-                <div className="earnings-item-row" style={{ color: 'var(--status-online)' }}>
-                  <span>Customer Tips (100% Direct Pass-Through)</span>
-                  <strong>+₹140.00</strong>
+                <div className="earnings-item-row">
+                  <span>Instant UPI / IMPS Payout</span>
+                  <strong>Disabled (not yet live)</strong>
                 </div>
               </div>
 
               <button
                 type="button"
-                className="btn-primary"
+                className="btn-secondary"
                 style={{ width: '100%', marginTop: '12px' }}
                 onClick={handleTriggerInstantCashout}
               >
-                Instant UPI Cashout (₹844.00) ⚡
+                Settlement Status (Phase 11 Required)
               </button>
             </div>
 
             <div className="section-card">
               <div className="section-title">
-                <span>Weekly Settlement Ledger</span>
+                <span>Payout Account</span>
                 <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                  Nov 16 - Nov 22, 2026
+                  From Rider Profile
                 </span>
               </div>
-              <div className="stats-grid">
-                <div className="stat-box">
-                  <span className="stat-val">₹5,420</span>
-                  <span className="stat-label">Week Total</span>
-                </div>
-                <div className="stat-box">
-                  <span className="stat-val">52</span>
-                  <span className="stat-label">Trips</span>
-                </div>
-                <div className="stat-box">
-                  <span className="stat-val">₹680</span>
-                  <span className="stat-label">Total Tips</span>
-                </div>
-              </div>
-
               <div className="payout-status-box">
                 <div>
                   <strong>Payout Destination:</strong>{' '}
-                  {activePartner.bankPayout?.bankName || 'HDFC Bank'}
+                  {activePartner.bankPayout?.bankName || 'Not configured yet'}
                   <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                    Account: {activePartner.bankPayout?.accountNumberMasked || 'XXXXXXXX1012'} ·
-                    IFSC: {activePartner.bankPayout?.ifscCode || 'HDFC0000128'}
+                    {activePartner.bankPayout?.accountNumberMasked
+                      ? `Account: ${activePartner.bankPayout.accountNumberMasked} · IFSC: ${activePartner.bankPayout.ifscCode || '—'}`
+                      : 'Add your bank details during onboarding or partner review.'}
                   </div>
                 </div>
-                <div className="status-badge badge-approved" style={{ marginTop: '6px' }}>
-                  T+1 Daily Escrow: Active
+                <div className="status-badge" style={{ marginTop: '6px' }}>
+                  Settlement Automation: Pending Phase 11
                 </div>
               </div>
             </div>
