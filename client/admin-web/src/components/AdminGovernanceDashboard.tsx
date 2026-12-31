@@ -370,8 +370,8 @@ export function AdminGovernanceDashboard({
                   {overview.recentAuditCount}
                 </p>
                 <span className="brand-sub">
-                  {overview.pendingInspections} pending inspections / {overview.openTickets} open
-                  tickets
+                  {overview.pendingInspections} pending compliance reviews / {overview.openTickets}{' '}
+                  open tickets
                 </span>
               </div>
             </div>
@@ -381,7 +381,7 @@ export function AdminGovernanceDashboard({
 
           {config && (
             <div className="panel" style={{ marginTop: '1rem' }}>
-              <strong>Kolkata Operating Parameters (Config v{config.version})</strong>
+              <strong>Gangasagar Operating Parameters (Config v{config.version})</strong>
               <div
                 style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem', flexWrap: 'wrap' }}
               >
@@ -582,7 +582,7 @@ export function AdminGovernanceDashboard({
       {/* TAB 3: CONFIG & TWO-PERSON APPROVALS */}
       {activeTab === 'CONFIG' && (
         <div style={{ marginTop: '1rem' }}>
-          <h3>Kolkata Operational Configuration &amp; Feature Flags</h3>
+          <h3>Gangasagar Operational Configuration &amp; Feature Flags</h3>
           <p className="brand-sub">
             Configuration modifications require proposing a change with reason capture, followed by
             two-person review (proposers cannot approve their own changes).
@@ -601,7 +601,7 @@ export function AdminGovernanceDashboard({
                   checked={monsoonToggle}
                   onChange={(e) => setMonsoonToggle(e.target.checked)}
                 />
-                Monsoon Waterlogging Mode (Kolkata weather protocol)
+                Monsoon Waterlogging Mode (Gangasagar weather protocol)
               </label>
               <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <input
@@ -630,7 +630,7 @@ export function AdminGovernanceDashboard({
                 minLength={8}
                 value={proposalReason}
                 onChange={(e) => setProposalReason(e.target.value)}
-                placeholder="e.g. Heavy downpour across EM Bypass and Park Circus causing waterlogging"
+                placeholder="e.g. Heavy coastal downpour across Rudranagar Bazar and Kalibazar causing waterlogging"
               />
             </div>
             <button type="submit" className="btn-primary" style={{ marginTop: '0.75rem' }}>

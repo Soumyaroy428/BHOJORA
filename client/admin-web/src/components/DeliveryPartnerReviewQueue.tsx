@@ -16,7 +16,7 @@ const MOCK_DELIVERY_APPLICATIONS: DeliveryPartnerDto[] = [
     phoneMasked: '+91 98300 *****',
     email: 'subhashish.banerjee@example.in',
     city: 'Kolkata',
-    preferredZones: ['central', 'south'],
+    preferredZones: ['south', 'central'],
     vehicle: {
       vehicleType: 'MOTORCYCLE',
       model: 'Bajaj Pulsar 150',
@@ -66,7 +66,7 @@ const MOCK_DELIVERY_APPLICATIONS: DeliveryPartnerDto[] = [
       accountHolderName: 'Subhashish Banerjee',
       accountNumberMasked: 'XXXXXXXX3456',
       ifscCode: 'SBIN0000001',
-      bankName: 'State Bank of India — Kolkata Main Branch',
+      bankName: 'State Bank of India — Rudranagar Branch',
     },
     emergencyContact: {
       name: 'Rina Banerjee',
@@ -89,7 +89,7 @@ const MOCK_DELIVERY_APPLICATIONS: DeliveryPartnerDto[] = [
     phoneMasked: '+91 98305 *****',
     email: 'debabrata.m@example.in',
     city: 'Kolkata',
-    preferredZones: ['salt-lake', 'new-town'],
+    preferredZones: ['south', 'north'],
     vehicle: {
       vehicleType: 'ELECTRIC_SCOOTER',
       model: 'Ather 450X Gen 3',
@@ -115,7 +115,7 @@ const MOCK_DELIVERY_APPLICATIONS: DeliveryPartnerDto[] = [
       accountHolderName: 'Debabrata Mukherjee',
       accountNumberMasked: 'XXXXXXXX7890',
       ifscCode: 'HDFC0000128',
-      bankName: 'HDFC Bank Salt Lake Sector 1',
+      bankName: 'HDFC Bank Kakdwip / Gangasagar Link Branch',
     },
     emergencyContact: {
       name: 'Pradip Mukherjee',
@@ -250,8 +250,8 @@ export function DeliveryPartnerReviewQueue(props: DeliveryPartnerReviewQueueProp
     <section className="panel" data-testid="delivery-review-queue-panel">
       <h2>Delivery Partner Compliance Queue ({applications.length} Applications)</h2>
       <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '1rem' }}>
-        Review delivery fleet onboarding, verify masked KYC documents, and approve Kolkata zone
-        riders.
+        Review delivery fleet onboarding, verify masked KYC documents, and approve Gangasagar Phase
+        1 region riders.
       </p>
 
       {/* Filter row */}

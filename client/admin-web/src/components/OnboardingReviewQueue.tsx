@@ -206,7 +206,7 @@ export function OnboardingReviewQueue({
       setReasonTouched(false);
       await loadQueue(accessToken, statusFilter);
       reportStatus(
-        `Decision ${decision} recorded for ${payload.data.application.applicationId}. FSSAI=${payload.data.application.fssaiVerificationStatus}, Platform Inspection remains ${payload.data.application.platformInspectionStatus}.`,
+        `Decision ${decision} recorded for ${payload.data.application.applicationId}. FSSAI=${payload.data.application.fssaiVerificationStatus}, Compliance Status=${payload.data.application.platformInspectionStatus}.`,
       );
     } catch {
       reportStatus('Network error while recording onboarding review.');
@@ -256,15 +256,15 @@ export function OnboardingReviewQueue({
       {!mfaVerified ? (
         <p className="status-note">
           Complete Control Session Sign-In and Step-Up MFA above to unlock
-          `/api/v1/admin/restaurant-applications` and private document inspection.
+          `/api/v1/admin/restaurant-applications` and private document review.
         </p>
       ) : null}
 
       <div className="table-scroll">
         <table className="queue-table">
           <caption>
-            Restaurant Applications ({applications.length} visible) — Statutory FSSAI &amp; Bhojora
-            Platform Inspection kept strictly separate
+            Restaurant Applications ({applications.length} visible) — Statutory FSSAI verification
+            is recorded separately from onboarding approval
           </caption>
           <thead>
             <tr>
@@ -272,7 +272,7 @@ export function OnboardingReviewQueue({
               <th scope="col">Zone</th>
               <th scope="col">Masked KYC</th>
               <th scope="col">Statutory FSSAI</th>
-              <th scope="col">Platform Inspection</th>
+              <th scope="col">Compliance Review</th>
               <th scope="col">App Status</th>
               <th scope="col">Action</th>
             </tr>
@@ -340,8 +340,8 @@ export function OnboardingReviewQueue({
               {selectedApp.legalEntity.fssaiLicenseNumber}
             </p>
             <p className="field-hint">
-              Platform Inspection State: <strong>{selectedApp.platformInspectionStatus}</strong>{' '}
-              (unchanged by onboarding approval)
+              Compliance Review State: <strong>{selectedApp.platformInspectionStatus}</strong>{' '}
+              (tracked separately from onboarding decision)
             </p>
 
             <h4 style={{ marginTop: '0.9rem', marginBottom: '0.45rem' }}>
@@ -422,7 +422,8 @@ export function OnboardingReviewQueue({
               <div className="field">
                 <label htmlFor="adminFssaiDecision">Statutory FSSAI Verification</label>
                 <p id="hint-adminFssai" className="field-hint">
-                  Applies to statutory FSSAI license only; does NOT alter platform inspection status
+                  Applies to statutory FSSAI license only; does NOT alter separate compliance review
+                  status
                 </p>
                 <select
                   id="adminFssaiDecision"

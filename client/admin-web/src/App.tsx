@@ -27,24 +27,24 @@ interface GovernanceItem {
 
 const GOVERNANCE_QUEUE: GovernanceItem[] = [
   {
-    id: 'insp_2026_pc_01',
-    outlet: 'Arsalan — Park Circus',
-    zone: 'Park Circus',
-    inspectorId: 'insp_east_04',
+    id: 'rev_2026_rn_01',
+    outlet: 'Rudranagar Bazar Partner Kitchen',
+    zone: 'Rudranagar Bazar (region_5_rudranagar_bazar)',
+    inspectorId: 'ops_gs_01',
     reviewerStatus: 'APPROVED',
   },
   {
-    id: 'insp_2026_sl_07',
-    outlet: 'Salt Lake Central Cloud Kitchen',
-    zone: 'Salt Lake',
-    inspectorId: 'insp_east_02',
+    id: 'rev_2026_kn_02',
+    outlet: 'Krishnanagar Family Kitchen',
+    zone: 'Krishnanagar (region_2_krishnanagar)',
+    inspectorId: 'ops_gs_02',
     reviewerStatus: 'PENDING_REVIEW',
   },
   {
-    id: 'insp_2026_ps_03',
-    outlet: 'Peter Cat — Park Street',
-    zone: 'Park Street',
-    inspectorId: 'insp_south_01',
+    id: 'rev_2026_kb_03',
+    outlet: 'Kalibazar Coastal Eatery',
+    zone: 'Kalibazar (region_4_kalibazar)',
+    inspectorId: 'ops_gs_03',
     reviewerStatus: 'ACTION_REQUIRED',
   },
 ];
@@ -244,7 +244,7 @@ export function App() {
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <span className="pill">Kolkata Grid Active</span>
+              <span className="pill">Gangasagar Phase 1</span>
               <span className="pill pill-warn">MFA Enforced</span>
             </div>
           </div>
@@ -344,7 +344,7 @@ export function App() {
             <span>
               BHOJORA Central Management System (CMS) — Audited Access &amp; Tenant Isolation
             </span>
-            <span>Kolkata Governance Grid · Version 1.0.0 Production</span>
+            <span>Gangasagar Governance Grid · Version 1.0.0</span>
           </div>
         </footer>
       </div>
@@ -374,7 +374,7 @@ export function App() {
               {rbacContext?.mfaVerified ? '✓ MFA Verified' : 'MFA Required'}
             </span>
             <span className="pill" style={{ background: '#f0fdf4', borderColor: '#16a34a' }}>
-              ● Kolkata Grid Active
+              ● Gangasagar Phase 1 Active
             </span>
             <button
               type="button"
@@ -470,7 +470,7 @@ export function App() {
             <section className="admin-landing-hero">
               <div className="hero-content">
                 <span className="landing-eyebrow">
-                  🛡️ Executive Command Center · Kolkata Operations
+                  🛡️ Executive Command Center · Gangasagar Operations
                 </span>
                 <h1 className="landing-heading">Central Operations &amp; Feature Control Hub</h1>
                 <p className="landing-sub">
@@ -488,9 +488,9 @@ export function App() {
                   <div className="metric-sub">OTP-Verified Handover</div>
                 </div>
                 <div className="metric-tile">
-                  <div className="metric-number">5.5-6.0</div>
-                  <div className="metric-label">Km Corridors</div>
-                  <div className="metric-sub">Hot-Chain Intact</div>
+                  <div className="metric-number">5–10</div>
+                  <div className="metric-label">Km Radii</div>
+                  <div className="metric-sub">3 Phase 1 Regions</div>
                 </div>
                 <div className="metric-tile">
                   <div className="metric-number">16.5%</div>
@@ -510,9 +510,9 @@ export function App() {
               <div className="ops-status-left">
                 <span className="ops-status-indicator"></span>
                 <div>
-                  <strong>All 5 Kolkata Corridors Operating Normal</strong>
+                  <strong>All 3 Gangasagar Phase 1 Regions Configured</strong>
                   <div className="brand-sub">
-                    Salt Lake Sector V · Park Street · Ballygunge · New Town · Shyambazar
+                    Rudranagar Bazar (Hub · 10 km) · Krishnanagar (5 km) · Kalibazar (5 km)
                   </div>
                 </div>
               </div>
@@ -530,7 +530,7 @@ export function App() {
                   type="button"
                   className="filter-btn"
                   onClick={() =>
-                    setStatusMessage('Audit pack generated for active Kolkata corridor instances.')
+                    setStatusMessage('Audit pack generated for active Gangasagar Phase 1 regions.')
                   }
                 >
                   📥 Export Audit Pack
@@ -595,19 +595,19 @@ export function App() {
                   <div className="card-icon-title">
                     <span className="feature-icon">📍</span>
                     <div>
-                      <h3>Geospatial Service Corridors</h3>
-                      <span className="feature-badge">5.5–6.0 km Bounds</span>
+                      <h3>Gangasagar Service Regions</h3>
+                      <span className="feature-badge">5–10 km Radii</span>
                     </div>
                   </div>
                   <p className="feature-desc">
-                    Manage bounded delivery polygons across Kolkata to guarantee 28–32 minute
-                    hot-chain food delivery and prevent thermal degradation.
+                    Monitor active Gangasagar Phase 1 delivery regions (Rudranagar Bazar,
+                    Krishnanagar, Kalibazar) while keeping future corridors inactive until approved.
                   </p>
                 </div>
                 <div className="card-kpi-row">
                   <div>
-                    <span className="kpi-val">5</span>
-                    <span className="kpi-lbl">Active Polygons</span>
+                    <span className="kpi-val">3</span>
+                    <span className="kpi-lbl">Active Regions</span>
                   </div>
                   <div>
                     <span className="kpi-val">0</span>
@@ -1015,7 +1015,7 @@ export function App() {
       <footer className="footer">
         <div className="topbar-inner">
           <span>BHOJORA Control Plane — Audited Access &amp; Tenant Isolation</span>
-          <span>Kolkata Governance Grid · Session Active</span>
+          <span>Gangasagar Governance Grid · Session Active</span>
         </div>
       </footer>
     </div>

@@ -546,9 +546,9 @@ export function SupportOperationsDashboard({ apiBase, accessToken, onStatusUpdat
               >
                 <strong>🚨 STATUTORY FOOD SAFETY ALLEGATION INVESTIGATION:</strong>
                 <div>
-                  Customer allegation recorded for independent trust &amp; safety verification.
-                  Invariant: Allegations do not alter certified inspection scores until formally
-                  adjudicated.
+                  Customer allegation recorded for independent FSSAI &amp; food safety review.
+                  Invariant: Allegations are audited separately before any enforcement decision is
+                  taken.
                 </div>
               </div>
             )}
@@ -606,7 +606,7 @@ export function SupportOperationsDashboard({ apiBase, accessToken, onStatusUpdat
                   <div style={{ display: 'flex', gap: '0.5rem' }}>
                     <input
                       type="text"
-                      placeholder="Agent ID (e.g. agt_kol_04)"
+                      placeholder="Agent ID (e.g. agt_gs_04)"
                       value={assignAgentId}
                       onChange={(e) => setAssignAgentId(e.target.value)}
                       style={{ flex: 1, padding: '0.4rem', fontSize: '0.85rem' }}
@@ -650,7 +650,6 @@ export function SupportOperationsDashboard({ apiBase, accessToken, onStatusUpdat
                     >
                       <option value="TIER_2_SENIOR">Tier 2: Senior Support Specialist</option>
                       <option value="TIER_3_ESCALATIONS_LEAD">Tier 3: Escalations Team Lead</option>
-                      <option value="TRUST_SAFETY_ADMIN">Trust &amp; Safety Adjudicator</option>
                       <option value="OPS_DIRECTOR">Operations Director</option>
                     </select>
                     <input
