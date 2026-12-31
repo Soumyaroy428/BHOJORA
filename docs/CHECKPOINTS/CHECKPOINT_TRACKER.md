@@ -175,6 +175,7 @@
 | `CP-13.02` | Wire idempotent `IN_APP` order notifications into `OrderService` | `APPROVED` | 2026-12-31 | Prettier, ESLint, server build, `verify-cod-orders.test.js`, `verify-checkpoint-29.test.js` & 607-file secret scan passed | Self-reviewed | Approved | Committed | `server/src/modules/orders/orders.service.ts`, `server/src/app.ts`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Non-blocking `ORDER_CONFIRMED` & `ORDER_CANCELLED` hooks |
 | `CP-13.03` | Wire `DeliveryService` pickup/delivered notifications + 53rd suite | `APPROVED` | 2026-12-31 | Prettier, ESLint, server build, `verify-notification-triggers.test.js` (53rd suite), `verify-gangasagar-dispatch.test.js` & 608-file secret scan passed | Self-reviewed | Approved | Committed | `server/src/modules/delivery/delivery.service.ts`, `server/src/app.ts`, `server/tests/verify-notification-triggers.test.js`, `server/package.json`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | `ORDER_DISPATCHED`, `ORDER_DELIVERED`, idempotency & non-blocking outage test |
 | `CP-13.04` | Phase 13 Gate — Notification System closeout & tracker audit | `APPROVED` | 2026-12-31 | 6/6 workspace `typecheck`, 6/6 workspace builds, standalone `customer-mobile` `tsc`, **53/53** backend suites, 608-file secret scan & tracker-vs-git audit passed | Self-reviewed | Approved | Committed | `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Phase 13 closed; all `160` tracker rows verified vs `git log` |
+| `CP-14.01` | Audit Search, SEO, manifests, accessibility & error boundaries across 4 SPAs | `APPROVED` | 2026-12-31 | Read-only audit + Prettier & 609-file secret scan passed | Self-reviewed | Approved | Committed | `docs/01-CORE-PLANNING-DESIGN/SEO_PWA_AUDIT_PHASE14.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Found legacy Kolkata/Trust HTML titles, `user-scalable=no`, missing `robots.txt`/`sitemap.xml`/`manifest.webmanifest` |
 
 ## Future Phases Summary (`02–17`)
 
@@ -192,5 +193,5 @@
 | `Phase 11` | COD Finance & Reconciliation | `APPROVED` | `CP-11.01`–`CP-11.05` (`52/52` suites green, `6/6` builds, `customer-mobile` `tsc` green) |
 | `Phase 12` | Administrator Dashboard (`admin-web`) | `APPROVED` | `CP-12.01`–`CP-12.05` (`52/52` suites green, `6/6` builds, `customer-mobile` `tsc` green) |
 | `Phase 13` | Notification System | `APPROVED` | `CP-13.01`–`CP-13.04` (`53/53` suites green, `6/6` builds, `customer-mobile` `tsc` green) |
-| `Phase 14` | Search, SEO & PWA | `NOT_STARTED` | Sequential phase approvals |
+| `Phase 14` | Search, SEO & PWA | `IN_PROGRESS` | `CP-14.01` read-only audit |
 | `Phase 15–17` | QA, End-to-End Validation & Production Launch | `NOT_STARTED` | Sequential phase approvals |
