@@ -30,7 +30,10 @@ type FleetTab = 'DISPATCH' | 'EARNINGS' | 'PERFORMANCE' | 'PROFILE' | 'SUPPORT';
 export function App() {
   const [authMode, setAuthMode] = useState<AuthMode>('LANDING');
   const [profile, setProfile] = useState<DeliveryPartnerDto | null>(null);
+  const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [apiBaseUrl, setApiBaseUrl] = useState<string>('');
   const [activeTab, setActiveTab] = useState<FleetTab>('DISPATCH');
+  const [syncingInbox, setSyncingInbox] = useState(false);
 
   // Login form state
   const [loginIdentifier, setLoginIdentifier] = useState('');
@@ -109,6 +112,75 @@ export function App() {
   }, [activeOffer]);
 
   // -------------------------------------------------------------
+  // Live API Helper (CP-08.GAP-1)
+  // -------------------------------------------------------------
+  async function deliveryFetch<T>(
+    path: string,
+    options: RequestInit = {},
+    tokenOverride?: string,
+    baseOverride?: string,
+  ): Promise<{ ok: true; data: T } | { ok: false; message: string; status: number }> {
+    const token = tokenOverride ?? accessToken;
+    const base = (baseOverride ?? apiBaseUrl).replace(/\/$/, '');
+    if (!token || !base) {
+      return { ok: false, message: 'Not connected to live Delivery API.', status: 0 };
+    }
+    try {
+      const response = await fetch(`${base}/api/v1${path}`, {
+        ...options,
+        headers: {
+          ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+          Authorization: `Bearer ${token}`,
+          ...(options.headers ?? {}),
+        },
+      });
+      const payload = (await response.json()) as {
+        success: boolean;
+        data?: T;
+        error?: { message?: string };
+      };
+      if (!response.ok || !payload.success || payload.data === undefined) {
+        return {
+          ok: false,
+          status: response.status,
+          message: payload.error?.message || `Request failed (HTTP ${response.status}).`,
+        };
+      }
+      return { ok: true, data: payload.data };
+    } catch {
+      return { ok: false, status: 0, message: `Unable to reach Delivery Fleet API at ${base}.` };
+    }
+  }
+
+  async function refreshLiveInbox(tokenOverride?: string, baseOverride?: string) {
+    setSyncingInbox(true);
+    const res = await deliveryFetch<{
+      inbox: {
+        activeOffers: DeliveryJobOfferDto[];
+        activeAssignment: DeliveryJobOfferDto | null;
+      };
+    }>('/delivery/jobs/inbox', {}, tokenOverride, baseOverride);
+    setSyncingInbox(false);
+    if (!res.ok) {
+      setShiftError(res.message);
+      return;
+    }
+    const firstOffer = res.data.inbox.activeOffers[0] ?? null;
+    setActiveOffer(firstOffer);
+    if (firstOffer) {
+      const secs = Math.max(
+        0,
+        Math.round((new Date(firstOffer.expiresAt).getTime() - Date.now()) / 1000),
+      );
+      setOfferCountdown(secs);
+    }
+    setActiveAssignment(res.data.inbox.activeAssignment);
+    if (res.data.inbox.activeAssignment) {
+      setShiftStatus('ON_DELIVERY');
+    }
+  }
+
+  // -------------------------------------------------------------
   // Auth Handlers
   // -------------------------------------------------------------
   const handlePartnerLogin = async (e: React.FormEvent) => {
@@ -158,33 +230,38 @@ export function App() {
         return;
       }
 
-      const partnerRes = await fetch(`${apiBase.replace(/\/$/, '')}/api/v1/delivery/partners/me`, {
-        headers: { Authorization: `Bearer ${payload.data.tokens.accessToken}` },
-      });
-      const partnerPayload = (await partnerRes.json()) as {
-        success: boolean;
-        data?: { partner?: DeliveryPartnerDto };
-        error?: { message?: string };
-      };
-      if (!partnerRes.ok || !partnerPayload.success || !partnerPayload.data?.partner) {
+      const token = payload.data.tokens.accessToken;
+      const profileRes = await deliveryFetch<{ profile?: DeliveryPartnerDto }>(
+        '/delivery/profile/me',
+        {},
+        token,
+        apiBase,
+      );
+      if (!profileRes.ok || !profileRes.data.profile) {
         setLoginError(
-          partnerPayload.error?.message ||
-            'No approved delivery partner profile found for this account.',
+          profileRes.ok
+            ? 'No approved delivery partner profile found for this account.'
+            : profileRes.message,
         );
         return;
       }
 
-      setProfile(partnerPayload.data.partner);
+      setAccessToken(token);
+      setApiBaseUrl(apiBase);
+      setProfile(profileRes.data.profile);
       setLoginPassword('');
-      setShiftStatus('OFFLINE');
+      setShiftStatus(profileRes.data.profile.shiftStatus ?? 'OFFLINE');
       setAuthMode('AUTHENTICATED');
       setActiveTab('DISPATCH');
+      void refreshLiveInbox(token, apiBase);
     } catch {
       setLoginError(`Unable to reach Delivery Fleet API at ${apiBase}.`);
     }
   };
 
   const handleSignOut = () => {
+    setAccessToken(null);
+    setApiBaseUrl('');
     setProfile(null);
     setShiftStatus('OFFLINE');
     setActiveOffer(null);
@@ -195,7 +272,7 @@ export function App() {
   // -------------------------------------------------------------
   // Dispatch & Trip Handlers
   // -------------------------------------------------------------
-  const handleToggleShift = () => {
+  const handleToggleShift = async () => {
     setShiftError(null);
     if (!profile || profile.status !== 'APPROVED') {
       setShiftError(
@@ -204,10 +281,28 @@ export function App() {
       return;
     }
 
-    if (shiftStatus === 'OFFLINE') {
-      setShiftStatus('ONLINE');
-    } else {
-      setShiftStatus('OFFLINE');
+    const nextShift: DeliveryShiftStatus = shiftStatus === 'OFFLINE' ? 'ONLINE' : 'OFFLINE';
+    if (accessToken && apiBaseUrl) {
+      const res = await deliveryFetch<{ profile: DeliveryPartnerDto }>(
+        '/delivery/profile/me/availability',
+        { method: 'PATCH', body: JSON.stringify({ shiftStatus: nextShift }) },
+      );
+      if (!res.ok) {
+        setShiftError(res.message);
+        return;
+      }
+      setProfile(res.data.profile);
+      setShiftStatus(res.data.profile.shiftStatus);
+      if (nextShift === 'ONLINE') {
+        void refreshLiveInbox();
+      } else {
+        setActiveOffer(null);
+      }
+      return;
+    }
+
+    setShiftStatus(nextShift);
+    if (nextShift === 'OFFLINE') {
       setActiveOffer(null);
     }
   };
@@ -242,8 +337,27 @@ export function App() {
     setOfferCountdown(45);
   };
 
-  const handleAcceptOffer = () => {
+  const handleAcceptOffer = async () => {
     if (!activeOffer) return;
+    if (accessToken && apiBaseUrl) {
+      const res = await deliveryFetch<{ offer: DeliveryJobOfferDto }>(
+        `/delivery/jobs/${encodeURIComponent(activeOffer.offerId)}/accept`,
+        { method: 'POST' },
+      );
+      if (!res.ok) {
+        setShiftError(res.message);
+        return;
+      }
+      setActiveAssignment(res.data.offer);
+      setActiveOffer(null);
+      setShiftStatus('ON_DELIVERY');
+      setTripStep('ACCEPTED');
+      setOtpInput('');
+      setOtpError(null);
+      setIncidentReported(null);
+      setDeliveryCompleteMessage(null);
+      return;
+    }
     const accepted: DeliveryJobOfferDto = {
       ...activeOffer,
       status: 'ACCEPTED',
@@ -259,23 +373,66 @@ export function App() {
     setDeliveryCompleteMessage(null);
   };
 
-  const handleDeclineOffer = () => {
+  const handleDeclineOffer = async () => {
+    if (!activeOffer) return;
+    if (accessToken && apiBaseUrl) {
+      const res = await deliveryFetch<{ declined: boolean }>(
+        `/delivery/jobs/${encodeURIComponent(activeOffer.offerId)}/decline`,
+        { method: 'POST', body: JSON.stringify({ reason: 'DECLINED_BY_PARTNER' }) },
+      );
+      if (!res.ok) {
+        setShiftError(res.message);
+        return;
+      }
+    }
     setActiveOffer(null);
   };
 
-  const handleAdvanceStep = (nextStep: DeliveryExecutionStep) => {
+  const handleAdvanceStep = async (nextStep: DeliveryExecutionStep) => {
+    if (accessToken && apiBaseUrl && activeAssignment) {
+      const slug =
+        nextStep === 'ARRIVED_AT_PICKUP'
+          ? 'arrive-pickup'
+          : nextStep === 'CONFIRMED_PICKUP'
+            ? 'confirm-pickup'
+            : nextStep === 'ARRIVED_AT_DROP'
+              ? 'arrive-drop'
+              : null;
+      if (slug) {
+        const res = await deliveryFetch<{ assignment: DeliveryJobOfferDto }>(
+          `/delivery/assignments/${encodeURIComponent(activeAssignment.offerId)}/${slug}`,
+          { method: 'POST' },
+        );
+        if (!res.ok) {
+          setShiftError(res.message);
+          return;
+        }
+        setActiveAssignment(res.data.assignment);
+      }
+    }
     setTripStep(nextStep);
   };
 
-  const handleVerifyOtpAndComplete = () => {
-    if (otpInput.trim().length !== 4) {
+  const handleVerifyOtpAndComplete = async () => {
+    const trimmedOtp = otpInput.trim();
+    if (!/^\d{4}$/.test(trimmedOtp)) {
       setOtpError('Delivery OTP must be exactly 4 digits');
       return;
     }
     setOtpError(null);
+    if (accessToken && apiBaseUrl && activeAssignment) {
+      const res = await deliveryFetch<{ assignment?: DeliveryJobOfferDto }>(
+        `/delivery/assignments/${encodeURIComponent(activeAssignment.offerId)}/complete`,
+        { method: 'POST', body: JSON.stringify({ deliveryOtp: trimmedOtp }) },
+      );
+      if (!res.ok) {
+        setOtpError(res.message);
+        return;
+      }
+    }
     setTripStep('COMPLETED');
     setDeliveryCompleteMessage(
-      `✓ Delivery Completed! ₹${((activeAssignment?.guaranteedPayoutPaise || 9200) / 100).toFixed(2)} credited to your wallet (100% tips included).`,
+      `✓ Delivery Completed! ₹${((activeAssignment?.guaranteedPayoutPaise || 9200) / 100).toFixed(2)} recorded for settlement.`,
     );
 
     setActiveAssignment(null);
@@ -290,9 +447,30 @@ export function App() {
     }
   };
 
-  const handleReportIncident = () => {
-    if (!incidentDescription.trim()) return;
-    setIncidentReported(`Incident ${selectedIncidentType} logged with 24x7 central dispatch.`);
+  const handleReportIncident = async () => {
+    const trimmed = incidentDescription.trim();
+    if (trimmed.length < 5) {
+      setShiftError('Incident description must be at least 5 characters.');
+      return;
+    }
+    if (accessToken && apiBaseUrl && activeAssignment) {
+      const res = await deliveryFetch<{ incident: { incidentId: string } }>(
+        `/delivery/assignments/${encodeURIComponent(activeAssignment.offerId)}/incidents`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ incidentType: selectedIncidentType, description: trimmed }),
+        },
+      );
+      if (!res.ok) {
+        setShiftError(res.message);
+        return;
+      }
+      setIncidentReported(
+        `Incident ${selectedIncidentType} logged (#${res.data.incident.incidentId}).`,
+      );
+    } else {
+      setIncidentReported(`Incident ${selectedIncidentType} logged with 24x7 central dispatch.`);
+    }
     setShowIncidentModal(false);
     setIncidentDescription('');
   };
@@ -1859,8 +2037,28 @@ export function App() {
 
               {shiftStatus === 'ONLINE' && (
                 <div className="info-alert success" style={{ width: '100%' }}>
-                  ✓ GPS Active: Rudranagar Bazar, Gangasagar (88.1058° E, 21.7300° N) • Battery 88%
-                  • Ready for dispatches.
+                  {accessToken ? (
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: '8px',
+                      }}
+                    >
+                      <span>✓ Live Dispatch Active — waiting for Gangasagar offers.</span>
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        disabled={syncingInbox}
+                        onClick={() => void refreshLiveInbox()}
+                      >
+                        {syncingInbox ? 'Syncing…' : 'Refresh Inbox'}
+                      </button>
+                    </div>
+                  ) : (
+                    '✓ Demo Mode Ready — toggle offline or use sandbox simulator.'
+                  )}
                 </div>
               )}
             </div>
