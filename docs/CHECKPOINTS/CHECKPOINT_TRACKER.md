@@ -170,6 +170,7 @@
 | `CP-12.02` | Migrate `admin-web` core shells & review queues to Gangasagar Phase 1 | `APPROVED` | 2026-12-31 | Prettier, ESLint, `@bhojora/admin-web` build (`tsc` + Vite, 56 modules) & 606-file secret scan passed | Self-reviewed | Approved | Committed | `client/admin-web/src/{App.tsx,components/{AdminGovernanceDashboard,DeliveryPartnerReviewQueue,OnboardingReviewQueue,SupportOperationsDashboard}.tsx}`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Removed Kolkata/Salt Lake/Trust UI copy & retired `TRUST_SAFETY_ADMIN` option; preserved FSSAI & MFA |
 | `CP-12.03` | Wire `FinanceSettlementPanel.tsx` to live COD summary & MFA-gated handovers | `APPROVED` | 2026-12-31 | Prettier, ESLint, `@bhojora/admin-web` build (`tsc` + Vite, 56 modules) & 606-file secret scan passed | Self-reviewed | Approved | Committed | `client/admin-web/src/components/FinanceSettlementPanel.tsx`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Real integer-paise COD reconciliation + hub handover form |
 | `CP-12.04` | Upgrade `ZoneGovernancePanel.tsx` with live Gangasagar Phase 1 regions | `APPROVED` | 2026-12-31 | Prettier, ESLint, `@bhojora/admin-web` build (`tsc` + Vite, 56 modules) & 606-file secret scan passed | Self-reviewed | Approved | Committed | `client/admin-web/src/components/ZoneGovernancePanel.tsx`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Live read-only Phase 1 config + inactive corridors labeled |
+| `CP-12.05` | Phase 12 Gate — Admin Dashboard (`admin-web`) closeout | `APPROVED` | 2026-12-31 | 6/6 workspace `typecheck`, 6/6 workspace builds, standalone `customer-mobile` `tsc`, **52/52** backend test suites, residual scan (1 legacy default) & 606-file secret scan passed | Self-reviewed | Approved | Committed | `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Phase 12 closed; next phase: Phase 13 Notifications |
 
 ## Future Phases Summary (`02–17`)
 
@@ -185,6 +186,6 @@
 | `Phase 09` (`CP-09.01–09.04`) | Order Engine (Gangasagar COD & Checkout) | `APPROVED` | Completed & approved (`ca3b997`–`CP-09.04`, `49/49` tests, `6/6` builds) |
 | `Phase 10` | Gangasagar Dispatch Integration | `APPROVED` | `CP-10.01`–`CP-10.04` (`51/51` suites green, `6/6` builds) |
 | `Phase 11` | COD Finance & Reconciliation | `APPROVED` | `CP-11.01`–`CP-11.05` (`52/52` suites green, `6/6` builds, `customer-mobile` `tsc` green) |
-| `Phase 12` | Administrator Dashboard (`admin-web`) | `IN_PROGRESS` | `CP-12.01` read-only audit |
+| `Phase 12` | Administrator Dashboard (`admin-web`) | `APPROVED` | `CP-12.01`–`CP-12.05` (`52/52` suites green, `6/6` builds, `customer-mobile` `tsc` green) |
 | `Phase 13–14` | Notifications & SEO/PWA | `NOT_STARTED` | Sequential phase approvals |
 | `Phase 15–17` | QA, End-to-End Validation & Production Launch | `NOT_STARTED` | Sequential phase approvals |
