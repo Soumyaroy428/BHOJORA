@@ -171,6 +171,7 @@
 | `CP-12.03` | Wire `FinanceSettlementPanel.tsx` to live COD summary & MFA-gated handovers | `APPROVED` | 2026-12-31 | Prettier, ESLint, `@bhojora/admin-web` build (`tsc` + Vite, 56 modules) & 606-file secret scan passed | Self-reviewed | Approved | Committed | `client/admin-web/src/components/FinanceSettlementPanel.tsx`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Real integer-paise COD reconciliation + hub handover form |
 | `CP-12.04` | Upgrade `ZoneGovernancePanel.tsx` with live Gangasagar Phase 1 regions | `APPROVED` | 2026-12-31 | Prettier, ESLint, `@bhojora/admin-web` build (`tsc` + Vite, 56 modules) & 606-file secret scan passed | Self-reviewed | Approved | Committed | `client/admin-web/src/components/ZoneGovernancePanel.tsx`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Live read-only Phase 1 config + inactive corridors labeled |
 | `CP-12.05` | Phase 12 Gate — Admin Dashboard (`admin-web`) closeout | `APPROVED` | 2026-12-31 | 6/6 workspace `typecheck`, 6/6 workspace builds, standalone `customer-mobile` `tsc`, **52/52** backend test suites, residual scan (1 legacy default) & 606-file secret scan passed | Self-reviewed | Approved | Committed | `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Phase 12 closed; next phase: Phase 13 Notifications |
+| `CP-13.01` | Audit `notifications` module & plan transactional triggers | `APPROVED` | 2026-12-31 | Read-only audit + Prettier & 607-file secret scan passed | Self-reviewed | Approved | Committed | `docs/01-CORE-PLANNING-DESIGN/NOTIFICATIONS_AUDIT_PHASE13.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Identified 0 automatic callers in `orders`/`delivery` |
 
 ## Future Phases Summary (`02–17`)
 
@@ -187,5 +188,6 @@
 | `Phase 10` | Gangasagar Dispatch Integration | `APPROVED` | `CP-10.01`–`CP-10.04` (`51/51` suites green, `6/6` builds) |
 | `Phase 11` | COD Finance & Reconciliation | `APPROVED` | `CP-11.01`–`CP-11.05` (`52/52` suites green, `6/6` builds, `customer-mobile` `tsc` green) |
 | `Phase 12` | Administrator Dashboard (`admin-web`) | `APPROVED` | `CP-12.01`–`CP-12.05` (`52/52` suites green, `6/6` builds, `customer-mobile` `tsc` green) |
-| `Phase 13–14` | Notifications & SEO/PWA | `NOT_STARTED` | Sequential phase approvals |
+| `Phase 13` | Notification System | `IN_PROGRESS` | `CP-13.01` read-only audit |
+| `Phase 14` | Search, SEO & PWA | `NOT_STARTED` | Sequential phase approvals |
 | `Phase 15–17` | QA, End-to-End Validation & Production Launch | `NOT_STARTED` | Sequential phase approvals |
