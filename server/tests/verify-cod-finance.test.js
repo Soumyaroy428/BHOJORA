@@ -1,157 +1,207 @@
 /**
- * Phase 11 — CP-11.02 COD Cash Ledger, Handover & Reconciliation Suite (52nd suite)
+ * Phase 11 — CP-11.02 COD Financial Engine & Cash Ledger Primitives Suite (52nd suite)
  */
 
 const assert = require('node:assert/strict');
 const { InMemoryFinanceStore } = require('../dist/modules/finance/finance.store.js');
 const { FinanceService } = require('../dist/modules/finance/finance.service.js');
+const { InMemoryOrderStore } = require('../dist/modules/orders/orders.store.js');
 
-console.log('--- Starting COD Cash Ledger & Reconciliation Suite (CP-11.02) ---');
+console.log('--- Starting COD Finance & Cash Ledger Primitives Suite (CP-11.02) ---');
+
+async function seedOrder(orderStore, { orderId, outletId, status, totalPayablePaise }) {
+  const now = new Date();
+  await orderStore.createOrderBundleAtomically({
+    order: {
+      orderId,
+      orderNumber: `BHJ-${orderId}`,
+      customerId: 'cust_cod_1',
+      quoteId: `q_${orderId}`,
+      paymentId: null,
+      restaurantId: 'rest_1',
+      outletId,
+      outletName: 'Rudranagar Kitchen',
+      brandName: 'Rudranagar Kitchen',
+      outletInspectionStatus: 'NOT_INSPECTED',
+      outletSafetyScore: null,
+      status,
+      version: 1,
+      currency: 'INR',
+      pricingBreakdown: {
+        itemsSubtotalPaise: totalPayablePaise - 2000,
+        discountPaise: 0,
+        discountedSubtotalPaise: totalPayablePaise - 2000,
+        packagingChargePaise: 0,
+        deliveryBaseFeePaise: 2000,
+        deliveryDistanceFeePaise: 0,
+        deliveryFeePaise: 2000,
+        platformFeePaise: 0,
+        taxableSubtotalPaise: totalPayablePaise - 2000,
+        gstTaxPaise: 0,
+        cgstPaise: 0,
+        sgstPaise: 0,
+        tipPaise: 0,
+        totalPayablePaise,
+        formattedTotalPayableInr: `₹${(totalPayablePaise / 100).toFixed(2)}`,
+      },
+      couponCode: null,
+      addressSnapshot: {
+        addressId: null,
+        label: 'Home',
+        streetAddress: 'Main Road',
+        locality: 'Rudranagar Bazar',
+        city: 'Gangasagar',
+        zoneId: null,
+        coordinates: [88.10575, 21.73],
+      },
+      estimatedDeliveryMinutes: 30,
+      prepTimeMinutes: 20,
+      specialInstructions: null,
+      deliveryOtp: '1234',
+      cancellation: null,
+      confirmedAt: now,
+      preparingAt: null,
+      readyForPickupAt: null,
+      outForDeliveryAt: null,
+      deliveredAt: status === 'DELIVERED' ? now : null,
+      cancelledAt: null,
+      createdAt: now,
+      updatedAt: now,
+    },
+    items: [],
+    events: [],
+    outboxEvents: [],
+  });
+}
 
 async function run() {
-  const store = new InMemoryFinanceStore();
-  const service = new FinanceService({ financeStore: store });
+  const financeStore = new InMemoryFinanceStore();
+  const orderStore = new InMemoryOrderStore();
+  const financeService = new FinanceService({ financeStore, orderStore });
 
-  // 1. Record COD cash collection in integer paise + verify COD_COLLECTED ledger entry
-  const first = await service.recordCodCollection('rider_user_1', {
-    orderId: 'ord_cod_101',
-    outletId: 'out_gs_rudra',
-    partnerId: 'del_gs_1',
-    amountPaise: 38000,
-    note: 'Cash collected at Rudranagar Bazar',
+  await seedOrder(orderStore, {
+    orderId: 'ord_pending',
+    outletId: 'out_rudra',
+    status: 'CONFIRMED',
+    totalPayablePaise: 25000,
   });
-  assert.equal(first.idempotentReplay, false);
-  assert.equal(first.collection.status, 'COLLECTED');
-  assert.equal(first.collection.amountPaise, 38000);
-
-  // 2. Exact duplicate replays idempotently without duplicating ledger entries
-  const replay = await service.recordCodCollection('rider_user_1', {
-    orderId: 'ord_cod_101',
-    outletId: 'out_gs_rudra',
-    partnerId: 'del_gs_1',
-    amountPaise: 38000,
+  await seedOrder(orderStore, {
+    orderId: 'ord_delivered_1',
+    outletId: 'out_rudra',
+    status: 'DELIVERED',
+    totalPayablePaise: 38000,
   });
-  assert.equal(replay.idempotentReplay, true);
-  assert.equal(replay.collection.collectionId, first.collection.collectionId);
-  const ledgerAfterReplay = await service.listLedgerEntries();
-  assert.equal(
-    ledgerAfterReplay.filter((e) => e.entryType === 'COD_COLLECTED').length,
-    1,
-    'Duplicate collection must not duplicate ledger entry',
-  );
+  await seedOrder(orderStore, {
+    orderId: 'ord_delivered_2',
+    outletId: 'out_krishna',
+    status: 'DELIVERED',
+    totalPayablePaise: 19000,
+  });
 
-  // 3. Conflicting duplicate (different amount or partner) rejected with 409 CONFLICT
+  // 1. Reject COD collection on non-DELIVERED order (409)
   await assert.rejects(
     () =>
-      service.recordCodCollection('rider_user_1', {
-        orderId: 'ord_cod_101',
-        outletId: 'out_gs_rudra',
-        partnerId: 'del_gs_1',
-        amountPaise: 10000,
+      financeService.recordCodCollection('admin_1', {
+        orderId: 'ord_pending',
+        partnerId: 'rider_a',
+        amountPaise: 25000,
       }),
     (err) => err.statusCode === 409,
   );
+
+  // 2. Reject forged amount mismatch against authoritative order total (409)
   await assert.rejects(
     () =>
-      service.recordCodCollection('rider_user_2', {
-        orderId: 'ord_cod_101',
-        outletId: 'out_gs_rudra',
-        partnerId: 'del_gs_2',
+      financeService.recordCodCollection('admin_1', {
+        orderId: 'ord_delivered_1',
+        partnerId: 'rider_a',
+        amountPaise: 100,
+      }),
+    (err) => err.statusCode === 409,
+  );
+
+  // 3. Valid COD collection + idempotent replay
+  const col1 = await financeService.recordCodCollection('rider_a_user', {
+    orderId: 'ord_delivered_1',
+    partnerId: 'rider_a',
+    amountPaise: 38000,
+  });
+  assert.equal(col1.idempotentReplay, false);
+  assert.equal(col1.collection.outletId, 'out_rudra');
+
+  const replay = await financeService.recordCodCollection('rider_a_user', {
+    orderId: 'ord_delivered_1',
+    partnerId: 'rider_a',
+    amountPaise: 38000,
+  });
+  assert.equal(replay.idempotentReplay, true);
+  assert.equal(replay.collection.collectionId, col1.collection.collectionId);
+
+  // 4. Reject mismatched partner on duplicate orderId (409)
+  await assert.rejects(
+    () =>
+      financeService.recordCodCollection('rider_b_user', {
+        orderId: 'ord_delivered_1',
+        partnerId: 'rider_b',
         amountPaise: 38000,
       }),
     (err) => err.statusCode === 409,
   );
 
-  // Record a second collection for the same rider
-  await service.recordCodCollection('rider_user_1', {
-    orderId: 'ord_cod_102',
-    outletId: 'out_gs_krishna',
-    partnerId: 'del_gs_1',
-    amountPaise: 22000,
+  // Second order collected by rider_a
+  await financeService.recordCodCollection('rider_a_user', {
+    orderId: 'ord_delivered_2',
+    partnerId: 'rider_a',
+    amountPaise: 19000,
   });
 
-  const balanceBefore = await service.getRiderCodBalance('del_gs_1');
-  assert.equal(balanceBefore.totalCollectedPaise, 60000);
-  assert.equal(balanceBefore.totalHandedOverPaise, 0);
-  assert.equal(balanceBefore.outstandingPaise, 60000);
-  assert.equal(balanceBefore.collectionsCount, 2);
-
-  // 4. Non-admin blocked from recording COD handover (403); MFA required for FINANCE_ADMIN
-  await assert.rejects(
-    () =>
-      service.recordCodHandover('rider_user_1', 'DELIVERY_PARTNER', false, {
-        partnerId: 'del_gs_1',
-        actualHandedOverPaise: 60000,
-      }),
-    (err) => err.statusCode === 403,
-  );
-  await assert.rejects(
-    () =>
-      service.recordCodHandover('admin_1', 'FINANCE_ADMIN', false, {
-        partnerId: 'del_gs_1',
-        actualHandedOverPaise: 60000,
-      }),
-    (err) => err.statusCode === 403,
-  );
-
-  // 5. Partial/short handover records discrepancy accurately in integer paise
-  const handover1 = await service.recordCodHandover('admin_1', 'FINANCE_ADMIN', true, {
-    partnerId: 'del_gs_1',
-    actualHandedOverPaise: 55000,
-    hubName: 'Gangasagar Central Hub (Rudranagar)',
-    reference: 'HUB-REC-001',
+  // 5. Partial handover with discrepancy recorded accurately in integer paise
+  const hand1 = await financeService.recordCodHandover('admin_fin', {
+    partnerId: 'rider_a',
+    expectedPaise: 57000,
+    actualPaise: 50000,
+    hubRegionId: 'region_5_rudranagar_bazar',
+    note: 'Short ₹70 pending shift close',
   });
-  assert.equal(handover1.expectedPaise, 60000);
-  assert.equal(handover1.discrepancyPaise, -5000);
-  assert.equal(handover1.status, 'SHORT');
+  assert.equal(hand1.status, 'DISCREPANT');
+  assert.equal(hand1.discrepancyPaise, -7000);
 
-  const balanceAfter = await service.getRiderCodBalance('del_gs_1');
-  assert.equal(balanceAfter.totalCollectedPaise, 60000);
-  assert.equal(balanceAfter.totalHandedOverPaise, 55000);
-  assert.equal(balanceAfter.outstandingPaise, 5000);
+  const riderBal = await financeService.getRiderCodBalance('rider_a');
+  assert.equal(riderBal.balance.totalCollectedPaise, 57000);
+  assert.equal(riderBal.balance.totalHandedOverPaise, 50000);
+  assert.equal(riderBal.balance.outstandingPaise, 7000);
 
-  // Second handover settles remaining balance cleanly (MATCHED)
-  const handover2 = await service.recordCodHandover('admin_1', 'FINANCE_ADMIN', true, {
-    partnerId: 'del_gs_1',
-    actualHandedOverPaise: 5000,
-  });
-  assert.equal(handover2.status, 'MATCHED');
-  assert.equal(handover2.discrepancyPaise, 0);
+  // 6. Admin summary aggregates accurately
+  const summary = await financeService.getCodSummary();
+  assert.equal(summary.totalCollectedPaise, 57000);
+  assert.equal(summary.totalHandedOverPaise, 50000);
+  assert.equal(summary.totalOutstandingPaise, 7000);
+  assert.equal(summary.totalDiscrepancyPaise, -7000);
+  assert.equal(summary.riders.length, 1);
 
-  const summary = await service.getCodSummary();
-  assert.equal(summary.totalCollectedPaise, 60000);
-  assert.equal(summary.totalHandedOverPaise, 60000);
-  assert.equal(summary.totalOutstandingPaise, 0);
-  assert.equal(summary.discrepancyPaise, -5000);
-
-  // 6. createSettlementBatch() now awaits its PAYOUT ledger entry immediately
-  const batch = await service.createSettlementBatch('admin_1', 'FINANCE_ADMIN', true, {
+  // 7. Settlement batch awaits PAYOUT ledger entry & outlet scoping isolates cleanly
+  const nowIso = new Date().toISOString();
+  await financeService.createSettlementBatch('admin_fin', 'FINANCE_ADMIN', true, {
     batchName: 'Gangasagar Week 1',
-    periodStartIso: '2026-12-24T00:00:00.000Z',
-    periodEndIso: '2026-12-31T00:00:00.000Z',
+    periodStartIso: nowIso,
+    periodEndIso: nowIso,
     provider: 'BANK',
     payoutRecords: [
-      { outletId: 'out_gs_rudra', outletName: 'Rudranagar Spice Kitchen', amountPaise: 32000 },
-      { outletId: 'out_gs_krishna', outletName: 'Krishnanagar Meals', amountPaise: 18700 },
+      { outletId: 'out_rudra', outletName: 'Rudranagar Kitchen', amountPaise: 32300 },
+      { outletId: 'out_krishna', outletName: 'Krishnanagar Kitchen', amountPaise: 16150 },
     ],
   });
-  const allLedger = await service.listLedgerEntries();
-  assert.ok(
-    allLedger.some((e) => e.entryType === 'PAYOUT' && e.entityId === batch.batchId),
-    'Expected awaited PAYOUT ledger entry immediately after createSettlementBatch',
-  );
+  const rudraBatches = await financeService.listOutletSettlements('out_rudra');
+  assert.equal(rudraBatches.length, 1);
+  assert.equal(rudraBatches[0].payoutRecords.length, 1);
+  assert.equal(rudraBatches[0].payoutRecords[0].outletId, 'out_rudra');
 
-  // 7. listOutletSettlements isolates strictly to requested outlet
-  const rudraSettlements = await service.listOutletSettlements('out_gs_rudra');
-  assert.equal(rudraSettlements.totalSettledPaise, 32000);
-  assert.equal(rudraSettlements.batches.length, 1);
-  assert.equal(rudraSettlements.batches[0].outletAmountPaise, 32000);
+  const ledger = await financeService.listLedgerEntries();
+  assert.equal(ledger.filter((e) => e.entryType === 'COD_COLLECTED').length, 2);
+  assert.equal(ledger.filter((e) => e.entryType === 'COD_HANDOVER').length, 1);
+  assert.equal(ledger.filter((e) => e.entryType === 'PAYOUT').length, 1);
 
-  const kaliSettlements = await service.listOutletSettlements('out_gs_kali');
-  assert.equal(kaliSettlements.totalSettledPaise, 0);
-  assert.equal(kaliSettlements.batches.length, 0);
-
-  console.log('✓ All COD cash ledger & reconciliation tests passed (CP-11.02).');
+  console.log('✓ All COD finance & cash ledger primitive tests passed (CP-11.02).');
 }
 
 run().catch((err) => {
