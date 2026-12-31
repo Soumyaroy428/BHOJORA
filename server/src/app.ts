@@ -451,9 +451,16 @@ export function createApp(options: CreateAppOptions): Express {
     options.financeService ??
     new FinanceService({
       financeStore,
+      orderStore,
       ...(options.clock ? { clock: options.clock } : {}),
     });
-  const financeRouter = createFinanceRouter({ identityService, financeService, rbacStore, config });
+  const financeRouter = createFinanceRouter({
+    identityService,
+    financeService,
+    rbacStore,
+    deliveryStore,
+    config,
+  });
   const governanceStore =
     options.governanceStore ??
     (isInMemoryMode
