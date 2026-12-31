@@ -362,6 +362,7 @@ export function createApp(options: CreateAppOptions): Express {
       identityStore,
       rbacStore,
       orderStore,
+      notificationService,
       signingSecret: config.jwtAccessSecret,
       ...(options.clock ? { clock: options.clock } : {}),
     });

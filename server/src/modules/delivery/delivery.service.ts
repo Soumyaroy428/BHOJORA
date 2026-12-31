@@ -15,6 +15,7 @@ import { AppError } from '../../middleware/error-handler';
 import { KOLKATA_ZONE_IDS } from '../customer/customer.types';
 import type { Clock, IdentityStore, UserRole } from '../identity/identity.types';
 import { maskPhone, normalizeIndianPhone } from '../identity/identity.crypto';
+import type { NotificationService } from '../notifications/notifications.service';
 import type { OrderRecord, OrderStore } from '../orders/orders.types';
 import { ORDER_STATUS_LABELS_MAP } from '../orders/orders.types';
 import { assertValidGeoJsonPoint } from '../outlet/outlet.geo';
@@ -225,6 +226,7 @@ export interface DeliveryServiceOptions {
   identityStore: IdentityStore;
   rbacStore: RbacStore;
   orderStore?: OrderStore;
+  notificationService?: NotificationService;
   signingSecret: string;
   clock?: Clock;
 }
@@ -234,6 +236,7 @@ export class DeliveryService {
   private readonly identityStore: IdentityStore;
   private readonly rbacStore: RbacStore;
   private readonly orderStore?: OrderStore;
+  private readonly notificationService?: NotificationService;
   private readonly signingSecret: string;
   private readonly clock?: Clock;
 
@@ -242,8 +245,34 @@ export class DeliveryService {
     this.identityStore = options.identityStore;
     this.rbacStore = options.rbacStore;
     this.orderStore = options.orderStore;
+    this.notificationService = options.notificationService;
     this.signingSecret = options.signingSecret;
     this.clock = options.clock;
+  }
+
+  private async emitCustomerNotification(params: {
+    userId: string;
+    templateKey: 'ORDER_DISPATCHED' | 'ORDER_DELIVERED';
+    templateVariables: Record<string, string | number>;
+    idempotencyKey: string;
+    orderId: string;
+  }): Promise<void> {
+    if (!this.notificationService) {
+      return;
+    }
+    try {
+      await this.notificationService.dispatch({
+        userId: params.userId,
+        channels: ['IN_APP'],
+        category: 'TRANSACTIONAL',
+        templateKey: params.templateKey,
+        templateVariables: params.templateVariables,
+        idempotencyKey: params.idempotencyKey,
+        metadata: { orderId: params.orderId },
+      });
+    } catch {
+      // Non-blocking: notification dispatch failure must never fail a committed delivery mutation.
+    }
   }
 
   private now(): Date {
@@ -1343,6 +1372,16 @@ export class DeliveryService {
               occurredAt: now,
             },
           });
+          await this.emitCustomerNotification({
+            userId: order.customerId,
+            templateKey: 'ORDER_DISPATCHED',
+            templateVariables: {
+              orderRef: order.orderNumber,
+              partnerName: partner.fullName,
+            },
+            idempotencyKey: `order_dispatched:${order.orderId}`,
+            orderId: order.orderId,
+          });
         }
       }
     } else if (targetStep === 'ARRIVED_AT_DROP') {
@@ -1479,6 +1518,15 @@ export class DeliveryService {
           note: `Delivered with verified OTP by partner ${partner.fullName}`,
           occurredAt: now,
         },
+      });
+      await this.emitCustomerNotification({
+        userId: order.customerId,
+        templateKey: 'ORDER_DELIVERED',
+        templateVariables: {
+          orderRef: order.orderNumber,
+        },
+        idempotencyKey: `order_delivered:${order.orderId}`,
+        orderId: order.orderId,
       });
     }
 
