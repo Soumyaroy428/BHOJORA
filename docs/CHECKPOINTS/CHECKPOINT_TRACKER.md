@@ -179,6 +179,7 @@
 | `CP-14.02` | Update Gangasagar SEO metadata, `robots.txt`, `sitemap.xml` & zoom accessibility | `APPROVED` | 2026-12-31 | Prettier, 4/4 web SPA builds, `CP-02`/`CP-03` tests, HTML legacy scan (0 hits) & 614-file secret scan passed | Self-reviewed | Approved | Committed | `client/{customer-web,restaurant-web,admin-web,delivery-mobile}/index.html`, `client/*/public/{robots.txt,sitemap.xml,offline.html}`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Removed Kolkata/Trust titles & `user-scalable=no`; added `noindex` for internal apps |
 | `CP-14.03` | Add PWA `manifest.webmanifest` & shared `AppErrorBoundary` across 4 SPAs | `APPROVED` | 2026-12-31 | Prettier, ESLint, 4/4 web SPA builds (`tsc` + Vite), manifest JSON validation & 618-file secret scan passed | Self-reviewed | Approved | Committed | `client/shared/ui/{AppErrorBoundary.tsx,index.ts}`, `client/{customer-web,delivery-mobile}/public/manifest.webmanifest`, `client/delivery-mobile/public/logo.png`, `client/*/src/main.tsx`, `client/{customer-web,delivery-mobile}/index.html`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Installable manifests + accessible render-error recovery |
 | `CP-14.04` | Phase 14 Gate — Search, SEO, Accessibility & PWA closeout | `APPROVED` | 2026-12-31 | 6/6 workspace `typecheck`, 6/6 workspace builds, standalone `customer-mobile` `tsc`, **53/53** backend suites & 618-file secret scan passed | Self-reviewed | Approved | Committed | `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Phase 14 closed; next phase: Phase 15 QA & Regression |
+| `CP-15.01` | Automated QA sweep (`format:check`, `lint`, `npm audit`, cross-app scan) | `APPROVED` | 2026-12-31 | Full sweep completed; findings logged in `QA_REPORT_PHASE15.md` | Self-reviewed | Approved | Committed | `docs/03-SECURITY-QUALITY/QA_REPORT_PHASE15.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | 0 app lint errors; 2 moderate `glob`/`rimraf` audit advisories; 1 `package.json` format diff |
 
 ## Future Phases Summary (`02–17`)
 
@@ -197,4 +198,5 @@
 | `Phase 12` | Administrator Dashboard (`admin-web`) | `APPROVED` | `CP-12.01`–`CP-12.05` (`52/52` suites green, `6/6` builds, `customer-mobile` `tsc` green) |
 | `Phase 13` | Notification System | `APPROVED` | `CP-13.01`–`CP-13.04` (`53/53` suites green, `6/6` builds, `customer-mobile` `tsc` green) |
 | `Phase 14` | Search, SEO & PWA | `APPROVED` | `CP-14.01`–`CP-14.04` (`53/53` suites green, `6/6` builds, `customer-mobile` `tsc` green) |
-| `Phase 15–17` | QA, End-to-End Validation & Production Launch | `NOT_STARTED` | Sequential phase approvals |
+| `Phase 15` | Testing & Quality Assurance | `IN_PROGRESS` | `CP-15.01` QA sweep |
+| `Phase 16–17` | End-to-End Validation & Production Launch | `NOT_STARTED` | Sequential phase approvals |
