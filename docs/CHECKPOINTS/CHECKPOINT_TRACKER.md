@@ -185,6 +185,7 @@
 | `CP-16.01` | Gangasagar E2E business validation suite across Regions 2, 4 & 5 (54th suite) | `APPROVED` | 2026-12-31 | Prettier, `verify-e2e-gangasagar.test.js` (₹720.00 reconciled) & 620-file secret scan passed | Self-reviewed | Approved | Committed | `server/tests/verify-e2e-gangasagar.test.js`, `server/package.json`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Full HTTP lifecycle across all 3 Phase 1 regions + OOS & cancel |
 | `CP-16.02` | Phase 16 Gate — End-to-End Business Validation closeout | `APPROVED` | 2026-12-31 | 6/6 workspace `typecheck`, 6/6 builds, standalone `customer-mobile` `tsc`, **54/54** backend suites & 620-file secret scan passed | Self-reviewed | Approved | Committed | `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Phase 16 closed; next phase: Phase 17 Production Readiness |
 | `CP-17.01` | Production Readiness checklist & honest pre-launch gate report | `APPROVED` | 2026-12-31 | Prettier & 621-file secret scan passed | Self-reviewed | Approved | Committed | `docs/03-SECURITY-QUALITY/PRODUCTION_READINESS.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Engineering `READY`; public launch `CONDITIONAL` on external SMS/S3/Atlas/legal gates |
+| `CP-17.02` | Sync `.env.example` `DEFAULT_CITY_CODE=GANGASAGAR` & close Phase 17 Engineering Gate | `APPROVED` | 2026-12-31 | Prettier, `CP-04`, `verify-business-config`, 621-file secret scan & tracker-vs-git audit passed | Self-reviewed | Approved | Committed | `.env.example`, `docs/03-SECURITY-QUALITY/PRODUCTION_READINESS.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | All Phases `00`–`17` engineering checkpoints closed; public launch awaits owner external gates |
 
 ## Future Phases Summary (`02–17`)
 
@@ -205,4 +206,4 @@
 | `Phase 14` | Search, SEO & PWA | `APPROVED` | `CP-14.01`–`CP-14.04` (`53/53` suites green, `6/6` builds, `customer-mobile` `tsc` green) |
 | `Phase 15` | Testing & Quality Assurance | `APPROVED` | `CP-15.01`–`CP-15.03` (`53/53` suites, `0` audit vulns, `6/6` builds) |
 | `Phase 16` | End-to-End Business Validation | `APPROVED` | `CP-16.01`–`CP-16.02` (**54/54** suites, `6/6` builds, `₹720.00` reconciled) |
-| `Phase 17` | Production Readiness & Launch | `IN_PROGRESS` | `CP-17.01` readiness report |
+| `Phase 17` | Production Readiness & Launch | `APPROVED` | `CP-17.01`–`CP-17.02` (Engineering `READY`; live launch conditional on external SMS/S3/Atlas/legal gates) |

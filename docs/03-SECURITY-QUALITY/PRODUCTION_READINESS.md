@@ -24,7 +24,7 @@
   - `NODE_ENV=production`, `NODE_VERSION=22.21.0`, `APP_TIMEZONE=Asia/Kolkata`, `DEFAULT_CITY_CODE=GANGASAGAR`, `DEFAULT_CURRENCY=INR`, `healthCheckPath=/health`.
   - Required secrets (`sync: false` / `generateValue: true`): `MONGODB_URI`, `REDIS_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `PAYMENT_WEBHOOK_SECRET`.
   - `CORS_ALLOWED_ORIGINS` lists all 4 Vercel domains (`customer-web-phi-ten.vercel.app`, `restaurant-web-liard-seven.vercel.app`, `bhojora-partner.vercel.app`, `bhojora-admin.vercel.app`, `delivery-mobile.vercel.app`).
-  - **Minor config drift noticed:** `.env.example` line 6 still shows `DEFAULT_CITY_CODE=KOLKATA` (`render.yaml` correctly sets `GANGASAGAR`). Update `.env.example` during final config polish if desired.
+  - **Config synced (`CP-17.02`):** `.env.example` line 6 updated from `DEFAULT_CITY_CODE=KOLKATA` to `DEFAULT_CITY_CODE=GANGASAGAR` to match `render.yaml`.
   - **Scaling note:** `render.yaml` uses `plan: free` (cold-start latency ~30–60s). Upgrade to a paid always-on instance before live customer traffic.
 
 ---
