@@ -18,6 +18,24 @@ import {
   type UserRole,
 } from '@bhojora/shared';
 
+interface OptionDraft {
+  id: string;
+  label: string;
+  amountPaiseRaw: string;
+  isAvailable: boolean;
+}
+
+const DEFAULT_VARIANTS_DRAFT: OptionDraft[] = [
+  { id: 'v_0', label: 'Regular Portion', amountPaiseRaw: '0', isAvailable: true },
+];
+const DEFAULT_ADDONS_DRAFT: OptionDraft[] = [
+  { id: 'a_0', label: 'Extra Aloo', amountPaiseRaw: '2000', isAvailable: true },
+];
+
+function nextDraftId(prefix: string): string {
+  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+}
+
 export interface MenuCatalogPanelProps {
   apiBase: string;
   accessToken: string | null;
@@ -43,7 +61,8 @@ export function MenuCatalogPanel({
   const [catSortOrder, setCatSortOrder] = useState('1');
   const catNameRef = useRef<HTMLInputElement | null>(null);
 
-  // Item creation state
+  // Item create / edit state
+  const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [categoryId, setCategoryId] = useState('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -53,10 +72,9 @@ export function MenuCatalogPanel({
   const [allergens, setAllergens] = useState<AllergenCode[]>(['DAIRY']);
   const [allergenConfirmed, setAllergenConfirmed] = useState(false);
   const [imageUrl, setImageUrl] = useState('');
-  const [variantLabel, setVariantLabel] = useState('Regular Portion');
-  const [variantDeltaPaiseRaw, setVariantDeltaPaiseRaw] = useState('0');
-  const [addonLabel, setAddonLabel] = useState('Extra Aloo');
-  const [addonPricePaiseRaw, setAddonPricePaiseRaw] = useState('2000');
+  const [imagePreviewError, setImagePreviewError] = useState(false);
+  const [variantsDraft, setVariantsDraft] = useState<OptionDraft[]>(DEFAULT_VARIANTS_DRAFT);
+  const [addonsDraft, setAddonsDraft] = useState<OptionDraft[]>(DEFAULT_ADDONS_DRAFT);
 
   const [itemTouched, setItemTouched] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -209,15 +227,66 @@ export function MenuCatalogPanel({
     }
   }
 
-  async function handleCreateItem(event: FormEvent<HTMLFormElement>) {
+  function resetItemForm() {
+    setEditingItemId(null);
+    setTitle('');
+    setDescription('');
+    setPricePaiseRaw('38000');
+    setGstTaxSlab('RESTAURANT_5_PCT');
+    setDietaryType('NON_VEG');
+    setAllergens(['DAIRY']);
+    setAllergenConfirmed(false);
+    setImageUrl('');
+    setImagePreviewError(false);
+    setVariantsDraft(DEFAULT_VARIANTS_DRAFT);
+    setAddonsDraft(DEFAULT_ADDONS_DRAFT);
+    setItemTouched(false);
+    setFormError(null);
+  }
+
+  function startEditItem(item: MenuItemDto) {
+    setEditingItemId(item.itemId);
+    setCategoryId(item.categoryId);
+    setTitle(item.title);
+    setDescription(item.description);
+    setPricePaiseRaw(String(item.pricePaise));
+    setGstTaxSlab(item.gstTaxSlab);
+    setDietaryType(item.dietaryType);
+    setAllergens([...item.allergens]);
+    setAllergenConfirmed(true);
+    setImageUrl(item.imageUrl ?? '');
+    setImagePreviewError(false);
+    setVariantsDraft(
+      (item.variants[0]?.options ?? []).map((opt, idx) => ({
+        id: opt.optionId || `ve_${idx}`,
+        label: opt.label,
+        amountPaiseRaw: String(opt.priceDeltaPaise),
+        isAvailable: opt.isAvailable,
+      })),
+    );
+    setAddonsDraft(
+      (item.addonGroups[0]?.options ?? []).map((opt, idx) => ({
+        id: opt.optionId || `ae_${idx}`,
+        label: opt.label,
+        amountPaiseRaw: String(opt.pricePaise),
+        isAvailable: opt.isAvailable,
+      })),
+    );
+    setItemTouched(false);
+    setFormError(null);
+    titleInputRef.current?.focus();
+    report(`Editing "${item.title}". Save to update price, photo, and customizations.`);
+  }
+
+  async function handleSaveItem(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setItemTouched(true);
     if (!apiBase || !accessToken || !selectedOutletId) {
-      report('Sign in and select an outlet before publishing a menu dish.');
+      report('Sign in and select an outlet before saving a menu dish.');
       return;
     }
     if (!categoryId) {
-      setFormError('Error: Create or select a menu category before adding an item.');
+      setFormError('Error: Create or select a menu category before saving an item.');
       return;
     }
     if (title.trim().length < 2) {
@@ -235,92 +304,125 @@ export function MenuCatalogPanel({
       return;
     }
 
-    const deltaPaise = validateIntegerPaiseInput(variantDeltaPaiseRaw);
-    const addonPaise = validateIntegerPaiseInput(addonPricePaiseRaw);
-    if (variantLabel.trim() && deltaPaise === null) {
-      setFormError('Error: Variant price delta must be an integer amount in paise.');
+    const activeVariantDrafts = variantsDraft.filter((opt) => opt.label.trim().length > 0);
+    const variantOptions = [];
+    for (let idx = 0; idx < activeVariantDrafts.length; idx += 1) {
+      const opt = activeVariantDrafts[idx]!;
+      const deltaPaise = validateIntegerPaiseInput(opt.amountPaiseRaw);
+      if (deltaPaise === null) {
+        setFormError(
+          `Error: Variant "${opt.label.trim()}" delta must be an integer amount in paise.`,
+        );
+        return;
+      }
+      variantOptions.push({
+        label: opt.label.trim(),
+        priceDeltaPaise: deltaPaise,
+        isDefault: idx === 0,
+        isAvailable: opt.isAvailable,
+      });
+    }
+
+    const activeAddonDrafts = addonsDraft.filter((opt) => opt.label.trim().length > 0);
+    const addonOptions = [];
+    for (const opt of activeAddonDrafts) {
+      const addonPaise = validateIntegerPaiseInput(opt.amountPaiseRaw);
+      if (addonPaise === null) {
+        setFormError(
+          `Error: Add-on "${opt.label.trim()}" price must be an integer amount in paise.`,
+        );
+        return;
+      }
+      addonOptions.push({
+        label: opt.label.trim(),
+        pricePaise: addonPaise,
+        dietaryType: 'PURE_VEG' as const,
+        allergens: [] as AllergenCode[],
+        isAvailable: opt.isAvailable,
+      });
+    }
+
+    const trimmedImage = imageUrl.trim();
+    if (
+      trimmedImage &&
+      !/^https:\/\/\S+$/i.test(trimmedImage) &&
+      !trimmedImage.startsWith('./assets/')
+    ) {
+      setFormError(
+        'Error: Dish Photo URL must start with https:// or ./assets/ (no local/private paths).',
+      );
       return;
     }
-    if (addonLabel.trim() && addonPaise === null) {
-      setFormError('Error: Add-on price must be an integer amount in paise.');
-      return;
-    }
+
+    const variantsPayload =
+      variantOptions.length > 0
+        ? [
+            {
+              name: 'Portion Size',
+              required: true,
+              minSelections: 1,
+              maxSelections: 1,
+              options: variantOptions,
+            },
+          ]
+        : [];
+    const addonGroupsPayload =
+      addonOptions.length > 0
+        ? [
+            {
+              name: 'Recommended Add-ons',
+              minSelections: 0,
+              maxSelections: Math.min(15, Math.max(1, addonOptions.length)),
+              options: addonOptions,
+            },
+          ]
+        : [];
 
     setFormError(null);
     setBusy(true);
     try {
-      const res = await fetch(`${apiBase}/api/v1/restaurant/menu/items`, {
-        method: 'POST',
+      const isEditing = Boolean(editingItemId);
+      const url = isEditing
+        ? `${apiBase}/api/v1/restaurant/menu/items/${encodeURIComponent(editingItemId!)}`
+        : `${apiBase}/api/v1/restaurant/menu/items`;
+      const sharedFields = {
+        categoryId,
+        title: title.trim(),
+        description: description.trim(),
+        pricePaise: parsedPricePaise,
+        gstTaxSlab,
+        dietaryType,
+        allergens,
+        allergenDisclosureConfirmed: true as const,
+        imageUrl: trimmedImage || null,
+        variants: variantsPayload,
+        addonGroups: addonGroupsPayload,
+      };
+      const res = await fetch(url, {
+        method: isEditing ? 'PATCH' : 'POST',
         headers: partnerHeaders(true),
-        body: JSON.stringify({
-          outletId: selectedOutletId,
-          categoryId,
-          title: title.trim(),
-          description: description.trim(),
-          pricePaise: parsedPricePaise,
-          gstTaxSlab,
-          dietaryType,
-          allergens,
-          allergenDisclosureConfirmed: true,
-          imageUrl: imageUrl.trim() || null,
-          isAvailable: true,
-          variants: variantLabel.trim()
-            ? [
-                {
-                  name: 'Portion Size',
-                  required: true,
-                  minSelections: 1,
-                  maxSelections: 1,
-                  options: [
-                    {
-                      label: variantLabel.trim(),
-                      priceDeltaPaise: deltaPaise ?? 0,
-                      isDefault: true,
-                      isAvailable: true,
-                    },
-                  ],
-                },
-              ]
-            : [],
-          addonGroups: addonLabel.trim()
-            ? [
-                {
-                  name: 'Recommended Add-ons',
-                  minSelections: 0,
-                  maxSelections: 3,
-                  options: [
-                    {
-                      label: addonLabel.trim(),
-                      pricePaise: addonPaise ?? 0,
-                      dietaryType: 'PURE_VEG',
-                      allergens: [],
-                      isAvailable: true,
-                    },
-                  ],
-                },
-              ]
-            : [],
-        }),
+        body: JSON.stringify(
+          isEditing
+            ? sharedFields
+            : { outletId: selectedOutletId, ...sharedFields, isAvailable: true },
+        ),
       });
       const payload = (await res.json()) as ApiResponse<{ item: MenuItemDto }>;
       if (!res.ok || !payload.success) {
         const msg = payload.success
-          ? 'Failed to create menu item.'
+          ? `Failed to ${isEditing ? 'update' : 'create'} menu item.`
           : `${payload.error.code}: ${payload.error.message}`;
         setFormError(msg);
         report(msg);
         return;
       }
-      setTitle('');
-      setDescription('');
-      setImageUrl('');
-      setItemTouched(false);
+      resetItemForm();
       await loadCatalog(selectedOutletId);
       report(
-        `Saved "${payload.data.item.title}" (${payload.data.item.formattedPriceInr} / ${payload.data.item.pricePaise} paise) with allergen audit.`,
+        `${isEditing ? 'Updated' : 'Saved'} "${payload.data.item.title}" (${payload.data.item.formattedPriceInr} / ${payload.data.item.pricePaise} paise) with allergen audit.`,
       );
     } catch {
-      report('Network error while creating menu item.');
+      report('Network error while saving menu item.');
     } finally {
       setBusy(false);
     }
@@ -470,11 +572,28 @@ export function MenuCatalogPanel({
           aria-labelledby="item-form-heading"
           className="fieldset-group"
           noValidate
-          onSubmit={(e) => void handleCreateItem(e)}
+          onSubmit={(e) => void handleSaveItem(e)}
         >
-          <h3 id="item-form-heading" style={{ marginBottom: '0.75rem' }}>
-            2. Add Dish (Price in Paise + Allergens)
-          </h3>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: '0.5rem',
+              marginBottom: '0.75rem',
+            }}
+          >
+            <h3 id="item-form-heading" style={{ margin: 0 }}>
+              {editingItemId
+                ? '2. Edit Dish (Price in Paise, Photo & Customizations)'
+                : '2. Add Dish (Price in Paise + Allergens)'}
+            </h3>
+            {editingItemId ? (
+              <button type="button" className="btn-ghost" onClick={resetItemForm}>
+                Cancel edit
+              </button>
+            ) : null}
+          </div>
 
           <div className="field">
             <label htmlFor="itemCategory">Category</label>
@@ -617,53 +736,169 @@ export function MenuCatalogPanel({
             </label>
           </fieldset>
 
-          <div className="form-grid-2">
-            <div className="field">
-              <label htmlFor="variantLabel">Variant Option (Optional)</label>
-              <input
-                id="variantLabel"
-                name="variantLabel"
-                type="text"
-                value={variantLabel}
-                onChange={(e) => setVariantLabel(e.target.value)}
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="variantDelta">Variant Delta (Paise)</label>
-              <input
-                id="variantDelta"
-                name="variantDelta"
-                type="text"
-                inputMode="numeric"
-                value={variantDeltaPaiseRaw}
-                onChange={(e) => setVariantDeltaPaiseRaw(e.target.value)}
-              />
-            </div>
-          </div>
+          <fieldset className="fieldset-group" style={{ marginBottom: '0.85rem' }}>
+            <legend>Portion Variants (First Option Is Default)</legend>
+            {variantsDraft.map((opt, idx) => (
+              <div
+                key={opt.id}
+                className="form-grid-2"
+                style={{ alignItems: 'end', marginBottom: '0.5rem' }}
+              >
+                <div className="field">
+                  <label htmlFor={`varLabel_${opt.id}`}>
+                    Variant #{idx + 1} Label{idx === 0 ? ' (Default)' : ''}
+                  </label>
+                  <input
+                    id={`varLabel_${opt.id}`}
+                    type="text"
+                    value={opt.label}
+                    onChange={(e) =>
+                      setVariantsDraft((prev) =>
+                        prev.map((row) =>
+                          row.id === opt.id ? { ...row, label: e.target.value } : row,
+                        ),
+                      )
+                    }
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor={`varDelta_${opt.id}`}>Price Delta (Paise)</label>
+                  <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                    <input
+                      id={`varDelta_${opt.id}`}
+                      type="text"
+                      inputMode="numeric"
+                      value={opt.amountPaiseRaw}
+                      onChange={(e) =>
+                        setVariantsDraft((prev) =>
+                          prev.map((row) =>
+                            row.id === opt.id ? { ...row, amountPaiseRaw: e.target.value } : row,
+                          ),
+                        )
+                      }
+                    />
+                    <label className="allergen-toggle" style={{ whiteSpace: 'nowrap' }}>
+                      <input
+                        type="checkbox"
+                        checked={opt.isAvailable}
+                        onChange={(e) =>
+                          setVariantsDraft((prev) =>
+                            prev.map((row) =>
+                              row.id === opt.id ? { ...row, isAvailable: e.target.checked } : row,
+                            ),
+                          )
+                        }
+                      />
+                      <span>On</span>
+                    </label>
+                    <button
+                      type="button"
+                      className="btn-ghost"
+                      onClick={() =>
+                        setVariantsDraft((prev) => prev.filter((row) => row.id !== opt.id))
+                      }
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+            <button
+              type="button"
+              className="btn-ghost"
+              disabled={variantsDraft.length >= 12}
+              onClick={() =>
+                setVariantsDraft((prev) => [
+                  ...prev,
+                  { id: nextDraftId('v'), label: '', amountPaiseRaw: '0', isAvailable: true },
+                ])
+              }
+            >
+              + Add variant option
+            </button>
+          </fieldset>
 
-          <div className="form-grid-2">
-            <div className="field">
-              <label htmlFor="addonLabel">Add-on Option (Optional)</label>
-              <input
-                id="addonLabel"
-                name="addonLabel"
-                type="text"
-                value={addonLabel}
-                onChange={(e) => setAddonLabel(e.target.value)}
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="addonPaise">Add-on Price (Paise)</label>
-              <input
-                id="addonPaise"
-                name="addonPaise"
-                type="text"
-                inputMode="numeric"
-                value={addonPricePaiseRaw}
-                onChange={(e) => setAddonPricePaiseRaw(e.target.value)}
-              />
-            </div>
-          </div>
+          <fieldset className="fieldset-group" style={{ marginBottom: '0.85rem' }}>
+            <legend>Optional Add-ons</legend>
+            {addonsDraft.map((opt, idx) => (
+              <div
+                key={opt.id}
+                className="form-grid-2"
+                style={{ alignItems: 'end', marginBottom: '0.5rem' }}
+              >
+                <div className="field">
+                  <label htmlFor={`addonLabel_${opt.id}`}>Add-on #{idx + 1} Label</label>
+                  <input
+                    id={`addonLabel_${opt.id}`}
+                    type="text"
+                    value={opt.label}
+                    onChange={(e) =>
+                      setAddonsDraft((prev) =>
+                        prev.map((row) =>
+                          row.id === opt.id ? { ...row, label: e.target.value } : row,
+                        ),
+                      )
+                    }
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor={`addonPrice_${opt.id}`}>Price (Paise)</label>
+                  <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                    <input
+                      id={`addonPrice_${opt.id}`}
+                      type="text"
+                      inputMode="numeric"
+                      value={opt.amountPaiseRaw}
+                      onChange={(e) =>
+                        setAddonsDraft((prev) =>
+                          prev.map((row) =>
+                            row.id === opt.id ? { ...row, amountPaiseRaw: e.target.value } : row,
+                          ),
+                        )
+                      }
+                    />
+                    <label className="allergen-toggle" style={{ whiteSpace: 'nowrap' }}>
+                      <input
+                        type="checkbox"
+                        checked={opt.isAvailable}
+                        onChange={(e) =>
+                          setAddonsDraft((prev) =>
+                            prev.map((row) =>
+                              row.id === opt.id ? { ...row, isAvailable: e.target.checked } : row,
+                            ),
+                          )
+                        }
+                      />
+                      <span>On</span>
+                    </label>
+                    <button
+                      type="button"
+                      className="btn-ghost"
+                      onClick={() =>
+                        setAddonsDraft((prev) => prev.filter((row) => row.id !== opt.id))
+                      }
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+            <button
+              type="button"
+              className="btn-ghost"
+              disabled={addonsDraft.length >= 15}
+              onClick={() =>
+                setAddonsDraft((prev) => [
+                  ...prev,
+                  { id: nextDraftId('a'), label: '', amountPaiseRaw: '2000', isAvailable: true },
+                ])
+              }
+            >
+              + Add add-on option
+            </button>
+          </fieldset>
 
           <div className="field">
             <label htmlFor="itemImageUrl">Dish Photo URL (https:// public asset only)</label>
@@ -671,9 +906,38 @@ export function MenuCatalogPanel({
               id="itemImageUrl"
               name="imageUrl"
               type="url"
+              placeholder="https://example.com/images/biryani.jpg"
               value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
+              onChange={(e) => {
+                setImageUrl(e.target.value);
+                setImagePreviewError(false);
+              }}
             />
+            <span className="field-hint">
+              Direct binary dish-photo upload awaits cloud object storage configuration (Phase 17).
+              Use a hosted https:// image URL or leave blank.
+            </span>
+            {imageUrl.trim() && /^https:\/\/\S+$/i.test(imageUrl.trim()) ? (
+              imagePreviewError ? (
+                <span className="field-error" role="alert">
+                  Could not load preview image from this URL.
+                </span>
+              ) : (
+                <img
+                  src={imageUrl.trim()}
+                  alt="Dish photo preview"
+                  onError={() => setImagePreviewError(true)}
+                  style={{
+                    marginTop: '0.5rem',
+                    width: '96px',
+                    height: '72px',
+                    objectFit: 'cover',
+                    borderRadius: '8px',
+                    border: '1px solid var(--border, #DDD5CD)',
+                  }}
+                />
+              )
+            ) : null}
           </div>
 
           {formError ? (
@@ -683,7 +947,7 @@ export function MenuCatalogPanel({
           ) : null}
 
           <button type="submit" className="btn-primary" disabled={busy || !accessToken}>
-            Publish Audited Menu Item
+            {editingItemId ? 'Save Dish Changes' : 'Publish Audited Menu Item'}
           </button>
         </form>
       </div>
@@ -705,10 +969,28 @@ export function MenuCatalogPanel({
               {catalog.items.map((item) => (
                 <tr key={item.itemId}>
                   <th scope="row">
-                    {item.title}
-                    <div className="field-hint">
-                      {item.variants.length} variant group(s) · {item.addonGroups.length} add-on
-                      group(s)
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                      {item.imageUrl && /^https:\/\/\S+$/i.test(item.imageUrl) ? (
+                        <img
+                          src={item.imageUrl}
+                          alt={item.title}
+                          style={{
+                            width: '40px',
+                            height: '40px',
+                            objectFit: 'cover',
+                            borderRadius: '6px',
+                            border: '1px solid var(--border, #DDD5CD)',
+                            flexShrink: 0,
+                          }}
+                        />
+                      ) : null}
+                      <div>
+                        {item.title}
+                        <div className="field-hint">
+                          {item.variants[0]?.options.length ?? 0} variant(s) ·{' '}
+                          {item.addonGroups[0]?.options.length ?? 0} add-on(s)
+                        </div>
+                      </div>
                     </div>
                   </th>
                   <td>
@@ -734,14 +1016,24 @@ export function MenuCatalogPanel({
                       : 'Confirmed No Major Allergens'}
                   </td>
                   <td>
-                    <button
-                      type="button"
-                      className="btn-ghost"
-                      disabled={busy}
-                      onClick={() => void handleToggleAvailability(item)}
-                    >
-                      {item.isAvailable ? 'Available · Mark Out' : 'Sold Out · Restock'}
-                    </button>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+                      <button
+                        type="button"
+                        className="btn-ghost"
+                        disabled={busy}
+                        onClick={() => startEditItem(item)}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-ghost"
+                        disabled={busy}
+                        onClick={() => void handleToggleAvailability(item)}
+                      >
+                        {item.isAvailable ? 'Available · Mark Out' : 'Sold Out · Restock'}
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
