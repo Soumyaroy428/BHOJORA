@@ -160,6 +160,7 @@
 | `CP-10.01` | Audit `delivery.service.ts` & plan Gangasagar dispatch integration | `APPROVED` | 2026-12-30 | Read-only audit + Prettier check passed | Self-reviewed | Approved | Committed | `docs/01-CORE-PLANNING-DESIGN/DISPATCH_AUDIT_PHASE10.md`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Standalone audit doc committed before `CP-10.02` |
 | `CP-10.02` | Enable Gangasagar Phase 1 bounds for rider shift & GPS + 51st suite | `APPROVED` | 2026-12-31 | Prettier, ESLint, server build, `verify-gangasagar-dispatch.test.js`, `CP-18/19/20` & 603-file secret scan passed | Self-reviewed | Approved | Committed | `server/src/modules/delivery/delivery.service.ts`, `server/tests/verify-gangasagar-dispatch.test.js`, `server/package.json`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Preserves legacy Kolkata bounds for `CP-18`–`CP-20` |
 | `CP-10.03` | Region-aware Gangasagar rider selection in `dispatchInternal()` | `APPROVED` | 2026-12-31 | Prettier, ESLint, server build, `verify-gangasagar-dispatch.test.js`, `CP-19/20` & 603-file secret scan passed | Self-reviewed | Approved | Committed | `server/src/modules/delivery/delivery.service.ts`, `server/tests/verify-gangasagar-dispatch.test.js`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Reuses Phase 04 `selectNearestEligibleRider` |
+| `CP-10.04` | Phase 10 Gate — Gangasagar Dispatch Integration closeout | `APPROVED` | 2026-12-31 | 6/6 workspace `typecheck`, 6/6 workspace builds, **51/51** backend test suites & 603-file secret scan passed | Self-reviewed | Approved | Committed | `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Phase 10 closed; pushed to `origin/main` |
 
 ## Future Phases Summary (`02–17`)
 
@@ -173,7 +174,7 @@
 | `Phase 07` (`CP-07.01–07.06`) | Restaurant Partner Portal (`restaurant-web`) | `APPROVED` | Completed & approved (`a1ad2f4`–`CP-07.06`, `48/48` tests, `0` residual hits) |
 | `Phase 08` (`CP-08.01–08.03`) | Delivery Partner App (`delivery-mobile`) | `APPROVED` | Completed & approved (`CP-08.01`–`CP-08.03`, `48/48` tests, `0` UI hits) |
 | `Phase 09` (`CP-09.01–09.04`) | Order Engine (Gangasagar COD & Checkout) | `APPROVED` | Completed & approved (`ca3b997`–`CP-09.04`, `49/49` tests, `6/6` builds) |
-| `Phase 10` | Gangasagar Dispatch Integration | `IN_PROGRESS` | `CP-10.01` audit & standalone doc |
-| `Phase 11` | COD Finance & Reconciliation | `NOT_STARTED` | Sequential phase approvals |
+| `Phase 10` | Gangasagar Dispatch Integration | `APPROVED` | `CP-10.01`–`CP-10.04` (`51/51` suites green, `6/6` builds) |
+| `Phase 11` | COD Finance & Reconciliation | `IN_PROGRESS` | `CP-11.01` read-only audit |
 | `Phase 12–14` | Admin Dashboard, Notifications & SEO/PWA | `NOT_STARTED` | Sequential phase approvals |
 | `Phase 15–17` | QA, End-to-End Validation & Production Launch | `NOT_STARTED` | Sequential phase approvals |
