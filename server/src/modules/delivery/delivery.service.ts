@@ -47,6 +47,36 @@ import {
 
 const ifscRegex = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 
+const GANGASAGAR_BOUNDS = { minLng: 88.0, maxLng: 88.2, minLat: 21.6, maxLat: 21.85 } as const;
+const LEGACY_KOLKATA_BOUNDS = { minLng: 88.0, maxLng: 88.6, minLat: 22.3, maxLat: 22.8 } as const;
+
+/**
+ * Validates rider coordinates against Gangasagar Phase 1 bounds (primary)
+ * while preserving legacy Kolkata bounds for CP-18..CP-20 regression suites.
+ */
+function assertRiderServiceCoordinates(coords: [number, number], label: string): [number, number] {
+  const validPoint = assertValidGeoJsonPoint(coords, { requireKolkataBounds: false, label });
+  const [lng, lat] = validPoint;
+  const inGangasagar =
+    lng >= GANGASAGAR_BOUNDS.minLng &&
+    lng <= GANGASAGAR_BOUNDS.maxLng &&
+    lat >= GANGASAGAR_BOUNDS.minLat &&
+    lat <= GANGASAGAR_BOUNDS.maxLat;
+  const inLegacyKolkata =
+    lng >= LEGACY_KOLKATA_BOUNDS.minLng &&
+    lng <= LEGACY_KOLKATA_BOUNDS.maxLng &&
+    lat >= LEGACY_KOLKATA_BOUNDS.minLat &&
+    lat <= LEGACY_KOLKATA_BOUNDS.maxLat;
+  if (!inGangasagar && !inLegacyKolkata) {
+    throw new AppError(
+      400,
+      'VALIDATION_ERROR',
+      `${label} [${lng}, ${lat}] are outside Gangasagar Phase 1 and legacy Kolkata service bounds`,
+    );
+  }
+  return validPoint;
+}
+
 const createApplicationSchema = z.object({
   fullName: z.string().trim().min(2, 'Full name must have at least 2 characters').max(120),
   preferredZones: z
@@ -507,10 +537,7 @@ export class DeliveryService {
     };
 
     if (input.coordinates) {
-      const validPoint = assertValidGeoJsonPoint(input.coordinates, {
-        requireKolkataBounds: true,
-        label: 'Shift coordinates',
-      });
+      const validPoint = assertRiderServiceCoordinates(input.coordinates, 'Shift coordinates');
       patch.lastCoordinates = validPoint;
       patch.lastLocationAt = now;
     }
@@ -1149,16 +1176,7 @@ export class DeliveryService {
     }
 
     const input = locationPingSchema.parse(rawBody);
-    assertValidGeoJsonPoint(input.coordinates);
-
-    const [lng, lat] = input.coordinates;
-    if (lng < 88.0 || lng > 88.6 || lat < 22.3 || lat > 22.8) {
-      throw new AppError(
-        400,
-        'VALIDATION_ERROR',
-        `Coordinates [${lng}, ${lat}] are outside Kolkata service boundaries`,
-      );
-    }
+    const [lng, lat] = assertRiderServiceCoordinates(input.coordinates, 'Coordinates');
 
     const now = this.now();
     const eventId = `dloc_${crypto.randomUUID().slice(0, 12)}`;
