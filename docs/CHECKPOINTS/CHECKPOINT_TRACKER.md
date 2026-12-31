@@ -183,6 +183,7 @@
 | `CP-15.02` | Resolve `glob`/`rimraf` audit advisories & format `customer-mobile/package.json` | `APPROVED` | 2026-12-31 | Prettier, `npm audit` (0 vulns), 6/6 workspace `typecheck`, 6/6 builds, standalone `customer-mobile` `tsc`, **53/53** backend suites & 619-file secret scan passed | Self-reviewed | Approved | Committed | `package-lock.json`, `client/customer-mobile/package.json`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | `npm audit` now reports `0` vulnerabilities |
 | `CP-15.03` | Phase 15 Gate — Testing & QA closeout | `APPROVED` | 2026-12-31 | `npm audit` (0 vulns), 6/6 workspace `typecheck`, 6/6 builds, standalone `customer-mobile` `tsc`, **53/53** backend suites & 619-file secret scan passed | Self-reviewed | Approved | Committed | `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Phase 15 closed; next phase: Phase 16 E2E Validation |
 | `CP-16.01` | Gangasagar E2E business validation suite across Regions 2, 4 & 5 (54th suite) | `APPROVED` | 2026-12-31 | Prettier, `verify-e2e-gangasagar.test.js` (₹720.00 reconciled) & 620-file secret scan passed | Self-reviewed | Approved | Committed | `server/tests/verify-e2e-gangasagar.test.js`, `server/package.json`, `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Full HTTP lifecycle across all 3 Phase 1 regions + OOS & cancel |
+| `CP-16.02` | Phase 16 Gate — End-to-End Business Validation closeout | `APPROVED` | 2026-12-31 | 6/6 workspace `typecheck`, 6/6 builds, standalone `customer-mobile` `tsc`, **54/54** backend suites & 620-file secret scan passed | Self-reviewed | Approved | Committed | `docs/CHECKPOINTS/CHECKPOINT_TRACKER.md` | Phase 16 closed; next phase: Phase 17 Production Readiness |
 
 ## Future Phases Summary (`02–17`)
 
@@ -202,5 +203,5 @@
 | `Phase 13` | Notification System | `APPROVED` | `CP-13.01`–`CP-13.04` (`53/53` suites green, `6/6` builds, `customer-mobile` `tsc` green) |
 | `Phase 14` | Search, SEO & PWA | `APPROVED` | `CP-14.01`–`CP-14.04` (`53/53` suites green, `6/6` builds, `customer-mobile` `tsc` green) |
 | `Phase 15` | Testing & Quality Assurance | `APPROVED` | `CP-15.01`–`CP-15.03` (`53/53` suites, `0` audit vulns, `6/6` builds) |
-| `Phase 16` | End-to-End Business Validation | `IN_PROGRESS` | `CP-16.01` (54th E2E suite) |
+| `Phase 16` | End-to-End Business Validation | `APPROVED` | `CP-16.01`–`CP-16.02` (**54/54** suites, `6/6` builds, `₹720.00` reconciled) |
 | `Phase 17` | Production Readiness & Launch | `NOT_STARTED` | Sequential phase approval |
