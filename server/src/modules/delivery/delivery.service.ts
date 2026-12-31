@@ -20,6 +20,13 @@ import { ORDER_STATUS_LABELS_MAP } from '../orders/orders.types';
 import { assertValidGeoJsonPoint } from '../outlet/outlet.geo';
 import { assertMfaSatisfiedForRole } from '../rbac/rbac.policy';
 import type { RbacStore } from '../rbac/rbac.store';
+import { loadDefaultGangasagarGeoConfig } from '../geolocation/gangasagar-config.validator';
+import {
+  associateRiderWithRegion,
+  resolveRegionOverlap,
+  selectNearestEligibleRider,
+  type RiderDispatchCandidate,
+} from '../geolocation/gangasagar-geo.service';
 import type { DeliveryStore } from './delivery.store';
 import {
   calculateRiderPayoutPaise,
@@ -50,6 +57,15 @@ const ifscRegex = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 const GANGASAGAR_BOUNDS = { minLng: 88.0, maxLng: 88.2, minLat: 21.6, maxLat: 21.85 } as const;
 const LEGACY_KOLKATA_BOUNDS = { minLng: 88.0, maxLng: 88.6, minLat: 22.3, maxLat: 22.8 } as const;
 
+function isInGangasagarBounds([lng, lat]: [number, number]): boolean {
+  return (
+    lng >= GANGASAGAR_BOUNDS.minLng &&
+    lng <= GANGASAGAR_BOUNDS.maxLng &&
+    lat >= GANGASAGAR_BOUNDS.minLat &&
+    lat <= GANGASAGAR_BOUNDS.maxLat
+  );
+}
+
 /**
  * Validates rider coordinates against Gangasagar Phase 1 bounds (primary)
  * while preserving legacy Kolkata bounds for CP-18..CP-20 regression suites.
@@ -57,11 +73,7 @@ const LEGACY_KOLKATA_BOUNDS = { minLng: 88.0, maxLng: 88.6, minLat: 22.3, maxLat
 function assertRiderServiceCoordinates(coords: [number, number], label: string): [number, number] {
   const validPoint = assertValidGeoJsonPoint(coords, { requireKolkataBounds: false, label });
   const [lng, lat] = validPoint;
-  const inGangasagar =
-    lng >= GANGASAGAR_BOUNDS.minLng &&
-    lng <= GANGASAGAR_BOUNDS.maxLng &&
-    lat >= GANGASAGAR_BOUNDS.minLat &&
-    lat <= GANGASAGAR_BOUNDS.maxLat;
+  const inGangasagar = isInGangasagarBounds(validPoint);
   const inLegacyKolkata =
     lng >= LEGACY_KOLKATA_BOUNDS.minLng &&
     lng <= LEGACY_KOLKATA_BOUNDS.maxLng &&
@@ -75,6 +87,43 @@ function assertRiderServiceCoordinates(coords: [number, number], label: string):
     );
   }
   return validPoint;
+}
+
+function selectGangasagarTargetPartner(
+  pickupCoordinates: [number, number],
+  candidates: DeliveryPartnerRecord[],
+): { partner: DeliveryPartnerRecord; regionId: string } | null {
+  const config = loadDefaultGangasagarGeoConfig();
+  const [pickupLng, pickupLat] = pickupCoordinates;
+  const resolved = resolveRegionOverlap(pickupLat, pickupLng, config.activePhase1Regions);
+  if (!resolved.matched || !resolved.primaryRegion) {
+    return null;
+  }
+  const targetRegionId = resolved.primaryRegion.regionId;
+  const partnerById = new Map<string, DeliveryPartnerRecord>();
+  const riderCandidates: RiderDispatchCandidate[] = [];
+
+  for (const candidate of candidates) {
+    if (!candidate.lastCoordinates) continue;
+    const [cLng, cLat] = candidate.lastCoordinates;
+    if (!isInGangasagarBounds([cLng, cLat])) continue;
+    const association = associateRiderWithRegion(
+      { riderId: candidate.partnerId, lat: cLat, lng: cLng },
+      config,
+    );
+    if (!association) continue;
+    partnerById.set(candidate.partnerId, candidate);
+    riderCandidates.push({
+      ...association,
+      currentLat: cLat,
+      currentLng: cLng,
+    });
+  }
+
+  const best = selectNearestEligibleRider(pickupLat, pickupLng, targetRegionId, riderCandidates);
+  if (!best) return null;
+  const partner = partnerById.get(best.rider.riderId);
+  return partner ? { partner, regionId: targetRegionId } : null;
 }
 
 const createApplicationSchema = z.object({
@@ -785,7 +834,23 @@ export class DeliveryService {
       };
     }
 
-    const targetPartner = candidates[0];
+    let targetPartner: DeliveryPartnerRecord = candidates[0];
+    let matchedRegionNote = '';
+    if (isInGangasagarBounds(options.pickupLocation.coordinates)) {
+      const selected = selectGangasagarTargetPartner(
+        options.pickupLocation.coordinates,
+        candidates,
+      );
+      if (!selected) {
+        return {
+          offered: false,
+          offer: null,
+          reason: 'NO_ELIGIBLE_PARTNERS_AVAILABLE',
+        };
+      }
+      targetPartner = selected.partner;
+      matchedRegionNote = ` [region=${selected.regionId}]`;
+    }
     const payoutPaise = calculateRiderPayoutPaise(
       options.estimatedDistanceKm,
       options.deliveryFeePaise,
@@ -826,7 +891,7 @@ export class DeliveryService {
       resourceType: 'delivery_assignment',
       resourceId: offerId,
       outcome: 'ALLOWED',
-      reason: `Job offer ${offerId} dispatched to partner ${targetPartner.partnerId} for order ${options.orderId}`,
+      reason: `Job offer ${offerId} dispatched to partner ${targetPartner.partnerId} for order ${options.orderId}${matchedRegionNote}`,
       requestId: options.requestId ?? null,
       now,
     });

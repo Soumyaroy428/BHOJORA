@@ -242,7 +242,107 @@ async function run() {
     });
     assert.equal(gpsBadRes.status, 400);
 
-    console.log('✓ All Gangasagar dispatch bounds & GPS streaming tests passed (CP-10.02).');
+    // 7. Region-aware dispatch selects nearest Gangasagar rider over Kolkata & farther riders
+    const nearRider = await seedUser(
+      baseUrl,
+      identityStore,
+      { name: 'Near R5 Rider', email: 'rider.near@example.com', password: 'StrongPassword#2026' },
+      'DELIVERY_PARTNER',
+    );
+    const farRider = await seedUser(
+      baseUrl,
+      identityStore,
+      { name: 'Far R5 Rider', email: 'rider.far@example.com', password: 'StrongPassword#2026' },
+      'DELIVERY_PARTNER',
+    );
+    const kolRider = await seedUser(
+      baseUrl,
+      identityStore,
+      { name: 'Kolkata Rider', email: 'rider.kol@example.com', password: 'StrongPassword#2026' },
+      'DELIVERY_PARTNER',
+    );
+    await seedPartner(deliveryStore, nearRider.userId, 'del_gs_near', 'APPROVED');
+    await seedPartner(deliveryStore, farRider.userId, 'del_gs_far', 'APPROVED');
+    await seedPartner(deliveryStore, kolRider.userId, 'del_kol_only', 'APPROVED');
+
+    // Position riders: Kolkata online first, Far R5 online, Near R5 online
+    await deliveryStore.updatePartner('del_kol_only', {
+      shiftStatus: 'ONLINE',
+      lastCoordinates: [88.4317, 22.5806],
+      lastLocationAt: new Date(),
+    });
+    await deliveryStore.updatePartner('del_gs_far', {
+      shiftStatus: 'ONLINE',
+      lastCoordinates: [88.13, 21.755],
+      lastLocationAt: new Date(),
+    });
+    await deliveryStore.updatePartner('del_gs_near', {
+      shiftStatus: 'ONLINE',
+      lastCoordinates: [88.106, 21.731],
+      lastLocationAt: new Date(),
+    });
+
+    const nearDispatchRes = await fetch(`${baseUrl}/delivery/dispatch/trigger`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${opsAdmin.token}`,
+        'X-Bhojora-Active-Role': 'OPS_ADMIN',
+      },
+      body: JSON.stringify({
+        orderId: 'ord_gs_region_select_1',
+        outletId: 'out_gs_rudra',
+        pickupLocation: {
+          name: 'Rudranagar Hub',
+          addressLine: 'Rudranagar Bazar',
+          coordinates: [88.10575, 21.73],
+        },
+        dropLocation: {
+          name: 'Customer',
+          addressLine: 'Harinbari',
+          coordinates: [88.108, 21.734],
+        },
+        estimatedDistanceKm: 1.5,
+        estimatedDurationMinutes: 15,
+      }),
+    });
+    assert.equal(nearDispatchRes.status, 201);
+    const nearOffer = (await nearDispatchRes.json()).data.offer;
+    assert.equal(nearOffer.offeredToPartnerId, 'del_gs_near');
+
+    // 8. Gangasagar Region 2 pickup with only a Kolkata rider online returns offered: false
+    await deliveryStore.updatePartner('del_gs_near', { shiftStatus: 'OFFLINE' });
+    await deliveryStore.updatePartner('del_gs_far', { shiftStatus: 'OFFLINE' });
+    const noMatchRes = await fetch(`${baseUrl}/delivery/dispatch/trigger`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${opsAdmin.token}`,
+        'X-Bhojora-Active-Role': 'OPS_ADMIN',
+      },
+      body: JSON.stringify({
+        orderId: 'ord_gs_region_nomatch',
+        outletId: 'out_gs_krishna',
+        pickupLocation: {
+          name: 'Krishnanagar Kitchen',
+          addressLine: 'Mandirtala',
+          coordinates: [88.092519, 21.777352],
+        },
+        dropLocation: {
+          name: 'Customer',
+          addressLine: 'Phuldubi',
+          coordinates: [88.095, 21.779],
+        },
+        estimatedDistanceKm: 1.2,
+        estimatedDurationMinutes: 14,
+      }),
+    });
+    assert.equal(noMatchRes.status, 201);
+    const noMatch = (await noMatchRes.json()).data;
+    assert.equal(noMatch.offered, false);
+    assert.equal(noMatch.reason, 'NO_ELIGIBLE_PARTNERS_AVAILABLE');
+
+    console.log('✓ All Gangasagar dispatch bounds & GPS streaming tests passed (CP-10.02/03).');
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
