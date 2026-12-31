@@ -27,6 +27,39 @@ const VEHICLE_OPTIONS: { type: VehicleType; label: string }[] = [
 type AuthMode = 'LANDING' | 'LOGIN' | 'ONBOARD' | 'AUTHENTICATED';
 type FleetTab = 'DISPATCH' | 'EARNINGS' | 'PERFORMANCE' | 'PROFILE' | 'SUPPORT';
 
+interface CodLedgerResponse {
+  balance: {
+    partnerId: string;
+    totalCollectedPaise: number;
+    totalHandedOverPaise: number;
+    outstandingPaise: number;
+    collectionsCount: number;
+    handoversCount: number;
+  };
+  collections: Array<{
+    collectionId: string;
+    orderId: string;
+    amountPaise: number;
+    collectedAtIso: string;
+  }>;
+  handovers: Array<{
+    handoverId: string;
+    expectedPaise: number;
+    actualPaise: number;
+    discrepancyPaise: number;
+    status: 'MATCHED' | 'DISCREPANT';
+    handedOverAtIso: string;
+  }>;
+}
+
+function formatRupeesFromPaise(paise: number): string {
+  const rupees = paise / 100;
+  return `₹${rupees.toLocaleString('en-IN', {
+    minimumFractionDigits: Number.isInteger(rupees) ? 0 : 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
 export function App() {
   const [authMode, setAuthMode] = useState<AuthMode>('LANDING');
   const [profile, setProfile] = useState<DeliveryPartnerDto | null>(null);
@@ -34,6 +67,9 @@ export function App() {
   const [apiBaseUrl, setApiBaseUrl] = useState<string>('');
   const [activeTab, setActiveTab] = useState<FleetTab>('DISPATCH');
   const [syncingInbox, setSyncingInbox] = useState(false);
+  const [codLedger, setCodLedger] = useState<CodLedgerResponse | null>(null);
+  const [codLedgerLoading, setCodLedgerLoading] = useState(false);
+  const [codLedgerError, setCodLedgerError] = useState<string | null>(null);
 
   // Login form state
   const [loginIdentifier, setLoginIdentifier] = useState('');
@@ -180,6 +216,29 @@ export function App() {
     }
   }
 
+  async function refreshCodLedger(tokenOverride?: string, baseOverride?: string) {
+    setCodLedgerLoading(true);
+    setCodLedgerError(null);
+    const res = await deliveryFetch<CodLedgerResponse>(
+      '/finance/riders/me/cod-ledger',
+      {},
+      tokenOverride,
+      baseOverride,
+    );
+    setCodLedgerLoading(false);
+    if (!res.ok) {
+      setCodLedgerError(res.message);
+      return;
+    }
+    setCodLedger(res.data);
+  }
+
+  useEffect(() => {
+    if (activeTab === 'EARNINGS' && accessToken && apiBaseUrl) {
+      void refreshCodLedger();
+    }
+  }, [activeTab, accessToken, apiBaseUrl]);
+
   // -------------------------------------------------------------
   // Auth Handlers
   // -------------------------------------------------------------
@@ -254,6 +313,7 @@ export function App() {
       setAuthMode('AUTHENTICATED');
       setActiveTab('DISPATCH');
       void refreshLiveInbox(token, apiBase);
+      void refreshCodLedger(token, apiBase);
     } catch {
       setLoginError(`Unable to reach Delivery Fleet API at ${apiBase}.`);
     }
@@ -263,6 +323,9 @@ export function App() {
     setAccessToken(null);
     setApiBaseUrl('');
     setProfile(null);
+    setCodLedger(null);
+    setCodLedgerLoading(false);
+    setCodLedgerError(null);
     setShiftStatus('OFFLINE');
     setActiveOffer(null);
     setActiveAssignment(null);
@@ -484,7 +547,7 @@ export function App() {
 
   const handleTriggerInstantCashout = () => {
     setCashoutNotice(
-      'Automated payouts and COD cash reconciliation are not yet live. Rider settlements will activate with the COD Cash Ledger in Phase 11.',
+      'Instant UPI/IMPS payout automation is disabled in this release. Hand over collected COD cash at your Gangasagar hub so Finance Ops can record it on your ledger.',
     );
   };
 
@@ -2429,15 +2492,26 @@ export function App() {
               <div className="section-title">
                 <span>COD Cash Ledger &amp; Earnings</span>
                 <span className="payout-badge" style={{ fontSize: '0.95rem' }}>
-                  Pending Phase 11
+                  {accessToken && codLedger
+                    ? `Due: ${formatRupeesFromPaise(codLedger.balance.outstandingPaise)}`
+                    : accessToken
+                      ? 'Live Ledger'
+                      : 'Sign In Required'}
                 </span>
               </div>
               <p className="hero-desc">
                 {activePartner.totalDeliveries} completed deliver
-                {activePartner.totalDeliveries === 1 ? 'y' : 'ies'} recorded on your profile. Live
-                COD cash-collected, outstanding handover balance, and payouts connect once the COD
-                Financial Engine (Phase 11) is enabled.
+                {activePartner.totalDeliveries === 1 ? 'y' : 'ies'} recorded on your profile.{' '}
+                {accessToken
+                  ? 'Live COD cash collections and hub handovers below are read directly from the server ledger.'
+                  : 'Connect and sign in to view your server-verified COD collections and handover balance.'}
               </p>
+
+              {codLedgerError && (
+                <div className="info-alert" style={{ marginTop: '8px' }} role="alert">
+                  {codLedgerError}
+                </div>
+              )}
 
               {cashoutNotice && (
                 <div className="info-alert" style={{ marginTop: '8px' }} role="status">
@@ -2445,34 +2519,118 @@ export function App() {
                 </div>
               )}
 
+              {codLedgerLoading ? (
+                <p className="hero-desc" style={{ marginTop: '8px' }} role="status">
+                  Refreshing live COD ledger…
+                </p>
+              ) : null}
+
               <div className="earnings-breakdown-list">
                 <div className="earnings-item-row">
                   <span>COD Cash Collected</span>
-                  <strong>Pending ledger API</strong>
+                  <strong>
+                    {codLedger
+                      ? `${formatRupeesFromPaise(codLedger.balance.totalCollectedPaise)} (${codLedger.balance.collectionsCount})`
+                      : '—'}
+                  </strong>
+                </div>
+                <div className="earnings-item-row">
+                  <span>Cash Handed Over to Hub</span>
+                  <strong>
+                    {codLedger
+                      ? `${formatRupeesFromPaise(codLedger.balance.totalHandedOverPaise)} (${codLedger.balance.handoversCount})`
+                      : '—'}
+                  </strong>
                 </div>
                 <div className="earnings-item-row">
                   <span>Cash Handover Outstanding</span>
-                  <strong>Pending ledger API</strong>
-                </div>
-                <div className="earnings-item-row">
-                  <span>Verified Delivery Earnings</span>
-                  <strong>Pending ledger API</strong>
+                  <strong>
+                    {codLedger ? formatRupeesFromPaise(codLedger.balance.outstandingPaise) : '—'}
+                  </strong>
                 </div>
                 <div className="earnings-item-row">
                   <span>Instant UPI / IMPS Payout</span>
-                  <strong>Disabled (not yet live)</strong>
+                  <strong>Disabled (manual hub settlement)</strong>
                 </div>
               </div>
 
-              <button
-                type="button"
-                className="btn-secondary"
-                style={{ width: '100%', marginTop: '12px' }}
-                onClick={handleTriggerInstantCashout}
-              >
-                Settlement Status (Phase 11 Required)
-              </button>
+              <div style={{ display: 'flex', gap: '8px', marginTop: '12px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  style={{ flex: 1 }}
+                  disabled={!accessToken || codLedgerLoading}
+                  onClick={() => void refreshCodLedger()}
+                >
+                  {codLedgerLoading ? 'Refreshing…' : 'Refresh Ledger'}
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  style={{ flex: 1 }}
+                  onClick={handleTriggerInstantCashout}
+                >
+                  Payout Info
+                </button>
+              </div>
             </div>
+
+            {accessToken && codLedger && (
+              <>
+                <div className="section-card">
+                  <div className="section-title">
+                    <span>Recent COD Collections</span>
+                    <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                      {codLedger.collections.length}{' '}
+                      {codLedger.collections.length === 1 ? 'entry' : 'entries'}
+                    </span>
+                  </div>
+                  {codLedger.collections.length === 0 ? (
+                    <p className="hero-desc">No COD cash collections recorded yet.</p>
+                  ) : (
+                    <div className="earnings-breakdown-list">
+                      {codLedger.collections.slice(0, 10).map((col) => (
+                        <div className="earnings-item-row" key={col.collectionId}>
+                          <span>
+                            Order {col.orderId.slice(0, 8)} ·{' '}
+                            {new Date(col.collectedAtIso).toLocaleDateString()}
+                          </span>
+                          <strong>{formatRupeesFromPaise(col.amountPaise)}</strong>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="section-card">
+                  <div className="section-title">
+                    <span>Recent Cash Handovers</span>
+                    <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                      {codLedger.handovers.length}{' '}
+                      {codLedger.handovers.length === 1 ? 'entry' : 'entries'}
+                    </span>
+                  </div>
+                  {codLedger.handovers.length === 0 ? (
+                    <p className="hero-desc">No hub cash handovers recorded yet.</p>
+                  ) : (
+                    <div className="earnings-breakdown-list">
+                      {codLedger.handovers.slice(0, 10).map((handover) => (
+                        <div className="earnings-item-row" key={handover.handoverId}>
+                          <span>
+                            {new Date(handover.handedOverAtIso).toLocaleDateString()} ·{' '}
+                            {handover.status}
+                            {handover.discrepancyPaise !== 0
+                              ? ` (Δ ${formatRupeesFromPaise(handover.discrepancyPaise)})`
+                              : ''}
+                          </span>
+                          <strong>{formatRupeesFromPaise(handover.actualPaise)}</strong>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
 
             <div className="section-card">
               <div className="section-title">
@@ -2492,7 +2650,7 @@ export function App() {
                   </div>
                 </div>
                 <div className="status-badge" style={{ marginTop: '6px' }}>
-                  Settlement Automation: Pending Phase 11
+                  Settlement Automation: Manual Hub Verification
                 </div>
               </div>
             </div>
