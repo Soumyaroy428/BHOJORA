@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { AppErrorBoundary } from '../../shared/ui/AppErrorBoundary';
 import '../../shared/tokens/theme.css';
 import './styles/app.css';
 
@@ -11,6 +12,8 @@ if (!rootEl) {
 
 createRoot(rootEl).render(
   <StrictMode>
-    <App />
+    <AppErrorBoundary appName="BHOJORA Customer">
+      <App />
+    </AppErrorBoundary>
   </StrictMode>,
 );

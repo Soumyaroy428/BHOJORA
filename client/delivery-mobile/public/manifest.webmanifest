@@ -1,0 +1,20 @@
+{
+  "name": "Bhojora Delivery Partner — Gangasagar",
+  "short_name": "Bhojora Rider",
+  "description": "Gangasagar delivery partner dispatch, OTP-verified handover, and live COD cash ledger.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#8D352A",
+  "background_color": "#F7F1E6",
+  "lang": "en-IN",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

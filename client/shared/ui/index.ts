@@ -41,3 +41,4 @@ export {
   type StatCardProps,
 } from './DashboardLayout';
 export { MobileBottomNav, type MobileBottomNavProps, type MobileNavItem } from './MobileBottomNav';
+export { AppErrorBoundary, type AppErrorBoundaryProps } from './AppErrorBoundary';

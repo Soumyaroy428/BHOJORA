@@ -1,0 +1,20 @@
+{
+  "name": "BHOJORA — Gangasagar Food Delivery",
+  "short_name": "Bhojora",
+  "description": "Order fresh local food across Gangasagar (Rudranagar Bazar, Krishnanagar, and Kalibazar) with Cash on Delivery.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#8D352A",
+  "background_color": "#F7F1E6",
+  "lang": "en-IN",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
