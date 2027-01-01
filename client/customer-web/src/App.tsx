@@ -373,10 +373,13 @@ export function App() {
 
     void (async () => {
       try {
-        const res = await fetch(
-          `${configuredApiBase.replace(/\/+$/, '')}/search?${buildSearchQueryParams()}`,
-          { headers: { 'X-Requested-With': 'fetch' } },
-        );
+        const apiBase = configuredApiBase.replace(/\/+$/, '');
+        const searchEndpoint = apiBase.endsWith('/api/v1')
+          ? `${apiBase}/search`
+          : `${apiBase}/api/v1/search`;
+        const res = await fetch(`${searchEndpoint}?${buildSearchQueryParams()}`, {
+          headers: { 'X-Requested-With': 'fetch' },
+        });
         const contentType = res.headers.get('content-type') ?? '';
         if (!res.ok || !contentType.includes('application/json')) {
           throw new Error('PREVIEW_NO_API');
@@ -416,10 +419,13 @@ export function App() {
       return;
     }
     try {
-      const res = await fetch(
-        `${configuredApiBase.replace(/\/+$/, '')}/search?${buildSearchQueryParams(liveMeta.nextCursor)}`,
-        { headers: { 'X-Requested-With': 'fetch' } },
-      );
+      const apiBase = configuredApiBase.replace(/\/+$/, '');
+      const searchEndpoint = apiBase.endsWith('/api/v1')
+        ? `${apiBase}/search`
+        : `${apiBase}/api/v1/search`;
+      const res = await fetch(`${searchEndpoint}?${buildSearchQueryParams(liveMeta.nextCursor)}`, {
+        headers: { 'X-Requested-With': 'fetch' },
+      });
       const json = (await res.json()) as {
         success?: boolean;
         data?: DiscoverySearchResponseDto;

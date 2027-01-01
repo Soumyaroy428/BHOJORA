@@ -1,5 +1,13 @@
-import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, type ViewStyle } from 'react-native';
+import React, { useRef } from 'react';
+import {
+  ActivityIndicator,
+  Animated,
+  Pressable,
+  StyleSheet,
+  Text,
+  type ViewStyle,
+} from 'react-native';
+import { motion, useReducedMotion } from '@/config/motion';
 import { colors, radii, spacing, touchTarget } from '@/config/theme';
 
 type ButtonVariant = 'primary' | 'secondary' | 'outline';
@@ -22,39 +30,58 @@ export function AppButton({
   style,
 }: AppButtonProps) {
   const isDisabled = disabled || loading;
+  const reducedMotion = useReducedMotion();
+  const scale = useRef(new Animated.Value(1)).current;
+
+  const animateTo = (toValue: number) => {
+    if (reducedMotion) {
+      scale.setValue(1);
+      return;
+    }
+    // Interruptible spring: stops & reverses mid-flight from current value
+    Animated.spring(scale, {
+      toValue,
+      ...motion.smallSpring,
+    }).start();
+  };
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled: isDisabled, busy: loading }}
-      disabled={isDisabled}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.base,
-        variant === 'primary' && styles.primary,
-        variant === 'secondary' && styles.secondary,
-        variant === 'outline' && styles.outline,
-        pressed && !isDisabled && styles.pressed,
-        isDisabled && styles.disabled,
-        style,
-      ]}
-    >
-      {loading ? (
-        <ActivityIndicator
-          color={variant === 'primary' ? colors.surface : colors.primary}
-          size="small"
-        />
-      ) : (
-        <Text
-          style={[
-            styles.label,
-            variant === 'primary' ? styles.labelOnPrimary : styles.labelOnLight,
-          ]}
-        >
-          {label}
-        </Text>
-      )}
-    </Pressable>
+    <Animated.View style={[{ transform: [{ scale }] }, style]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ disabled: isDisabled, busy: loading }}
+        disabled={isDisabled}
+        onPress={onPress}
+        onPressIn={() => {
+          if (!isDisabled) animateTo(motion.pressScale);
+        }}
+        onPressOut={() => animateTo(1)}
+        style={({ pressed }) => [
+          styles.base,
+          variant === 'primary' && styles.primary,
+          variant === 'secondary' && styles.secondary,
+          variant === 'outline' && styles.outline,
+          reducedMotion && pressed && !isDisabled && styles.pressedReduced,
+          isDisabled && styles.disabled,
+        ]}
+      >
+        {loading ? (
+          <ActivityIndicator
+            color={variant === 'primary' ? colors.surface : colors.primary}
+            size="small"
+          />
+        ) : (
+          <Text
+            style={[
+              styles.label,
+              variant === 'primary' ? styles.labelOnPrimary : styles.labelOnLight,
+            ]}
+          >
+            {label}
+          </Text>
+        )}
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -79,8 +106,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.primary,
   },
-  pressed: {
-    opacity: 0.88,
+  pressedReduced: {
+    opacity: 0.85,
   },
   disabled: {
     opacity: 0.55,

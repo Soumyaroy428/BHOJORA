@@ -138,6 +138,49 @@
   outline-offset: 2px;
 }
 
+/* =====================================================================
+ * ONE FEEL — Unified Bhojora Motion System (Transform & Opacity Only)
+ * Small springs ~300ms, large springs ~500ms, low/zero bounce.
+ * Instant press feedback (scale 0.97) on pointer down, not release.
+ * ===================================================================== */
+:root {
+  --bhojora-spring-small-ms: 300ms;
+  --bhojora-spring-large-ms: 500ms;
+  --bhojora-spring-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --bhojora-press-scale: 0.97;
+  --bhojora-fade-fast-ms: 160ms;
+}
+
+button,
+[role='button'],
+.bh-pressable {
+  transition:
+    transform var(--bhojora-spring-small-ms) var(--bhojora-spring-ease),
+    opacity var(--bhojora-fade-fast-ms) ease;
+  will-change: transform;
+}
+
+button:not(:disabled):active,
+[role='button']:not([aria-disabled='true']):active,
+.bh-pressable:not(:disabled):active {
+  transform: scale(var(--bhojora-press-scale));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  [role='button'],
+  .bh-pressable {
+    transition: opacity var(--bhojora-fade-fast-ms) ease;
+  }
+
+  button:not(:disabled):active,
+  [role='button']:not([aria-disabled='true']):active,
+  .bh-pressable:not(:disabled):active {
+    transform: none;
+    opacity: 0.85;
+  }
+}
+
 @media (min-width: 768px) {
   .bhojora-container {
     padding-inline: var(--bhojora-space-6);

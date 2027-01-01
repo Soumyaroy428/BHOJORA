@@ -2328,10 +2328,10 @@ export function App() {
                       data-testid="btn-step-arrive-drop"
                       type="button"
                       className="btn-primary"
-                      style={{ width: '100%', backgroundColor: '#7c3aed' }}
+                      style={{ width: '100%', backgroundColor: 'var(--bhojora-success)' }}
                       onClick={() => handleAdvanceStep('ARRIVED_AT_DROP')}
                     >
-                      🏠 Arrived at Customer Location
+                      Arrived at Customer Location
                     </button>
                   )}
 
