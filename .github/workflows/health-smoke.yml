@@ -1,0 +1,86 @@
+name: Post-Deploy Health Smoke Check
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: health-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke-check:
+    name: Verify Live Gangasagar API Health & Regions
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check /health and /api/v1/geolocation/regions
+        env:
+          API_BASE: https://bhojora-backend.onrender.com
+        run: |
+          node --input-type=module -e '
+            const base = process.env.API_BASE;
+            const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+            const requiredRegions = [
+              "region_2_krishnanagar",
+              "region_5_rudranagar_bazar",
+              "region_4_kalibazar",
+            ];
+
+            let lastError;
+            for (let attempt = 1; attempt <= 8; attempt++) {
+              try {
+                const healthRes = await fetch(`${base}/health`, {
+                  signal: AbortSignal.timeout(20000),
+                });
+                if (!healthRes.ok) {
+                  throw new Error(`/health HTTP ${healthRes.status}`);
+                }
+                const health = await healthRes.json();
+                if (health?.success !== true) throw new Error("health.success !== true");
+                if (health?.data?.status !== "ok") throw new Error(`unexpected status: ${health?.data?.status}`);
+                if (health?.data?.cityCode !== "GANGASAGAR") {
+                  throw new Error(`unexpected cityCode: ${health?.data?.cityCode}`);
+                }
+                if (health?.data?.currency !== "INR") {
+                  throw new Error(`unexpected currency: ${health?.data?.currency}`);
+                }
+
+                const regionsRes = await fetch(`${base}/api/v1/geolocation/regions`, {
+                  signal: AbortSignal.timeout(20000),
+                });
+                if (!regionsRes.ok) {
+                  throw new Error(`/api/v1/geolocation/regions HTTP ${regionsRes.status}`);
+                }
+                const regionsBody = await regionsRes.json();
+                const ids = (regionsBody?.data?.regions ?? []).map((r) => r.regionId);
+                for (const id of requiredRegions) {
+                  if (!ids.includes(id)) {
+                    throw new Error(`missing active region: ${id}`);
+                  }
+                }
+                if (regionsBody?.data?.cityCode !== "GANGASAGAR") {
+                  throw new Error(`regions cityCode !== GANGASAGAR: ${regionsBody?.data?.cityCode}`);
+                }
+
+                console.log(JSON.stringify({
+                  event: "post_deploy_smoke_ok",
+                  attempt,
+                  cityCode: health.data.cityCode,
+                  status: health.data.status,
+                  regionCount: ids.length,
+                }));
+                process.exit(0);
+              } catch (err) {
+                lastError = err;
+                console.error(`Attempt ${attempt}/8 failed: ${err.message}`);
+                if (attempt < 8) await sleep(20000);
+              }
+            }
+            console.error(`Smoke check failed after 8 attempts: ${lastError?.message}`);
+            process.exit(1);
+          '
