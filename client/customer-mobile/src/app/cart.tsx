@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { AppButton } from '@/components/AppButton';
 import { RollingNumber } from '@/components/RollingNumber';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { triggerSelectionTick } from '@/lib/haptics';
 import { EmptyState, ErrorBanner, LoadingState } from '@/components/StateViews';
 import { getCopy } from '@/config/i18n';
 import { colors, radii, spacing, typography } from '@/config/theme';
@@ -120,7 +121,10 @@ export default function CartScreen() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Decrease ${item.title}`}
-                  onPress={() => updateQuantity(item.lineKey, item.quantity - 1)}
+                  onPress={() => {
+                    triggerSelectionTick();
+                    updateQuantity(item.lineKey, item.quantity - 1);
+                  }}
                   style={styles.qtyBtn}
                 >
                   <Text style={styles.qtyText}>−</Text>
@@ -133,7 +137,10 @@ export default function CartScreen() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Increase ${item.title}`}
-                  onPress={() => updateQuantity(item.lineKey, item.quantity + 1)}
+                  onPress={() => {
+                    triggerSelectionTick();
+                    updateQuantity(item.lineKey, item.quantity + 1);
+                  }}
                   style={styles.qtyBtn}
                 >
                   <Text style={styles.qtyText}>+</Text>

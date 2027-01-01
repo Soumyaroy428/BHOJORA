@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { motion, useReducedMotion } from '@/config/motion';
 import { colors, radii, spacing, touchTarget } from '@/config/theme';
+import { triggerConfirmTick } from '@/lib/haptics';
 
 interface HoldToConfirmButtonProps {
   label: string;
@@ -88,6 +89,7 @@ export function HoldToConfirmButton({
         if (!reducedMotion) {
           Animated.spring(scale, { toValue: 1, ...motion.smallSpring }).start();
         }
+        triggerConfirmTick();
         onConfirm();
       }
     });

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AppButton } from '@/components/AppButton';
+import { triggerSelectionTick } from '@/lib/haptics';
 import { colors, radii, spacing, touchTarget, typography } from '@/config/theme';
 import { formatRupeesFromPaise, type DietaryType, type OutletMenuItem } from '@/lib/discoveryApi';
 
@@ -117,6 +118,7 @@ export function MenuItemDetailModal({ item, onClose, onAdd }: MenuItemDetailModa
 
   const toggleVariant = (groupId: string, optionId: string, maxSelections: number) => {
     setError(null);
+    triggerSelectionTick();
     setVariantSelections((prev) => {
       const current = prev[groupId] ?? [];
       if (maxSelections === 1) {
@@ -134,6 +136,7 @@ export function MenuItemDetailModal({ item, onClose, onAdd }: MenuItemDetailModa
 
   const toggleAddon = (groupId: string, optionId: string, maxSelections: number) => {
     setError(null);
+    triggerSelectionTick();
     setAddonSelections((prev) => {
       const current = prev[groupId] ?? [];
       if (current.includes(optionId)) {
