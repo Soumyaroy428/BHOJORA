@@ -1,0 +1,14 @@
+.git
+.github
+.env
+.env.*
+!.env.example
+node_modules
+**/node_modules
+**/dist
+**/build
+**/*.apk
+**/*.log
+docs
+client/customer-mobile
+inst_user_settings.tmp
