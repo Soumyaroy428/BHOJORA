@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { AppErrorBoundary } from '../../shared/ui/AppErrorBoundary';
 import '../../shared/tokens/theme.css';
+import '../../shared/ui/primitives.css';
 import './styles/app.css';
 
 const rootEl = document.getElementById('root');

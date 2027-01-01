@@ -1,4 +1,4 @@
-import { FormEvent, useRef, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import {
   CURATED_DISCOVERY_CATEGORIES,
   DISCOVERY_RANKING_DISCLOSURE,
@@ -10,6 +10,7 @@ import {
   type DiscoverySortOption,
   type ServiceabilityCheckResultDto,
 } from '@bhojora/shared';
+import { SkeletonBlock } from '../../../shared/ui/LoadingStates';
 import { apiRequest, buildGoogleMapEmbedUrl } from '../lib/apiClient';
 import type { KitchenOutlet } from '../types/domain';
 import { DietaryBadge } from './DietaryBadge';
@@ -88,7 +89,17 @@ export function KitchenDiscovery({
   const [checking, setChecking] = useState(false);
   const [serviceabilityMessage, setServiceabilityMessage] = useState<string | null>(null);
   const [focusedMapKey, setFocusedMapKey] = useState<string | null>(null);
+  const [showSkeleton, setShowSkeleton] = useState(false);
   const lngInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!loadingLive) {
+      setShowSkeleton(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setShowSkeleton(true), 200);
+    return () => window.clearTimeout(timer);
+  }, [loadingLive]);
 
   const validateCoords = (lngRaw: string, latRaw: string): string | null => {
     const lng = Number(lngRaw);
@@ -627,69 +638,86 @@ export function KitchenDiscovery({
         </div>
       ) : null}
 
-      <div className="grid-cards" id="kitchenGrid">
-        {kitchens.map((kitchen) => {
-          const isSaved = savedKitchenKeys.includes(kitchen.key);
-          return (
-            <article key={kitchen.key} className="card">
-              <div className="card-media" style={{ backgroundImage: `url('${kitchen.imageUrl}')` }}>
-                <button
-                  type="button"
-                  className={kitchen.isOpenNow ? 'trust-pill' : 'trust-pill is-unverified'}
-                  aria-label={`View ${kitchen.fullName} profile, photos and reviews`}
-                  onClick={() => onOpenProfile(kitchen)}
-                >
-                  <span>{kitchen.isOpenNow ? 'OPEN NOW' : 'CLOSED'}</span>
-                </button>
-              </div>
-              <div className="card-body">
-                <div className="card-title-row">
-                  <h3 className="card-title">{kitchen.name}</h3>
-                  <span className="card-rating">
-                    ★ {kitchen.rating} ({kitchen.reviewCount})
-                  </span>
+      <div className="grid-cards" id="kitchenGrid" aria-busy={showSkeleton}>
+        {showSkeleton
+          ? Array.from({ length: 6 }, (_, index) => (
+              <article key={`skeleton-${index}`} className="card" aria-hidden="true">
+                <SkeletonBlock height="180px" radius="sm" />
+                <div className="card-body kitchen-skeleton-body">
+                  <SkeletonBlock width="68%" height="20px" />
+                  <SkeletonBlock width="52%" height="14px" />
+                  <SkeletonBlock width="84%" height="14px" />
+                  <SkeletonBlock width="100%" height="44px" radius="md" />
                 </div>
-                <p className="card-cuisine">{kitchen.cuisines}</p>
-                <div className="card-footer">
-                  <span>
-                    {kitchen.locality} • {kitchen.etaMinutes} • From{' '}
-                    {formatInrFromPaise(kitchen.minPricePaise)}
-                  </span>
-                  <span className="audit-status">FSSAI Lic. {kitchen.fssai}</span>
-                </div>
-                <div className="card-actions-row">
-                  <button
-                    type="button"
-                    className="btn btn-outline card-menu-btn"
-                    onClick={() => onOpenMenu(kitchen)}
+              </article>
+            ))
+          : kitchens.map((kitchen) => {
+              const isSaved = savedKitchenKeys.includes(kitchen.key);
+              return (
+                <article key={kitchen.key} className="card">
+                  <div
+                    className="card-media"
+                    style={{ backgroundImage: `url('${kitchen.imageUrl}')` }}
                   >
-                    View Menu &amp; Allergens
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-outline card-profile-btn"
-                    onClick={() => onOpenProfile(kitchen)}
-                  >
-                    Restaurant Profile
-                  </button>
-                  <button
-                    type="button"
-                    className={
-                      isSaved ? 'btn btn-primary card-save-btn' : 'btn btn-outline card-save-btn'
-                    }
-                    aria-pressed={isSaved}
-                    aria-label={
-                      isSaved ? `Remove ${kitchen.name} from saved` : `Save ${kitchen.name}`
-                    }
-                    onClick={() => onToggleSaveKitchen(kitchen.key)}
-                  >
-                    {isSaved ? 'Saved ★' : 'Save ☆'}
-                  </button>
-                </div>
-              </div>
-            </article>
-          );
-        })}
+                    <button
+                      type="button"
+                      className={kitchen.isOpenNow ? 'trust-pill' : 'trust-pill is-unverified'}
+                      aria-label={`View ${kitchen.fullName} profile, photos and reviews`}
+                      onClick={() => onOpenProfile(kitchen)}
+                    >
+                      <span>{kitchen.isOpenNow ? 'OPEN NOW' : 'CLOSED'}</span>
+                    </button>
+                  </div>
+                  <div className="card-body">
+                    <div className="card-title-row">
+                      <h3 className="card-title">{kitchen.name}</h3>
+                      <span className="card-rating">
+                        ★ {kitchen.rating} ({kitchen.reviewCount})
+                      </span>
+                    </div>
+                    <p className="card-cuisine">{kitchen.cuisines}</p>
+                    <div className="card-footer">
+                      <span>
+                        {kitchen.locality} • {kitchen.etaMinutes} • From{' '}
+                        {formatInrFromPaise(kitchen.minPricePaise)}
+                      </span>
+                      <span className="audit-status">FSSAI Lic. {kitchen.fssai}</span>
+                    </div>
+                    <div className="card-actions-row">
+                      <button
+                        type="button"
+                        className="btn btn-outline card-menu-btn"
+                        onClick={() => onOpenMenu(kitchen)}
+                      >
+                        View Menu &amp; Allergens
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-outline card-profile-btn"
+                        onClick={() => onOpenProfile(kitchen)}
+                      >
+                        Restaurant Profile
+                      </button>
+                      <button
+                        type="button"
+                        className={
+                          isSaved
+                            ? 'btn btn-primary card-save-btn'
+                            : 'btn btn-outline card-save-btn'
+                        }
+                        aria-pressed={isSaved}
+                        aria-label={
+                          isSaved ? `Remove ${kitchen.name} from saved` : `Save ${kitchen.name}`
+                        }
+                        onClick={() => onToggleSaveKitchen(kitchen.key)}
+                      >
+                        {isSaved ? 'Saved ★' : 'Save ☆'}
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
       </div>
 
       {hasMore ? (

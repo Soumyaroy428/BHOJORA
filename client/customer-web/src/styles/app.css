@@ -4680,3 +4680,9 @@ dialog.bhojora-location-sheet-dialog:modal {
   padding: 0 12px;
   font-size: 13px;
 }
+
+.kitchen-skeleton-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
