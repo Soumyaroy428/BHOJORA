@@ -257,7 +257,14 @@ function toKitchenOutletFromApi(dto: DiscoveryOutletResultDto): KitchenOutlet {
 }
 
 export function App() {
-  const [searchQuery, setSearchQuery] = useState('');
+  const initialParams = useMemo(
+    () =>
+      typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search)
+        : new URLSearchParams(),
+    [],
+  );
+  const [searchQuery, setSearchQuery] = useState(() => initialParams.get('q') ?? '');
   const [selectedZone, setSelectedZone] = useState<KolkataZoneId>('all');
   const [locationPermissionState, setLocationPermissionState] =
     useState<LocationPermissionState>('prompt');
@@ -275,14 +282,18 @@ export function App() {
   const [detectedGpsLocation, setDetectedGpsLocation] = useState<DetectedLiveLocation | null>(null);
   const [detectingGps, setDetectingGps] = useState(false);
   const [gpsLocationError, setGpsLocationError] = useState<string | null>(null);
-  const [activeCategorySlug, setActiveCategorySlug] = useState<string | null>(null);
-  const [vegOnly, setVegOnly] = useState(false);
-  const [openNowOnly, setOpenNowOnly] = useState(false);
+  const [activeCategorySlug, setActiveCategorySlug] = useState<string | null>(
+    () => initialParams.get('cat') || null,
+  );
+  const [vegOnly, setVegOnly] = useState(() => initialParams.get('veg') === '1');
+  const [openNowOnly, setOpenNowOnly] = useState(() => initialParams.get('open') === '1');
   const [savedOnly, setSavedOnly] = useState(false);
   const [maxEtaMinutes, setMaxEtaMinutes] = useState<number | null>(null);
   const [maxPricePaise, setMaxPricePaise] = useState<number | null>(null);
   const [sortBy, setSortBy] = useState<DiscoverySortOption>('relevance');
-  const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
+  const [viewMode, setViewMode] = useState<'list' | 'map'>(() =>
+    initialParams.get('view') === 'map' ? 'map' : 'list',
+  );
   const [offlinePageLimit, setOfflinePageLimit] = useState(DEFAULT_OFFLINE_PAGE_SIZE);
   const [bannerInEnglish, setBannerInEnglish] = useState(false);
 
@@ -1794,6 +1805,22 @@ export function App() {
     void initNativeStatusBar();
     prefetchLikelyCustomerDialogs();
   }, []);
+
+  // Keep shareable discovery filters in the URL query string without polluting history
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (searchQuery.trim()) params.set('q', searchQuery.trim());
+    if (activeCategorySlug) params.set('cat', activeCategorySlug);
+    if (vegOnly) params.set('veg', '1');
+    if (openNowOnly) params.set('open', '1');
+    if (viewMode === 'map') params.set('view', 'map');
+    const qs = params.toString();
+    const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (nextUrl !== currentUrl) {
+      window.history.replaceState(null, '', nextUrl);
+    }
+  }, [searchQuery, activeCategorySlug, vegOnly, openNowOnly, viewMode]);
 
   useEffect(() => {
     const handleOffline = () => setIsOffline(true);
