@@ -2,6 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { AppButton } from '@/components/AppButton';
+import { RollingNumber } from '@/components/RollingNumber';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { EmptyState, ErrorBanner, LoadingState } from '@/components/StateViews';
 import { getCopy } from '@/config/i18n';
@@ -124,7 +125,11 @@ export default function CartScreen() {
                 >
                   <Text style={styles.qtyText}>−</Text>
                 </Pressable>
-                <Text style={styles.qtyCount}>{item.quantity}</Text>
+                <RollingNumber
+                  value={String(item.quantity)}
+                  style={styles.qtyCount}
+                  lineHeight={22}
+                />
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Increase ${item.title}`}
@@ -144,19 +149,31 @@ export default function CartScreen() {
           <Text style={typography.heading}>Bill Summary (Server Verified)</Text>
           <View style={styles.billRow}>
             <Text style={typography.body}>Item subtotal</Text>
-            <Text style={typography.label}>{formatRupeesFromPaise(validation.subtotalPaise)}</Text>
+            <RollingNumber
+              value={formatRupeesFromPaise(validation.subtotalPaise)}
+              style={typography.label}
+              lineHeight={20}
+            />
           </View>
           <View style={styles.billRow}>
             <Text style={typography.body}>Delivery charge</Text>
-            <Text style={typography.label}>
-              {validation.coverage?.serviceable
-                ? formatRupeesFromPaise(validation.deliveryFeePaise)
-                : '—'}
-            </Text>
+            {validation.coverage?.serviceable ? (
+              <RollingNumber
+                value={formatRupeesFromPaise(validation.deliveryFeePaise)}
+                style={typography.label}
+                lineHeight={20}
+              />
+            ) : (
+              <Text style={typography.label}>—</Text>
+            )}
           </View>
           <View style={[styles.billRow, styles.totalRow]}>
             <Text style={typography.heading}>Total (COD)</Text>
-            <Text style={styles.totalValue}>{formatRupeesFromPaise(validation.totalPaise)}</Text>
+            <RollingNumber
+              value={formatRupeesFromPaise(validation.totalPaise)}
+              style={styles.totalValue}
+              lineHeight={26}
+            />
           </View>
         </View>
       ) : null}

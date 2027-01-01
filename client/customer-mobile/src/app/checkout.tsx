@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { AppButton } from '@/components/AppButton';
 import { AppTextInput } from '@/components/AppTextInput';
 import { HoldToConfirmButton } from '@/components/HoldToConfirmButton';
+import { RollingNumber } from '@/components/RollingNumber';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { EmptyState, ErrorBanner, LoadingState } from '@/components/StateViews';
 import { getCopy } from '@/config/i18n';
@@ -217,7 +218,11 @@ export default function CheckoutScreen() {
             </View>
             <View style={[styles.lineRow, styles.dividerTop]}>
               <Text style={typography.heading}>Total payable</Text>
-              <Text style={styles.totalValue}>{formatRupeesFromPaise(validation.totalPaise)}</Text>
+              <RollingNumber
+                value={formatRupeesFromPaise(validation.totalPaise)}
+                style={styles.totalValue}
+                lineHeight={26}
+              />
             </View>
           </>
         ) : null}
