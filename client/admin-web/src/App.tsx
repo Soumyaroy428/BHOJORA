@@ -11,6 +11,7 @@ import {
   type UserProfileDto,
 } from '@bhojora/shared';
 import { OnboardingReviewQueue } from './components/OnboardingReviewQueue';
+import { CommandPalette } from './components/CommandPalette';
 import { DeliveryPartnerReviewQueue } from './components/DeliveryPartnerReviewQueue';
 import { ZoneGovernancePanel } from './components/ZoneGovernancePanel';
 import { SupportOperationsDashboard } from './components/SupportOperationsDashboard';
@@ -1033,9 +1034,70 @@ export function App() {
       <footer className="footer">
         <div className="topbar-inner">
           <span>BHOJORA Control Plane — Audited Access &amp; Tenant Isolation</span>
-          <span>Gangasagar Governance Grid · Session Active</span>
+          <span>Gangasagar Governance Grid · Press Ctrl+K for commands</span>
         </div>
       </footer>
+
+      <CommandPalette
+        enabled={Boolean(sessionUser && accessToken)}
+        actions={[
+          {
+            id: 'overview',
+            label: 'Overview',
+            hint: 'Dashboard',
+            onSelect: () => setActiveTab('OVERVIEW'),
+          },
+          {
+            id: 'onboarding',
+            label: 'Restaurant Onboarding Queue',
+            hint: 'Approvals',
+            onSelect: () => setActiveTab('ONBOARDING'),
+          },
+          {
+            id: 'couriers',
+            label: 'Couriers & Dispatch',
+            hint: 'Riders',
+            onSelect: () => setActiveTab('COURIERS'),
+          },
+          {
+            id: 'zones',
+            label: 'Gangasagar Regions & Zones',
+            hint: 'Geolocation',
+            onSelect: () => setActiveTab('ZONES'),
+          },
+          {
+            id: 'finance',
+            label: 'Finance & COD Reconciliation',
+            hint: 'Ledger',
+            onSelect: () => setActiveTab('FINANCE'),
+          },
+          {
+            id: 'support',
+            label: 'Support & Disputes',
+            hint: 'Tickets',
+            onSelect: () => setActiveTab('SUPPORT'),
+          },
+          {
+            id: 'system',
+            label: 'System Governance Config',
+            hint: 'Settings',
+            onSelect: () => setActiveTab('SYSTEM'),
+          },
+          {
+            id: 'ai',
+            label: 'AI Governance',
+            hint: 'Controls',
+            onSelect: () => setActiveTab('AI'),
+          },
+          {
+            id: 'all',
+            label: 'Show All Panels',
+            hint: 'View',
+            onSelect: () => setActiveTab('ALL'),
+          },
+          { id: 'signout', label: 'Sign Out', hint: 'Session', onSelect: handleSignOut },
+        ]}
+      />
     </div>
   );
 }
