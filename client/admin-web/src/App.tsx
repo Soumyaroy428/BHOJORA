@@ -1,4 +1,5 @@
 import { FormEvent, useState } from 'react';
+import { ADMIN_IDLE_TIMEOUT_MS, useIdleLogout } from '../../shared/ui/useIdleLogout';
 import {
   PRIVILEGED_MFA_ROLES,
   ROLE_PERMISSION_MATRIX,
@@ -183,6 +184,23 @@ export function App() {
     setLoginError(null);
     setStatusMessage('Administrator signed out. Enter authorized credentials to resume.');
   }
+
+  useIdleLogout({
+    enabled: Boolean(sessionUser && accessToken),
+    timeoutMs: ADMIN_IDLE_TIMEOUT_MS,
+    onSaveDraft: () => {
+      window.sessionStorage.setItem(
+        'bhojora_admin_idle_draft',
+        JSON.stringify({ activeTab, filter, savedAt: new Date().toISOString() }),
+      );
+    },
+    onLogout: () => {
+      handleSignOut();
+      setStatusMessage(
+        'Signed out after 15 minutes of inactivity. Your view draft was saved; sign in again to continue.',
+      );
+    },
+  });
 
   async function handleSendMfa() {
     const apiBase = getApiBase();

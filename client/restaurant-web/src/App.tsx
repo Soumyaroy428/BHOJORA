@@ -1,4 +1,5 @@
 import { FormEvent, useState } from 'react';
+import { STANDARD_IDLE_TIMEOUT_MS, useIdleLogout } from '../../shared/ui/useIdleLogout';
 import {
   ROLE_PERMISSION_MATRIX,
   type ApiResponse,
@@ -380,6 +381,23 @@ export function App() {
     setAuthError(null);
     setStatusMessage('Signed out of partner portal session. Log in or onboard to resume.');
   }
+
+  useIdleLogout({
+    enabled: Boolean(sessionUser && accessToken),
+    timeoutMs: STANDARD_IDLE_TIMEOUT_MS,
+    onSaveDraft: () => {
+      window.sessionStorage.setItem(
+        'bhojora_partner_idle_draft',
+        JSON.stringify({ activeTab, selectedOutletId, savedAt: new Date().toISOString() }),
+      );
+    },
+    onLogout: () => {
+      handleSignOut();
+      setStatusMessage(
+        'Signed out after 30 minutes of inactivity. Your workspace draft was saved; sign in again to continue.',
+      );
+    },
+  });
 
   // ==========================================
   // 1. UNAUTHENTICATED: LANDING & LOGIN / ONBOARDING PAGE
