@@ -37,6 +37,7 @@ import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
 import { KitchenDiscovery } from './components/KitchenDiscovery';
 import { KolkataZonesSection } from './components/KolkataZonesSection';
+import { runWithViewTransition } from './lib/viewTransition';
 import {
   formatFullSavedAddress,
   getSavedAddressDisplayTitle,
@@ -1978,8 +1979,10 @@ export function App() {
               setOfflinePageLimit((prev) => prev + DEFAULT_OFFLINE_PAGE_SIZE);
             }
           }}
-          onOpenProfile={(kitchen) => setSelectedProfileKitchen(kitchen)}
-          onOpenMenu={(kitchen) => setSelectedMenuKitchen(kitchen)}
+          onOpenProfile={(kitchen) =>
+            runWithViewTransition(() => setSelectedProfileKitchen(kitchen))
+          }
+          onOpenMenu={(kitchen) => runWithViewTransition(() => setSelectedMenuKitchen(kitchen))}
         />
 
         <BengaliBanner
@@ -2002,8 +2005,8 @@ export function App() {
 
       <RestaurantProfileDialog
         kitchen={selectedProfileKitchen}
-        onOpenMenu={(kitchen) => setSelectedMenuKitchen(kitchen)}
-        onClose={() => setSelectedProfileKitchen(null)}
+        onOpenMenu={(kitchen) => runWithViewTransition(() => setSelectedMenuKitchen(kitchen))}
+        onClose={() => runWithViewTransition(() => setSelectedProfileKitchen(null))}
       />
 
       <OutletMenuDialog
