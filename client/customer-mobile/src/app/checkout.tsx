@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { AppButton } from '@/components/AppButton';
 import { AppTextInput } from '@/components/AppTextInput';
+import { HoldToConfirmButton } from '@/components/HoldToConfirmButton';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { EmptyState, ErrorBanner, LoadingState } from '@/components/StateViews';
 import { getCopy } from '@/config/i18n';
@@ -241,11 +242,18 @@ export default function CheckoutScreen() {
 
       {placeError ? <ErrorBanner message={placeError} /> : null}
 
-      <AppButton
+      <HoldToConfirmButton
         label={readyToPlace ? 'Place Cash on Delivery Order' : 'Checkout unavailable'}
+        holdHint={readyToPlace ? 'Hold 1s to confirm COD order' : undefined}
+        confirmDialogTitle="Place Cash on Delivery Order"
+        confirmDialogMessage={
+          validation?.coverage?.serviceable
+            ? `Confirm COD order for ${formatRupeesFromPaise(validation.totalPaise)}?`
+            : 'Confirm Cash on Delivery order?'
+        }
         disabled={!readyToPlace}
         loading={placing}
-        onPress={() => void handlePlaceCodOrder()}
+        onConfirm={() => void handlePlaceCodOrder()}
       />
       <AppButton label="Back to Cart" variant="outline" onPress={() => router.replace('/cart')} />
     </ScreenContainer>
