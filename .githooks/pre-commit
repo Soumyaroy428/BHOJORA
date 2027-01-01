@@ -1,0 +1,4 @@
+#!/bin/sh
+# BHOJORA pre-commit guard: block committed secrets, .env files, and private keys.
+# Enable locally with: git config core.hooksPath .githooks
+npm run security:secrets
