@@ -159,11 +159,13 @@ export function createPaymentsRouter(params: {
   router.post(
     '/webhooks/payments/:provider',
     wrapAsync(async (req, res) => {
+      const rawBodyBuffer = (req as typeof req & { rawBody?: Buffer }).rawBody;
       const result = await paymentService.processSignedWebhook(
         paramString(req.params['provider']),
         req.headers,
         req.body,
         getRequestIdFromResponse(res),
+        rawBodyBuffer,
       );
       sendSuccess(res, 200, result);
     }),

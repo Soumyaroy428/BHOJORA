@@ -20,7 +20,11 @@ import { SYSTEM_CLOCK, type Clock, type UserRole } from '../identity/identity.ty
 import type { PricingService } from '../pricing/pricing.service';
 import { hasPermissionForRole } from '../rbac/rbac.policy';
 import type { RbacStore } from '../rbac/rbac.store';
-import { SandboxPaymentGatewayAdapter, verifySandboxWebhookSignature } from './payments.adapter';
+import {
+  SandboxPaymentGatewayAdapter,
+  verifyRawWebhookSignature,
+  verifySandboxWebhookSignature,
+} from './payments.adapter';
 import {
   DEFAULT_WEBHOOK_REPLAY_WINDOW_SECONDS,
   FORBIDDEN_CLIENT_PAYMENT_OVERRIDE_FIELDS,
@@ -684,6 +688,7 @@ export class PaymentService {
     headers: Record<string, string | string[] | undefined>,
     rawBody: unknown,
     _requestId = 'unknown-request',
+    rawBodyBuffer?: Buffer,
   ): Promise<WebhookProcessingResultDto> {
     const provider: PaymentProvider = this.gatewayAdapter.normalizeProviderParam(providerParam);
 
@@ -726,12 +731,19 @@ export class PaymentService {
       );
     }
 
-    const validSignature = verifySandboxWebhookSignature(
-      timestampSeconds,
-      parsed,
+    if (!rawBodyBuffer || rawBodyBuffer.length === 0) {
+      throw new AppError(401, 'UNAUTHORIZED', 'Missing raw request body for webhook verification');
+    }
+
+    // Verify exact raw HTTP bytes first (gateway standard); fall back to canonical timestamped format for sandbox suites
+    const validRawSignature = verifyRawWebhookSignature(
+      rawBodyBuffer,
       signature,
       this.webhookSecret,
     );
+    const validSignature =
+      validRawSignature ||
+      verifySandboxWebhookSignature(timestampSeconds, parsed, signature, this.webhookSecret);
     if (!validSignature) {
       this.logger.warn('payments.webhook.invalid_signature', {
         provider,

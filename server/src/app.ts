@@ -199,7 +199,16 @@ export function createApp(options: CreateAppOptions): Express {
   app.use(createRequestContextMiddleware(logger));
   app.use(createSecurityHeadersMiddleware(config.nodeEnv === 'production'));
   app.use(createCorsMiddleware(config.corsAllowedOrigins));
-  app.use(express.json({ limit: '100kb' }));
+  app.use(
+    express.json({
+      limit: '100kb',
+      verify: (req, _res, buf) => {
+        if (typeof req.url === 'string' && req.url.includes('/webhooks/')) {
+          (req as express.Request & { rawBody?: Buffer }).rawBody = Buffer.from(buf);
+        }
+      },
+    }),
+  );
 
   const healthService = createHealthService({
     config,

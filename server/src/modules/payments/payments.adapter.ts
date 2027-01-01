@@ -198,6 +198,24 @@ export function signSandboxWebhook(
   return crypto.createHmac('sha256', secret).update(canonical).digest('hex');
 }
 
+export function verifyRawWebhookSignature(
+  rawBody: Buffer,
+  providedSignature: string,
+  secret: string,
+): boolean {
+  const normalized = providedSignature.trim().toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(normalized) || rawBody.length === 0) {
+    return false;
+  }
+  const expected = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
+  const expectedBuf = Buffer.from(expected, 'hex');
+  const providedBuf = Buffer.from(normalized, 'hex');
+  if (expectedBuf.length !== providedBuf.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(expectedBuf, providedBuf);
+}
+
 export function verifySandboxWebhookSignature(
   timestampSeconds: number,
   body: {
