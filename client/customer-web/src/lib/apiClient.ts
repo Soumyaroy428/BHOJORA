@@ -8,6 +8,8 @@ import {
   type DeliveryRoutingResult,
 } from '../utils/deliveryGraph';
 
+const inFlightGetRequests = new Map<string, Promise<unknown>>();
+
 export async function apiRequest<T>(
   path: string,
   options: {
@@ -26,6 +28,8 @@ export async function apiRequest<T>(
     : '/api/v1';
   const apiBase =
     typeof window.BHOJORA_API_BASE === 'string' ? window.BHOJORA_API_BASE : resolvedViteApi;
+  const method = options.method ?? (options.body ? 'POST' : 'GET');
+  const url = `${apiBase}${path}`;
   const headers: Record<string, string> = {
     'X-Requested-With': 'fetch',
     ...(options.headers ?? {}),
@@ -36,25 +40,48 @@ export async function apiRequest<T>(
   if (options.token) {
     headers['Authorization'] = `Bearer ${options.token}`;
   }
-  const res = await fetch(`${apiBase}${path}`, {
-    method: options.method ?? (options.body ? 'POST' : 'GET'),
-    headers,
-    body: options.body ? JSON.stringify(options.body) : undefined,
-    signal: options.signal,
-  });
-  const contentType = res.headers.get('content-type') ?? '';
-  if (!contentType.includes('application/json')) {
-    throw new Error('PREVIEW_NO_API');
+
+  // Share one in-flight promise for identical un-aborted GETs (scoped by token)
+  const dedupKey =
+    method === 'GET' && !options.signal && !options.body ? `${url}::${options.token ?? ''}` : null;
+  if (dedupKey) {
+    const existing = inFlightGetRequests.get(dedupKey);
+    if (existing) {
+      return existing as Promise<T>;
+    }
   }
-  const json = (await res.json()) as {
-    success?: boolean;
-    data?: T;
-    error?: { message?: string };
+
+  const execute = async (): Promise<T> => {
+    const res = await fetch(url, {
+      method,
+      headers,
+      body: options.body ? JSON.stringify(options.body) : undefined,
+      signal: options.signal,
+    });
+    const contentType = res.headers.get('content-type') ?? '';
+    if (!contentType.includes('application/json')) {
+      throw new Error('PREVIEW_NO_API');
+    }
+    const json = (await res.json()) as {
+      success?: boolean;
+      data?: T;
+      error?: { message?: string };
+    };
+    if (!res.ok || !json.success || json.data === undefined) {
+      throw new Error(json.error?.message ?? 'Request failed');
+    }
+    return json.data;
   };
-  if (!res.ok || !json.success || json.data === undefined) {
-    throw new Error(json.error?.message ?? 'Request failed');
+
+  if (!dedupKey) {
+    return execute();
   }
-  return json.data;
+
+  const promise = execute().finally(() => {
+    inFlightGetRequests.delete(dedupKey);
+  });
+  inFlightGetRequests.set(dedupKey, promise);
+  return promise;
 }
 
 export interface KolkataZoneDetail {
