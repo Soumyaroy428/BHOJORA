@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AppButton } from '@/components/AppButton';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { EmptyState, ErrorBanner, LoadingState } from '@/components/StateViews';
+import { VelocityTiltCard } from '@/components/VelocityTiltCard';
 import { getCopy } from '@/config/i18n';
 import { colors, radii, spacing, typography } from '@/config/theme';
 import { MobileApiError } from '@/lib/apiClient';
@@ -154,7 +155,7 @@ export default function RestaurantDetailsScreen() {
 
   return (
     <ScreenContainer scrollable>
-      <View style={styles.headerPanel}>
+      <VelocityTiltCard style={styles.headerPanel}>
         <Text style={typography.title}>{outlet.outletName}</Text>
         <Text style={typography.body}>
           {outlet.cuisines.length > 0 ? outlet.cuisines.join(' · ') : 'Local kitchen'}
@@ -176,7 +177,7 @@ export default function RestaurantDetailsScreen() {
             </>
           ) : null}
         </View>
-      </View>
+      </VelocityTiltCard>
 
       <View
         style={[
