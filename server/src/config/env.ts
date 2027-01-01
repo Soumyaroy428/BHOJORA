@@ -140,7 +140,7 @@ const rawEnvSchema = z.object({
   OTP_MAX_VERIFY_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(3),
   LOGIN_MAX_FAILURES: z.coerce.number().int().min(1).max(20).default(4),
   LOGIN_LOCKOUT_SECONDS: z.coerce.number().int().min(60).max(86400).default(3600),
-  RECOVERY_TTL_SECONDS: z.coerce.number().int().min(60).max(7200).default(900),
+  RECOVERY_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
   AUTH_COOKIE_SECURE: z
     .enum(['true', 'false'])
     .optional()
