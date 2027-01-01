@@ -4,8 +4,13 @@ import { useRouter } from 'expo-router';
 import { AppButton } from '@/components/AppButton';
 import { MenuItemRow } from '@/components/MenuItemRow';
 import { RestaurantCard } from '@/components/RestaurantCard';
+import {
+  RestaurantListSkeleton,
+  StaggerFadeIn,
+  useDelayedLoading,
+} from '@/components/SkeletonHandoff';
 import { ScreenContainer } from '@/components/ScreenContainer';
-import { EmptyState, ErrorBanner, LoadingState } from '@/components/StateViews';
+import { EmptyState, ErrorBanner } from '@/components/StateViews';
 import { getCopy } from '@/config/i18n';
 import { colors, radii, spacing, touchTarget, typography } from '@/config/theme';
 import { MobileApiError } from '@/lib/apiClient';
@@ -36,6 +41,7 @@ export default function HomeScreen() {
   const [dishes, setDishes] = useState<AvailableMenuItem[]>([]);
   const [unserviceableMessage, setUnserviceableMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const showSkeleton = useDelayedLoading(loading);
   const [error, setError] = useState<string | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
@@ -159,7 +165,9 @@ export default function HomeScreen() {
           onAction={() => router.push('/location-select')}
         />
       ) : loading ? (
-        <LoadingState message="Loading kitchens delivering to you..." />
+        showSkeleton ? (
+          <RestaurantListSkeleton count={3} />
+        ) : null
       ) : error ? (
         <ErrorBanner message={error} onRetry={() => void loadFeed()} />
       ) : unserviceableMessage ? (
@@ -209,14 +217,15 @@ export default function HomeScreen() {
                 <Text style={styles.linkText}>See all</Text>
               </Pressable>
             </View>
-            {restaurants.map((restaurant) => (
-              <RestaurantCard
-                key={restaurant.outletId}
-                restaurant={restaurant}
-                onPress={() =>
-                  router.push(`/restaurants/${encodeURIComponent(restaurant.outletId)}`)
-                }
-              />
+            {restaurants.map((restaurant, idx) => (
+              <StaggerFadeIn key={restaurant.outletId} index={idx}>
+                <RestaurantCard
+                  restaurant={restaurant}
+                  onPress={() =>
+                    router.push(`/restaurants/${encodeURIComponent(restaurant.outletId)}`)
+                  }
+                />
+              </StaggerFadeIn>
             ))}
           </View>
 
