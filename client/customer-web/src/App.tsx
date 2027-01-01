@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import type {
   CartAddonSelectionDto,
   CartDto,
@@ -27,11 +27,8 @@ import type {
 } from '@bhojora/shared';
 import { formatInrFromPaise } from '@bhojora/shared';
 import { AppLoadingSplash } from './components/AppLoadingSplash';
-import { AuthDialog } from './components/AuthDialog';
 import { BengaliBanner } from './components/BengaliBanner';
-import { CartCheckoutDialog } from './components/CartCheckoutDialog';
 import { CornerLocationOutletPopover } from './components/CornerLocationOutletPopover';
-import { CustomerOrdersDialog } from './components/CustomerOrdersDialog';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
@@ -44,8 +41,24 @@ import {
   LocationPermissionSheet,
   type CreateSavedAddressPayload,
 } from './components/LocationPermissionSheet';
-import { OutletMenuDialog } from './components/OutletMenuDialog';
-import { RestaurantProfileDialog } from './components/RestaurantProfileDialog';
+
+const RestaurantProfileDialog = lazy(() =>
+  import('./components/RestaurantProfileDialog').then((m) => ({
+    default: m.RestaurantProfileDialog,
+  })),
+);
+const OutletMenuDialog = lazy(() =>
+  import('./components/OutletMenuDialog').then((m) => ({ default: m.OutletMenuDialog })),
+);
+const AuthDialog = lazy(() =>
+  import('./components/AuthDialog').then((m) => ({ default: m.AuthDialog })),
+);
+const CartCheckoutDialog = lazy(() =>
+  import('./components/CartCheckoutDialog').then((m) => ({ default: m.CartCheckoutDialog })),
+);
+const CustomerOrdersDialog = lazy(() =>
+  import('./components/CustomerOrdersDialog').then((m) => ({ default: m.CustomerOrdersDialog })),
+);
 import { KOLKATA_ZONE_OPTIONS, VERIFIED_KOLKATA_KITCHENS } from './data/kitchens';
 import {
   apiRequest,
@@ -2021,25 +2034,33 @@ export function App() {
         />
       </main>
 
-      <RestaurantProfileDialog
-        kitchen={selectedProfileKitchen}
-        onOpenMenu={(kitchen) => runWithViewTransition(() => setSelectedMenuKitchen(kitchen))}
-        onClose={() => runWithViewTransition(() => setSelectedProfileKitchen(null))}
-      />
+      {selectedProfileKitchen ? (
+        <Suspense fallback={null}>
+          <RestaurantProfileDialog
+            kitchen={selectedProfileKitchen}
+            onOpenMenu={(kitchen) => runWithViewTransition(() => setSelectedMenuKitchen(kitchen))}
+            onClose={() => runWithViewTransition(() => setSelectedProfileKitchen(null))}
+          />
+        </Suspense>
+      ) : null}
 
-      <OutletMenuDialog
-        kitchen={selectedMenuKitchen}
-        activeCartCount={cart.itemCount}
-        activeCartOutletName={cart.brandName ?? cart.outletName}
-        activeCartOutletId={cart.outletId}
-        onAddToCart={handleAddToCart}
-        onOpenCart={() => {
-          setSelectedMenuKitchen(null);
-          handleOpenCartModal();
-        }}
-        onOpenProfile={(kitchen) => setSelectedProfileKitchen(kitchen)}
-        onClose={() => setSelectedMenuKitchen(null)}
-      />
+      {selectedMenuKitchen ? (
+        <Suspense fallback={null}>
+          <OutletMenuDialog
+            kitchen={selectedMenuKitchen}
+            activeCartCount={cart.itemCount}
+            activeCartOutletName={cart.brandName ?? cart.outletName}
+            activeCartOutletId={cart.outletId}
+            onAddToCart={handleAddToCart}
+            onOpenCart={() => {
+              setSelectedMenuKitchen(null);
+              handleOpenCartModal();
+            }}
+            onOpenProfile={(kitchen) => setSelectedProfileKitchen(kitchen)}
+            onClose={() => setSelectedMenuKitchen(null)}
+          />
+        </Suspense>
+      ) : null}
 
       <LocationPermissionSheet
         open={locationSheetOpen}
@@ -2061,88 +2082,100 @@ export function App() {
         onClose={() => setLocationSheetOpen(false)}
       />
 
-      <AuthDialog
-        open={authModalOpen}
-        session={authSession}
-        selectedZone={selectedZone}
-        locationPermissionState={locationPermissionState}
-        onSessionChange={setAuthSession}
-        onSelectZone={setSelectedZone}
-        onLocationPermissionChange={setLocationPermissionState}
-        onAddressesChange={(next) => {
-          const sorted = sortAddressesBySelectionHistory(next);
-          setSavedAddresses(sorted);
-          if (!HAS_CONFIGURED_API) {
-            writeStoredSavedAddresses(sorted);
-          }
-        }}
-        onClose={() => setAuthModalOpen(false)}
-      />
+      {authModalOpen ? (
+        <Suspense fallback={null}>
+          <AuthDialog
+            open={authModalOpen}
+            session={authSession}
+            selectedZone={selectedZone}
+            locationPermissionState={locationPermissionState}
+            onSessionChange={setAuthSession}
+            onSelectZone={setSelectedZone}
+            onLocationPermissionChange={setLocationPermissionState}
+            onAddressesChange={(next) => {
+              const sorted = sortAddressesBySelectionHistory(next);
+              setSavedAddresses(sorted);
+              if (!HAS_CONFIGURED_API) {
+                writeStoredSavedAddresses(sorted);
+              }
+            }}
+            onClose={() => setAuthModalOpen(false)}
+          />
+        </Suspense>
+      ) : null}
 
-      <CartCheckoutDialog
-        open={cartModalOpen}
-        cart={cart}
-        quote={quote}
-        availableCoupons={availableCoupons}
-        selectedLocationId={selectedQuoteLocationId}
-        activeSavedAddress={activeSavedAddress}
-        couponInput={couponInput}
-        tipPaise={tipPaise}
-        quoteLoading={quoteLoading}
-        quoteError={quoteError}
-        placingOrder={placingOrder}
-        orderError={orderError}
-        isLiveServerMode={isLiveCartMode}
-        onSelectLocation={handleSelectQuoteLocation}
-        onChangeSavedAddress={() => {
-          setCartModalOpen(false);
-          setLocationSheetOpen(true);
-        }}
-        onChangeCouponInput={setCouponInput}
-        onApplyCoupon={handleApplyCoupon}
-        onChangeTipPaise={handleChangeTipPaise}
-        onUpdateItemQty={handleUpdateCartItemQty}
-        onClearCart={handleClearCart}
-        onGenerateQuote={(acceptPriceChanges) =>
-          void computeQuoteForState(Boolean(acceptPriceChanges))
-        }
-        onPlaceOrder={(notes) => void handlePlaceOrder(notes)}
-        onOpenAuthModal={() => {
-          setCartModalOpen(false);
-          setAuthModalOpen(true);
-        }}
-        onClose={() => setCartModalOpen(false)}
-      />
+      {cartModalOpen ? (
+        <Suspense fallback={null}>
+          <CartCheckoutDialog
+            open={cartModalOpen}
+            cart={cart}
+            quote={quote}
+            availableCoupons={availableCoupons}
+            selectedLocationId={selectedQuoteLocationId}
+            activeSavedAddress={activeSavedAddress}
+            couponInput={couponInput}
+            tipPaise={tipPaise}
+            quoteLoading={quoteLoading}
+            quoteError={quoteError}
+            placingOrder={placingOrder}
+            orderError={orderError}
+            isLiveServerMode={isLiveCartMode}
+            onSelectLocation={handleSelectQuoteLocation}
+            onChangeSavedAddress={() => {
+              setCartModalOpen(false);
+              setLocationSheetOpen(true);
+            }}
+            onChangeCouponInput={setCouponInput}
+            onApplyCoupon={handleApplyCoupon}
+            onChangeTipPaise={handleChangeTipPaise}
+            onUpdateItemQty={handleUpdateCartItemQty}
+            onClearCart={handleClearCart}
+            onGenerateQuote={(acceptPriceChanges) =>
+              void computeQuoteForState(Boolean(acceptPriceChanges))
+            }
+            onPlaceOrder={(notes) => void handlePlaceOrder(notes)}
+            onOpenAuthModal={() => {
+              setCartModalOpen(false);
+              setAuthModalOpen(true);
+            }}
+            onClose={() => setCartModalOpen(false)}
+          />
+        </Suspense>
+      ) : null}
 
-      <CustomerOrdersDialog
-        open={ordersModalOpen}
-        orders={displayedOrders}
-        selectedOrderId={selectedOrderId}
-        tracking={activeTrackingDto}
-        events={activeOrderEvents}
-        complaints={displayedComplaints}
-        isLiveServerMode={isLiveCartMode}
-        loadingOrders={ordersLoading}
-        cancellingOrder={cancellingOrder}
-        submittingComplaint={submittingComplaint}
-        statusMessage={ordersStatusMessage}
-        errorMessage={ordersErrorMessage}
-        onSelectOrder={handleSelectOrder}
-        onRefreshTracking={(orderId) => void loadOrderTracking(orderId)}
-        onCancelOrder={(orderId, reasonCode, note) =>
-          void handleCancelOrder(orderId, reasonCode, note)
-        }
-        onSimulatePreviewNextStep={handleSimulatePreviewNextStep}
-        onReorderItems={handleReorderFromOrder}
-        onOpenRestaurantProfile={handleOpenRestaurantProfileFromOrder}
-        onSubmitOrderComplaint={handleSubmitOrderComplaint}
-        onSubmitOrderReview={handleSubmitOrderReview}
-        onOpenAuthModal={() => {
-          setOrdersModalOpen(false);
-          setAuthModalOpen(true);
-        }}
-        onClose={() => setOrdersModalOpen(false)}
-      />
+      {ordersModalOpen ? (
+        <Suspense fallback={null}>
+          <CustomerOrdersDialog
+            open={ordersModalOpen}
+            orders={displayedOrders}
+            selectedOrderId={selectedOrderId}
+            tracking={activeTrackingDto}
+            events={activeOrderEvents}
+            complaints={displayedComplaints}
+            isLiveServerMode={isLiveCartMode}
+            loadingOrders={ordersLoading}
+            cancellingOrder={cancellingOrder}
+            submittingComplaint={submittingComplaint}
+            statusMessage={ordersStatusMessage}
+            errorMessage={ordersErrorMessage}
+            onSelectOrder={handleSelectOrder}
+            onRefreshTracking={(orderId) => void loadOrderTracking(orderId)}
+            onCancelOrder={(orderId, reasonCode, note) =>
+              void handleCancelOrder(orderId, reasonCode, note)
+            }
+            onSimulatePreviewNextStep={handleSimulatePreviewNextStep}
+            onReorderItems={handleReorderFromOrder}
+            onOpenRestaurantProfile={handleOpenRestaurantProfileFromOrder}
+            onSubmitOrderComplaint={handleSubmitOrderComplaint}
+            onSubmitOrderReview={handleSubmitOrderReview}
+            onOpenAuthModal={() => {
+              setOrdersModalOpen(false);
+              setAuthModalOpen(true);
+            }}
+            onClose={() => setOrdersModalOpen(false)}
+          />
+        </Suspense>
+      ) : null}
       <Footer />
     </>
   );
