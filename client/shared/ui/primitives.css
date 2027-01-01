@@ -1016,3 +1016,27 @@
     display: none;
   }
 }
+
+/* Accessible hover + focus Tooltip */
+.bh-tooltip-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.bh-tooltip-bubble {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 80;
+  white-space: nowrap;
+  padding: 5px 9px;
+  border-radius: var(--bhojora-radius-sm);
+  background: var(--bhojora-ink-950);
+  color: var(--bhojora-surface);
+  font-size: 0.74rem;
+  font-weight: 600;
+  pointer-events: none;
+  box-shadow: var(--bhojora-shadow-elevated);
+}
