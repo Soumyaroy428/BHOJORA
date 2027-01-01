@@ -1,6 +1,16 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Animated,
+  Modal,
+  PanResponder,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { AppButton } from '@/components/AppButton';
+import { motion, useReducedMotion } from '@/config/motion';
 import { triggerSelectionTick } from '@/lib/haptics';
 import { colors, radii, spacing, touchTarget, typography } from '@/config/theme';
 import { formatRupeesFromPaise, type DietaryType, type OutletMenuItem } from '@/lib/discoveryApi';
@@ -111,6 +121,56 @@ export function MenuItemDetailModal({ item, onClose, onAdd }: MenuItemDetailModa
     };
   }, [addonSelections, item, variantSelections]);
 
+  const reducedMotion = useReducedMotion();
+  const translateY = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    translateY.setValue(0);
+  }, [item, translateY]);
+
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_evt, gesture) =>
+          gesture.dy > 6 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
+        onPanResponderMove: (_evt, gesture) => {
+          translateY.setValue(Math.max(0, gesture.dy));
+        },
+        onPanResponderRelease: (_evt, gesture) => {
+          const shouldClose = gesture.dy > 110 || gesture.vy > 0.65;
+          if (shouldClose) {
+            if (reducedMotion) {
+              onClose();
+              return;
+            }
+            Animated.timing(translateY, {
+              toValue: 480,
+              duration: 180,
+              useNativeDriver: true,
+            }).start(() => onClose());
+          } else {
+            Animated.spring(translateY, {
+              toValue: 0,
+              ...motion.largeSpring,
+            }).start();
+          }
+        },
+        onPanResponderTerminate: () => {
+          Animated.spring(translateY, {
+            toValue: 0,
+            ...motion.largeSpring,
+          }).start();
+        },
+      }),
+    [onClose, reducedMotion, translateY],
+  );
+
+  const backdropOpacity = translateY.interpolate({
+    inputRange: [0, 360],
+    outputRange: [1, 0.25],
+    extrapolate: 'clamp',
+  });
+
   if (!item) return null;
 
   const isVeg = item.dietaryType === 'PURE_VEG';
@@ -176,9 +236,30 @@ export function MenuItemDetailModal({ item, onClose, onAdd }: MenuItemDetailModa
   };
 
   return (
-    <Modal visible={Boolean(item)} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={styles.backdrop}>
-        <View style={styles.sheet}>
+    <Modal
+      visible={Boolean(item)}
+      animationType={reducedMotion ? 'fade' : 'slide'}
+      transparent
+      onRequestClose={onClose}
+    >
+      <Animated.View style={[styles.backdrop, { opacity: backdropOpacity }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close dish details"
+          style={styles.backdropDismiss}
+          onPress={onClose}
+        />
+        <Animated.View
+          style={[
+            styles.sheet,
+            {
+              transform: [{ translateY: reducedMotion ? 0 : translateY }],
+            },
+          ]}
+        >
+          <View {...panResponder.panHandlers} style={styles.grabberZone}>
+            <View style={styles.grabber} />
+          </View>
           <View style={styles.header}>
             <View style={styles.headerText}>
               <View
@@ -320,8 +401,8 @@ export function MenuItemDetailModal({ item, onClose, onAdd }: MenuItemDetailModa
               onPress={handleConfirm}
             />
           </View>
-        </View>
-      </View>
+        </Animated.View>
+      </Animated.View>
     </Modal>
   );
 }
@@ -331,6 +412,20 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: 'rgba(23, 20, 18, 0.48)',
     justifyContent: 'flex-end',
+  },
+  backdropDismiss: {
+    flex: 1,
+  },
+  grabberZone: {
+    alignItems: 'center',
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.xs,
+  },
+  grabber: {
+    width: 40,
+    height: 4,
+    borderRadius: radii.pill,
+    backgroundColor: colors.border,
   },
   sheet: {
     maxHeight: '86%',
