@@ -47,9 +47,9 @@ interface KitchenDiscoveryProps {
 }
 
 const SERVICEABILITY_PRESETS: ReadonlyArray<{ label: string; lng: string; lat: string }> = [
-  { label: 'Salt Lake Sec V', lng: '88.4317', lat: '22.5806' },
-  { label: 'Park Street', lng: '88.3526', lat: '22.5535' },
-  { label: 'Ballygunge', lng: '88.3665', lat: '22.5262' },
+  { label: 'Krishnanagar', lng: '88.092519', lat: '21.777352' },
+  { label: 'Rudranagar Bazar', lng: '88.105750', lat: '21.730000' },
+  { label: 'Kalibazar', lng: '88.078756', lat: '21.670843' },
 ];
 
 export function KitchenDiscovery({
@@ -82,8 +82,8 @@ export function KitchenDiscovery({
   onOpenProfile,
   onOpenMenu,
 }: KitchenDiscoveryProps) {
-  const [checkLng, setCheckLng] = useState('88.4317');
-  const [checkLat, setCheckLat] = useState('22.5806');
+  const [checkLng, setCheckLng] = useState('88.105750');
+  const [checkLat, setCheckLat] = useState('21.730000');
   const [coordTouched, setCoordTouched] = useState(false);
   const [coordError, setCoordError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
@@ -105,7 +105,7 @@ export function KitchenDiscovery({
     const lng = Number(lngRaw);
     const lat = Number(latRaw);
     if (!Number.isFinite(lng) || !Number.isFinite(lat)) {
-      return 'Error: Enter finite GeoJSON [longitude, latitude] coordinates (e.g. 88.4317, 22.5806).';
+      return 'Error: Enter finite GeoJSON [longitude, latitude] coordinates (e.g. 88.105750, 21.730000).';
     }
     if (lng >= 18 && lng <= 27 && lat >= 85 && lat <= 91) {
       return 'Error: GeoJSON requires [longitude, latitude] — swap the coordinates before checking.';
@@ -187,7 +187,7 @@ export function KitchenDiscovery({
             aria-pressed={viewMode === 'map'}
             onClick={() => onChangeViewMode('map')}
           >
-            Kolkata Map View
+            Gangasagar Map View
           </button>
         </div>
       </div>
@@ -320,7 +320,7 @@ export function KitchenDiscovery({
             id="serviceability-check-heading"
             style={{ fontWeight: 700, fontSize: '14px', marginBottom: '6px' }}
           >
-            Kolkata Delivery Zone &amp; Live IST Serviceability Check
+            Gangasagar Delivery Zone &amp; Live IST Serviceability Check
           </legend>
           <div className="filter-actions-group" style={{ alignItems: 'flex-end', gap: '10px' }}>
             {SERVICEABILITY_PRESETS.map((preset) => (
@@ -446,10 +446,7 @@ export function KitchenDiscovery({
                   </div>
                   <div className="dish-match-title">{dish.title}</div>
                   <div className="dish-match-meta">
-                    {dish.brandName} ({dish.outletName}) ·{' '}
-                    {dish.outletVerifiedClean && dish.outletSafetyScore !== null
-                      ? `Verified ${dish.outletSafetyScore}/100`
-                      : 'Not Yet Inspected'}
+                    {dish.brandName} ({dish.outletName})
                   </div>
                   <div className="dish-match-allergens">
                     {dish.allergenLabels.length > 0
@@ -473,17 +470,17 @@ export function KitchenDiscovery({
       ) : null}
 
       {viewMode === 'map' && kitchens.length > 0 ? (
-        <div className="corridor-map-panel google-map-restaurant-panel" id="kolkataMapCorridor">
+        <div className="corridor-map-panel google-map-restaurant-panel" id="gangasagarMapCorridor">
           {/* Restaurant Selector Ribbon above map */}
           <div
             className="restaurant-map-ribbon"
             role="region"
-            aria-label="Kolkata restaurant location selector"
+            aria-label="Gangasagar restaurant location selector"
           >
             <div className="ribbon-label-row">
               <span className="ribbon-title">📍 Select Restaurant to Pin on Google Map:</span>
               <span className="ribbon-count">
-                {kitchens.length} verified location{kitchens.length === 1 ? '' : 's'} in{' '}
+                {kitchens.length} restaurant location{kitchens.length === 1 ? '' : 's'} in{' '}
                 {selectedZoneLabel}
               </span>
             </div>
@@ -502,11 +499,15 @@ export function KitchenDiscovery({
                   >
                     <span className="restaurant-chip-name">{kitchen.name}</span>
                     <span className="restaurant-chip-locality">{kitchen.locality}</span>
-                    {kitchen.isVerified && kitchen.score !== null ? (
-                      <span className="restaurant-chip-score">★ {kitchen.score}</span>
-                    ) : (
-                      <span className="restaurant-chip-score unverified">New</span>
-                    )}
+                    <span
+                      className={
+                        kitchen.isOpenNow
+                          ? 'restaurant-chip-score'
+                          : 'restaurant-chip-score unverified'
+                      }
+                    >
+                      {kitchen.isOpenNow ? 'Open' : 'Closed'}
+                    </span>
                   </button>
                 );
               })}
@@ -519,7 +520,7 @@ export function KitchenDiscovery({
               <div className="google-map-header-left">
                 <span className="map-badge-label">
                   📍 <strong>{selectedMapKitchen?.fullName}</strong> —{' '}
-                  {selectedMapKitchen?.locality}, Kolkata
+                  {selectedMapKitchen?.locality}, Gangasagar
                 </span>
                 <span className="map-coords-badge">
                   {selectedMapKitchen?.coordinates[1].toFixed(4)}° N,{' '}
@@ -530,9 +531,9 @@ export function KitchenDiscovery({
                 href={
                   selectedMapKitchen
                     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                        `${selectedMapKitchen.fullName}, ${selectedMapKitchen.locality}, Kolkata`,
+                        `${selectedMapKitchen.fullName}, ${selectedMapKitchen.locality}, Gangasagar`,
                       )}`
-                    : 'https://www.google.com/maps/search/?api=1&query=Kolkata+West+Bengal'
+                    : 'https://www.google.com/maps/search/?api=1&query=Gangasagar+West+Bengal'
                 }
                 target="_blank"
                 rel="noopener noreferrer"
@@ -543,13 +544,13 @@ export function KitchenDiscovery({
             </div>
 
             <iframe
-              title={`Google Map showing ${selectedMapKitchen?.fullName ?? 'Kolkata restaurants'}`}
+              title={`Google Map showing ${selectedMapKitchen?.fullName ?? 'Gangasagar restaurants'}`}
               src={buildGoogleMapEmbedUrl({
                 lat: selectedMapKitchen?.coordinates[1],
                 lng: selectedMapKitchen?.coordinates[0],
                 query: selectedMapKitchen
                   ? `${selectedMapKitchen.coordinates[1]},${selectedMapKitchen.coordinates[0]}`
-                  : 'Kolkata, West Bengal, India',
+                  : 'Gangasagar, South 24 Parganas, West Bengal, India',
                 zoom: 16,
               })}
               className="google-map-iframe restaurant-map-iframe"
@@ -573,14 +574,12 @@ export function KitchenDiscovery({
                 </div>
                 <span
                   className={
-                    selectedMapKitchen.isVerified
+                    selectedMapKitchen.isOpenNow
                       ? 'badge-inline-verified'
                       : 'badge-inline-unverified'
                   }
                 >
-                  {selectedMapKitchen.isVerified && selectedMapKitchen.score !== null
-                    ? `✓ Verified Clean • ${selectedMapKitchen.score}/100`
-                    : 'Not Yet Inspected'}
+                  {selectedMapKitchen.isOpenNow ? 'Open Now' : 'Closed'}
                 </span>
               </div>
 

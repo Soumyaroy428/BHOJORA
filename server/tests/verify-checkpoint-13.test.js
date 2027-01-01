@@ -646,7 +646,7 @@ async function main() {
   );
   assert.ok(discoverySrc.includes('OPEN NOW'));
   assert.ok(discoverySrc.includes('FSSAI Lic.'));
-  assert.ok(discoverySrc.includes('Kolkata Map View'));
+  assert.ok(discoverySrc.includes('Gangasagar Map View'));
   assert.ok(discoverySrc.includes('aria-pressed'));
 
   const heroSrc = fs.readFileSync(
