@@ -67,6 +67,7 @@ import {
   type DetectedLiveLocation,
 } from './lib/apiClient';
 import { initNativeStatusBar, setupNativeBackButton } from './lib/capacitorNative';
+import { prefetchLikelyCustomerDialogs } from './lib/prefetchDialogs';
 import {
   applyPreviewCartAddition,
   buildPreviewCheckoutQuote,
@@ -1791,6 +1792,7 @@ export function App() {
 
   useEffect(() => {
     void initNativeStatusBar();
+    prefetchLikelyCustomerDialogs();
   }, []);
 
   useEffect(() => {
