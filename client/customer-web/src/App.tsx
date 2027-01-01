@@ -370,48 +370,61 @@ export function App() {
     }
 
     let cancelled = false;
-    setLoadingLive(true);
+    let activeController: AbortController | null = null;
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
 
-    void (async () => {
-      try {
-        const apiBase = configuredApiBase.replace(/\/+$/, '');
-        const searchEndpoint = apiBase.endsWith('/api/v1')
-          ? `${apiBase}/search`
-          : `${apiBase}/api/v1/search`;
-        const res = await fetch(`${searchEndpoint}?${buildSearchQueryParams()}`, {
-          headers: { 'X-Requested-With': 'fetch' },
-        });
-        const contentType = res.headers.get('content-type') ?? '';
-        if (!res.ok || !contentType.includes('application/json')) {
-          throw new Error('PREVIEW_NO_API');
+    // Wait 300ms after the last keystroke/filter change and cancel any older in-flight request.
+    const debounceId = setTimeout(() => {
+      activeController = new AbortController();
+      timeoutId = setTimeout(() => activeController?.abort(), 10_000);
+      setLoadingLive(true);
+
+      void (async () => {
+        try {
+          const apiBase = configuredApiBase.replace(/\/+$/, '');
+          const searchEndpoint = apiBase.endsWith('/api/v1')
+            ? `${apiBase}/search`
+            : `${apiBase}/api/v1/search`;
+          const res = await fetch(`${searchEndpoint}?${buildSearchQueryParams()}`, {
+            headers: { 'X-Requested-With': 'fetch' },
+            signal: activeController.signal,
+          });
+          const contentType = res.headers.get('content-type') ?? '';
+          if (!res.ok || !contentType.includes('application/json')) {
+            throw new Error('PREVIEW_NO_API');
+          }
+          const json = (await res.json()) as {
+            success?: boolean;
+            data?: DiscoverySearchResponseDto;
+            meta?: PaginationMeta;
+          };
+          if (!cancelled && json.success && json.data) {
+            setLiveResults(json.data.outlets.map(toKitchenOutletFromApi));
+            setLiveDishes(json.data.dishes);
+            setLiveMeta(json.meta ?? null);
+            setLiveSourceNotice('Live API discovery feed');
+          }
+        } catch {
+          if (!cancelled) {
+            setLiveResults(null);
+            setLiveDishes(null);
+            setLiveMeta(null);
+            setLiveSourceNotice('Gangasagar curated sample index');
+          }
+        } finally {
+          if (timeoutId) clearTimeout(timeoutId);
+          if (!cancelled) {
+            setLoadingLive(false);
+          }
         }
-        const json = (await res.json()) as {
-          success?: boolean;
-          data?: DiscoverySearchResponseDto;
-          meta?: PaginationMeta;
-        };
-        if (!cancelled && json.success && json.data) {
-          setLiveResults(json.data.outlets.map(toKitchenOutletFromApi));
-          setLiveDishes(json.data.dishes);
-          setLiveMeta(json.meta ?? null);
-          setLiveSourceNotice('Live API discovery feed');
-        }
-      } catch {
-        if (!cancelled) {
-          setLiveResults(null);
-          setLiveDishes(null);
-          setLiveMeta(null);
-          setLiveSourceNotice('Kolkata curated sample index');
-        }
-      } finally {
-        if (!cancelled) {
-          setLoadingLive(false);
-        }
-      }
-    })();
+      })();
+    }, 300);
 
     return () => {
       cancelled = true;
+      clearTimeout(debounceId);
+      if (timeoutId) clearTimeout(timeoutId);
+      activeController?.abort();
     };
   }, [configuredApiBase, buildSearchQueryParams]);
 
@@ -419,6 +432,8 @@ export function App() {
     if (!configuredApiBase || !liveMeta?.nextCursor) {
       return;
     }
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 10_000);
     try {
       const apiBase = configuredApiBase.replace(/\/+$/, '');
       const searchEndpoint = apiBase.endsWith('/api/v1')
@@ -426,6 +441,7 @@ export function App() {
         : `${apiBase}/api/v1/search`;
       const res = await fetch(`${searchEndpoint}?${buildSearchQueryParams(liveMeta.nextCursor)}`, {
         headers: { 'X-Requested-With': 'fetch' },
+        signal: controller.signal,
       });
       const json = (await res.json()) as {
         success?: boolean;
@@ -438,7 +454,9 @@ export function App() {
         setLiveMeta(json.meta ?? null);
       }
     } catch {
-      // Keep current results visible cleanly on network hiccup
+      // Keep current results visible cleanly on network hiccup or timeout
+    } finally {
+      clearTimeout(timeoutId);
     }
   }, [configuredApiBase, liveMeta, buildSearchQueryParams]);
 
