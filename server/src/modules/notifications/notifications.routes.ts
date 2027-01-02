@@ -71,7 +71,18 @@ export function createNotificationRouter(params: CreateNotificationRouterParams)
     }),
   );
 
-  // 3. Mark Notification as Read
+  // 3a. Mark All In-App Notifications as Read (registered before /:id/read)
+  router.patch(
+    '/notifications/read-all',
+    requireAuth,
+    wrapAsync(async (_req, res) => {
+      const auth = getAuthContext(res);
+      const updatedCount = await notificationService.markAllAsRead(auth.userId);
+      sendSuccess(res, 200, { updatedCount });
+    }),
+  );
+
+  // 3b. Mark Notification as Read
   router.patch(
     '/notifications/:id/read',
     requireAuth,

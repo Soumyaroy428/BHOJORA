@@ -263,6 +263,10 @@ export class NotificationService {
     return this.store.markAsRead(notificationId, userId);
   }
 
+  async markAllAsRead(userId: string): Promise<number> {
+    return this.store.markAllAsRead(userId);
+  }
+
   async getDeliveryLogs(filter?: {
     status?: NotificationStatus;
     channel?: NotificationChannel;

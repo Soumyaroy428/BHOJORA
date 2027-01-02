@@ -16,6 +16,7 @@ export interface NotificationStore {
     options?: { limit?: number; unreadOnly?: boolean },
   ): Promise<NotificationRecord[]>;
   markAsRead(notificationId: string, userId: string): Promise<boolean>;
+  markAllAsRead(userId: string): Promise<number>;
   getPreferences(userId: string): Promise<NotificationPreferencesRecord>;
   updatePreferences(
     userId: string,
@@ -99,6 +100,17 @@ export class InMemoryNotificationStore implements NotificationStore {
     if (!found || found.userId !== userId) return false;
     found.isRead = true;
     return true;
+  }
+
+  async markAllAsRead(userId: string): Promise<number> {
+    let updated = 0;
+    for (const found of this.notifications.values()) {
+      if (found.userId === userId && found.channel === 'IN_APP' && !found.isRead) {
+        found.isRead = true;
+        updated += 1;
+      }
+    }
+    return updated;
   }
 
   async getPreferences(userId: string): Promise<NotificationPreferencesRecord> {
@@ -302,6 +314,14 @@ export class MongooseNotificationStore implements NotificationStore {
       { $set: { isRead: true } },
     );
     return res.modifiedCount > 0;
+  }
+
+  async markAllAsRead(userId: string): Promise<number> {
+    const res = await this.notificationModel.updateMany(
+      { userId, channel: 'IN_APP', isRead: false },
+      { $set: { isRead: true } },
+    );
+    return res.modifiedCount;
   }
 
   async getPreferences(userId: string): Promise<NotificationPreferencesRecord> {
