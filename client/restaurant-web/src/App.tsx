@@ -1,5 +1,6 @@
 import { FormEvent, useState } from 'react';
 import { STANDARD_IDLE_TIMEOUT_MS, useIdleLogout } from '../../shared/ui/useIdleLogout';
+import { useUnsavedChangesWarning } from '../../shared/ui/useUnsavedChangesWarning';
 import {
   ROLE_PERMISSION_MATRIX,
   type ApiResponse,
@@ -381,6 +382,13 @@ export function App() {
     setAuthError(null);
     setStatusMessage('Signed out of partner portal session. Log in or onboard to resume.');
   }
+
+  useUnsavedChangesWarning(
+    Boolean(
+      !sessionUser &&
+      (fssaiNumber.trim() || gstin.trim() || addressLine.trim() || onboardPassword.length > 0),
+    ),
+  );
 
   useIdleLogout({
     enabled: Boolean(sessionUser && accessToken),
