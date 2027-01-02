@@ -17,7 +17,7 @@ console.log('--- Starting Checkpoint 00 Verification Suite ---');
 // Test 1: Root directory contains ONLY docs, client, server (and hidden VCS/CI folders: .git, .github)
 console.log('[Test 1] Validating root directory structure...');
 const allowedRootFolders = new Set(['docs', 'client', 'server']);
-const ignoredVcsFolders = new Set(['.git', '.github', 'node_modules']);
+const ignoredVcsFolders = new Set(['.git', '.github', '.githooks', 'node_modules']);
 
 const rootEntries = fs.readdirSync(ROOT_DIR, { withFileTypes: true });
 const rootFolders = rootEntries
