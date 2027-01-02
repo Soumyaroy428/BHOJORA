@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import type { DietaryType } from '@bhojora/shared';
 import { sendSuccess } from '../../contracts/api';
@@ -96,7 +97,7 @@ export function createGeolocationRouter(options: GeolocationRouterOptions = {}):
 
   router.get('/geolocation/regions', (req: Request, res: Response) => {
     const includeInactive = parseOptionalBoolean(req.query.includeInactive, 'includeInactive');
-    sendSuccess(res, 200, {
+    const payload = {
       cityCode: 'GANGASAGAR',
       crs: config.crs,
       sourceMode: config.sourceMode,
@@ -116,7 +117,16 @@ export function createGeolocationRouter(options: GeolocationRouterOptions = {}):
         boundingBox: { ...region.boundingBox },
       })),
       inactiveRegionIds: includeInactive ? [...config.inactiveRegionIds] : [],
-    });
+    };
+    const etag = `"${createHash('sha256').update(JSON.stringify(payload)).digest('hex').slice(0, 20)}"`;
+    res.setHeader('ETag', etag);
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.removeHeader('Pragma');
+    if (req.headers['if-none-match'] === etag) {
+      res.status(304).end();
+      return;
+    }
+    sendSuccess(res, 200, payload);
   });
 
   router.get('/geolocation/regions.geojson', (_req: Request, res: Response) => {
